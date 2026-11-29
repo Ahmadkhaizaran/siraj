@@ -1,4 +1,5 @@
 'use client';
+import {SURAHS} from '../lib/quran';
 import {useEffect,useState} from 'react';
 import {CalendarDays,ChevronDown,CircleCheck,CircleX,Clock3} from 'lucide-react';
 import {fetchWithDeadline} from '../lib/client-request';
@@ -180,8 +181,8 @@ export default function StudentCircles({mosqueId,home=false,onOpen}:{mosqueId:st
   </section>}
  </section>;
 }
-const AXES:[string,string][]=[['memorization','الحفظ'],['retention','الثبات'],['tajweed','التجويد'],['performance','جودة التلاوة']];
+const AXES:[string,string][]=[['memorization','الحفظ والثبات'],['retention','الثبات'],['tajweed','أحكام التجويد'],['performance','جودة الأداء']];
 export function RecitationEvaluation({evaluation}:{evaluation:Row}){
  const scores=AXES.filter(([key])=>evaluation.scores?.[key]!==undefined);
- return <div className="recitation-evaluation">{evaluation.recited&&<p><strong>ما تم تسميعه:</strong> {evaluation.recited}</p>}{scores.length>0&&<ul className="recitation-scores">{scores.map(([key,label])=><li key={key}><span>{label}</span><strong>{evaluation.scores[key]} / ٥</strong></li>)}</ul>}{evaluation.notes&&<p><strong>ملاحظة المعلّم:</strong> {evaluation.notes}</p>}</div>;
+ return <div className="recitation-evaluation">{SURAHS[evaluation.best_surah-1]&&<p><strong>أفضل أداء</strong> · سورة {SURAHS[evaluation.best_surah-1].name}</p>}{evaluation.recited&&<p><strong>ما تم تسميعه:</strong> {evaluation.recited}</p>}{scores.length>0&&<ul className="recitation-scores">{scores.map(([key,label])=><li key={key}><span>{key==='memorization'&&evaluation.scores.retention!==undefined?'الحفظ':label}</span><strong>{evaluation.scores[key]} / ٥</strong></li>)}</ul>}{evaluation.notes&&<p><strong>ملاحظة المعلّم:</strong> {evaluation.notes}</p>}</div>;
 }

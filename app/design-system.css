@@ -185,3 +185,24 @@ html[data-theme="dark"] .student-appointment-status.waiting{background:#493b21;c
 .helper-docked .helper-panel{animation:siraj-assistant-open .23s ease-out both}
 @keyframes siraj-assistant-open{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.helper-docked .helper-panel{animation:none}}
+
+.quran-memory-map{display:grid;gap:14px;min-width:0}
+.quran-memory-map h4,.quran-memory-map p{margin:0}
+.quran-map-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quran-map-controls .field{min-width:0;margin:0}
+.quran-map-controls .field svg{vertical-align:middle;margin-inline-end:4px}
+.quran-map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,82px),1fr));gap:8px;max-height:min(320px,50dvh);overflow:auto;padding:4px;overscroll-behavior:contain}
+.quran-map-tile,.quran-map-legend [data-state]{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.quran-map-tile{display:grid;align-content:center;justify-items:center;gap:2px;min-height:68px;padding:6px 3px;border-radius:11px;font:inherit;font-size:13px;line-height:1.35;cursor:pointer}
+.quran-map-tile strong{font-size:15px}
+.quran-map-tile small{font-size:11px}
+.quran-map-tile[data-state="full"],.quran-map-legend [data-state="full"]{background:var(--green);border-color:var(--green);color:#fff}
+.quran-map-tile[data-state="partial"],.quran-map-legend [data-state="partial"]{border:2px solid var(--green);background:color-mix(in srgb,var(--green) 9%,var(--white))}
+.quran-map-tile[aria-pressed="true"]{outline:2px solid var(--focus);outline-offset:1px}
+.quran-map-tile:disabled{cursor:default}
+.quran-map-legend,.quran-map-ranges{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0;padding:0;list-style:none}
+.quran-map-legend li,.quran-map-ranges li{display:flex;align-items:center;gap:6px;font-size:13px}
+.quran-map-legend [data-state]{display:inline-block;width:15px;height:15px;border-radius:4px}
+.quran-map-editor{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--white)}
+.quran-map-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:430px){.quran-map-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,58px),1fr));gap:6px}.quran-map-tile{font-size:12px}}

@@ -1,3 +1,5 @@
+import {checkedMemoryBatch,memoryStatement,parseMemoryUpdates,type MemoryUpdate} from './memory-updates';
+import {SURAHS} from './quran';
 import {addDays,beirutDay} from './islamic-calendar';
 export type Slot={id:string;student_id:string;teacher_id:string;weekday:number;minute:number;duration?:number;notes?:string;starts_on?:string};
 // Next free start for a teacher on a weekday: right after the teacher's last appointment, keeping that appointment's duration.
@@ -47,6 +49,15 @@ export async function individualRecitation(ctx:any){
  const key='beta:individual-recitation:'+mid;
  const stored=await q('SELECT value FROM settings WHERE key=?',key).first();
  const state:any=stored?JSON.parse(stored.value):{slots:[],responses:{},evaluations:{},reminders:{}};state.reminders=state.reminders||{};
+ const canEvaluate=(slot:Slot)=>!studentAccess&&(user.role==='admin'||user.role==='primary'||slot.teacher_id===user.id);
+ if(method==='GET'&&params.has('slot')){
+  const slot=state.slots.find((item:Slot)=>item.id===params.get('slot')) as Slot|undefined;
+  if(!slot||!canEvaluate(slot))return fail(404,'موعد التقييم غير متاح');
+  const student=await q("SELECT id FROM students WHERE id=? AND mosque_id=? AND status='active'",slot.student_id,mid).first();
+  if(!student)return fail(404,'ملف الطالب غير متاح');
+  const memory=await rows('SELECT surah,ranges,revision FROM memorization WHERE student_id=? ORDER BY surah',student.id);
+  return json({student_id:student.id,memory:memory.map((m:any)=>({...m,ranges:JSON.parse(m.ranges)}))});
+ }
  const students=await rows("SELECT s.id,s.name,s.contact,s.contact_mode,n.number AS student_number FROM students s LEFT JOIN student_codes n ON n.student_id=s.id WHERE s.mosque_id=? AND s.status='active'",mid);
  const teachers=await rows("SELECT id,name,phone FROM users WHERE mosque_id=? AND active=1 AND cancelled_at IS NULL AND role IN ('primary','supervisor','teacher')",mid);
  if(studentAccess){
@@ -58,27 +69,36 @@ export async function individualRecitation(ctx:any){
   if(!state.slots.some((s:Slot)=>s.id===body.id&&s.student_id===student.id))fail(403,'هذا الموعد ليس ضمن حسابك');
  }
  if(method==='GET'){
-  if(user.role!=='teacher')return json({...state,students,teachers,today:beirutDay()});
+  if(user.role!=='teacher')return json({...state,slots:state.slots.map((slot:Slot)=>({...slot,can_evaluate:canEvaluate(slot)})),students,teachers,today:beirutDay()});
   const slots=state.slots.filter((s:Slot)=>s.teacher_id===user.id),pick=(o:Record<string,any>)=>Object.fromEntries(Object.entries(o||{}).filter(([key])=>slots.some((s:Slot)=>key.startsWith(s.id+':'))));
-  return json({slots,responses:Object.fromEntries(Object.entries(pick(state.responses)).map(([key,reply])=>[key,{status:reply.status,updated_at:reply.updated_at}])),evaluations:pick(state.evaluations),reminders:pick(state.reminders),students:students.map((s:any)=>({id:s.id,name:s.name,student_number:s.student_number})),teachers,today:beirutDay()});
+  return json({slots:slots.map((slot:Slot)=>({...slot,can_evaluate:true})),responses:Object.fromEntries(Object.entries(pick(state.responses)).map(([key,reply])=>[key,{status:reply.status,updated_at:reply.updated_at}])),evaluations:pick(state.evaluations),reminders:pick(state.reminders),students:students.filter((s:any)=>slots.some((slot:Slot)=>slot.student_id===s.id)).map((s:any)=>({id:s.id,name:s.name,student_number:s.student_number})),teachers:teachers.filter((t:any)=>t.id===user.id).map(({id,name}:any)=>({id,name})),today:beirutDay()});
  }
  if(method!=='POST')fail(405,'العملية غير متاحة');
+ let memoryUpdates:MemoryUpdate[]=[];
+ let evaluatedStudent:string|undefined;
  let startsOn:string|undefined;
  let savedReply:{status:'confirmed'|'excused';changes_used:number}|undefined;
  if(body.action==='evaluate'){
   if(studentAccess)fail(403,'تقييم التسميع من صلاحيات المعلم أو الإدارة');
   const slot=state.slots.find((s:Slot)=>s.id===body.id);if(!slot)fail(404,'الموعد غير موجود');
-  if(user.role!=='admin'&&user.role!=='primary'&&slot.teacher_id!==user.id)fail(403,'هذا اللقاء ليس ضمن صلاحياتك');
+  if(!canEvaluate(slot))fail(403,'هذا اللقاء ليس ضمن صلاحياتك');
+  if(body.student_id!==undefined&&body.student_id!==slot.student_id)fail(409,'تغيّر الطالب المسند إلى الموعد. حدّث الجدول.');
+  if(!students.some((student:any)=>student.id===slot.student_id))fail(404,'ملف الطالب غير متاح');
   const day=text(body.day,'التاريخ',10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T12:00:00Z'))||new Date(day+'T12:00:00Z').toISOString().slice(0,10)!==day||new Date(day+'T12:00:00Z').getUTCDay()!==slot.weekday||day>beirutDay())fail(400,'اختر تاريخ لقاء صحيحًا ليس في المستقبل');
+  if(!matchesRecitationDay(day,slot)||Date.now()<beirutStart(day,slot.minute))fail(400,'اختر تاريخ لقاء صحيحًا ليس في المستقبل');
   const axes=['memorization','retention','tajweed','performance'];
   const scores:Record<string,number>={};
   for(const axis of axes){const value=body.scores?.[axis];if(value===undefined||value===null||value==='')continue;const n=Number(value);if(!Number.isInteger(n)||n<0||n>5)fail(400,'علامة كل محور يجب أن تكون بين صفر وخمسة');scores[axis]=n}
   if(!Object.keys(scores).length)fail(400,'اختر محور تقييم واحدًا على الأقل');
   const notes=text(body.notes||'','الملاحظات',1000,false);
   const recited=text(body.recited||'','السورة أو الآيات المسمّعة',500,false);
+  const bestSurah=body.best_surah;
+  if(bestSurah!=null&&!SURAHS.some(s=>s.id===bestSurah))fail(400,'اختر سورة صحيحة لأفضل أداء');
+  try{memoryUpdates=parseMemoryUpdates(body.memory_updates)}catch(e){fail(400,(e as Error).message)}
+  evaluatedStudent=slot.student_id;
   state.evaluations=state.evaluations||{};
-  state.evaluations[slot.id+':'+day]={scores,notes,recited,teacher_id:user.id,updated_at:new Date().toISOString()};
+  const evaluationKey=slot.id+':'+day;
+  state.evaluations[evaluationKey]={scores,notes,recited,best_surah:bestSurah===undefined?state.evaluations[evaluationKey]?.best_surah:bestSurah,teacher_id:user.id,updated_at:new Date().toISOString()};
  }else if(body.action==='save'){
   if(studentAccess||user.role==='teacher')fail(403,'لا يمكنك تعديل المواعيد');
   const slot:Slot={id:body.id?text(body.id,'الموعد',80):crypto.randomUUID(),student_id:text(body.student_id,'الطالب',80),teacher_id:text(body.teacher_id,'المعلّم',80),weekday:Number(body.weekday),minute:Number(body.minute),duration:body.duration==null?30:Number(body.duration)};
@@ -128,7 +148,16 @@ export async function individualRecitation(ctx:any){
   state.responses[k]={...savedReply,reason,updated_at:new Date().toISOString()};delete state.reminders[k];
  }else fail(400,'عملية غير صالحة');
  const value=JSON.stringify(state);
- const result=stored?await q('UPDATE settings SET value=? WHERE key=? AND value=?',value,key,stored.value).run():await q('INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)',key,value).run();
+ const saveState=stored?q('UPDATE settings SET value=? WHERE key=? AND value=?',value,key,stored.value):q('INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)',key,value);
+ if(evaluatedStudent&&memoryUpdates.length){
+  const studentId=evaluatedStudent;
+  const stamp=new Date().toISOString();
+  const statements=[saveState,...memoryUpdates.map(update=>memoryStatement(q,studentId,update,user.id,stamp,
+   'EXISTS (SELECT 1 FROM students WHERE id=? AND mosque_id=? AND status=?)',[studentId,mid,'active']))];
+  await checkedMemoryBatch(db,statements,statements.map((_,index)=>index),fail);
+  return json({ok:true});
+ }
+ const result=await saveState.run();
  if(Number(result.meta.changes)!==1)fail(409,'تغيّر الجدول أثناء التعديل. حدّث الصفحة وحاول مجددًا');
  return json({ok:true,...(startsOn?{starts_on:startsOn}:{}),...(savedReply?{reply:savedReply}:{})});
 }
