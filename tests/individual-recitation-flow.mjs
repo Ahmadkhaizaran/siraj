@@ -53,6 +53,15 @@ try{
  assert.deepEqual((await teacher(memoryPath)).memory,[{surah:96,ranges:[[1,19]],revision:3}]);
  assert.equal(seen.students[0].contact,undefined);
  assert.ok(!seen.students.some(student=>student.id===unassigned.id));
+ assert.equal(seen.students.find(student=>student.id===s1.id).name,'طالب أول');
+ assert.equal(seen.teachers.find(account=>account.id===tutor.id).phone,'70000002');
+ assert.ok(!seen.teachers.some(account=>account.id===otherTutor.id));
+ await h.database.prepare("UPDATE students SET status='inactive' WHERE id=?").bind(s2.id).run();
+ const inactive=(await teacher('individual-recitation?mosque='+mid)).students.find(student=>student.id===s2.id);
+ assert.equal(inactive.name,'طالب ثان');
+ assert.equal(inactive.status,'inactive');
+ assert.ok(inactive.student_number);
+
  await teacher('individual-recitation',{mosque_id:mid,action:'remind',id:first.id,day:future},403);
  await teacher('individual-recitation',{mosque_id:mid,action:'save',student_id:s1.id,teacher_id:tutor.id,weekday,minute:600},403);
  // Supervisor reminder shows on the student's account until they answer.
@@ -65,6 +74,8 @@ try{
  let mine=await pupil('individual-recitation?mosque='+mid);
  assert.equal(mine.slots.length,1);assert.equal(mine.slots[0].notes,'حضّر سورة الملك');assert.equal(mine.slots[0].teacher_name,'Synthetic Tutor');
  assert.ok(mine.reminders[first.id+':'+future]);
+ assert.equal(mine.slots[0].teacher_phone,undefined);
+ assert.equal(mine.teachers,undefined);
  await pupil('individual-recitation',{mosque_id:mid,action:'remind',id:first.id,day:future},403);
  await pupil('individual-recitation',{mosque_id:mid,action:'respond',id:first.id,day:future,status:'excused',reason:''},400);
  await pupil('individual-recitation',{mosque_id:mid,action:'respond',id:first.id,day:future,status:'excused',reason:'سفر عائلي'});

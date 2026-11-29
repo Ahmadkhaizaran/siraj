@@ -206,3 +206,15 @@ html[data-theme="dark"] .student-appointment-status.waiting{background:#493b21;c
 .quran-map-editor{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--white)}
 .quran-map-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 @media(max-width:430px){.quran-map-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,58px),1fr));gap:6px}.quran-map-tile{font-size:12px}}
+
+.recitation-card-student,.recitation-card-time,.recitation-card-teacher,.recitation-card-response{display:flex;align-items:center;gap:8px;min-width:0}
+.recitation-card-student,.recitation-card-teacher,.recitation-card-response{flex-wrap:wrap}
+.recitation-card-student h3{margin:0;overflow-wrap:anywhere}
+.recitation-card :is(.recitation-card-time,.recitation-card-teacher)>svg{flex:none;color:var(--green)}
+.recitation-card-teacher .text-button{padding-block:0;white-space:nowrap}
+.recitation-card-response{margin-block:4px}
+.recitation-card-reason{flex:1 1 120px;min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:13px}
+.recitation-card-reason strong{margin-inline-end:3px}
+.recitation-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block-start:6px}
+.recitation-card-actions .btn{justify-content:center;gap:6px;padding-inline:6px;line-height:1.4}
+.recitation-card-actions .btn svg{flex:none}

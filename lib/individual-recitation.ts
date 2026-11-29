@@ -58,7 +58,7 @@ export async function individualRecitation(ctx:any){
   const memory=await rows('SELECT surah,ranges,revision FROM memorization WHERE student_id=? ORDER BY surah',student.id);
   return json({student_id:student.id,memory:memory.map((m:any)=>({...m,ranges:JSON.parse(m.ranges)}))});
  }
- const students=await rows("SELECT s.id,s.name,s.contact,s.contact_mode,n.number AS student_number FROM students s LEFT JOIN student_codes n ON n.student_id=s.id WHERE s.mosque_id=? AND s.status='active'",mid);
+ const students=await rows("SELECT s.id,s.name,s.status,s.contact,s.contact_mode,n.number AS student_number FROM students s LEFT JOIN student_codes n ON n.student_id=s.id WHERE s.mosque_id=? AND (s.status='active' OR (?='GET' AND s.status='inactive'))",mid,method);
  const teachers=await rows("SELECT id,name,phone FROM users WHERE mosque_id=? AND active=1 AND cancelled_at IS NULL AND role IN ('primary','supervisor','teacher')",mid);
  if(studentAccess){
   const student=await q('SELECT id FROM students WHERE id=? AND mosque_id=? AND status=?',user.student_id,mid,'active').first();
@@ -71,7 +71,7 @@ export async function individualRecitation(ctx:any){
  if(method==='GET'){
   if(user.role!=='teacher')return json({...state,slots:state.slots.map((slot:Slot)=>({...slot,can_evaluate:canEvaluate(slot)})),students,teachers,today:beirutDay()});
   const slots=state.slots.filter((s:Slot)=>s.teacher_id===user.id),pick=(o:Record<string,any>)=>Object.fromEntries(Object.entries(o||{}).filter(([key])=>slots.some((s:Slot)=>key.startsWith(s.id+':'))));
-  return json({slots:slots.map((slot:Slot)=>({...slot,can_evaluate:true})),responses:Object.fromEntries(Object.entries(pick(state.responses)).map(([key,reply])=>[key,{status:reply.status,updated_at:reply.updated_at}])),evaluations:pick(state.evaluations),reminders:pick(state.reminders),students:students.filter((s:any)=>slots.some((slot:Slot)=>slot.student_id===s.id)).map((s:any)=>({id:s.id,name:s.name,student_number:s.student_number})),teachers:teachers.filter((t:any)=>t.id===user.id).map(({id,name}:any)=>({id,name})),today:beirutDay()});
+  return json({slots:slots.map((slot:Slot)=>({...slot,can_evaluate:true})),responses:Object.fromEntries(Object.entries(pick(state.responses)).map(([key,reply])=>[key,{status:reply.status,updated_at:reply.updated_at}])),evaluations:pick(state.evaluations),reminders:pick(state.reminders),students:students.filter((s:any)=>slots.some((slot:Slot)=>slot.student_id===s.id)).map((s:any)=>({id:s.id,name:s.name,status:s.status,student_number:s.student_number})),teachers:teachers.filter((t:any)=>t.id===user.id).map(({id,name,phone}:any)=>({id,name,phone})),today:beirutDay()});
  }
  if(method!=='POST')fail(405,'العملية غير متاحة');
  let memoryUpdates:MemoryUpdate[]=[];
