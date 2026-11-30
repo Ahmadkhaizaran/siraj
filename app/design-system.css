@@ -234,3 +234,5 @@ html[data-theme="dark"] .student-appointment-status.waiting{background:#493b21;c
 .staff-tools-back{margin-block-end:12px}
 @media(max-width:480px){.staff-bottom-nav button{font-size:11px;line-height:1.35}}
 @media print{.staff-bottom-nav{display:none!important}.staff-shell{padding-bottom:0}}
+
+.teacher-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin-block-end:24px}

@@ -17,7 +17,7 @@ import {notificationSince} from './notification-policy';
 import {rankFor} from './student-ranks';
 import { ENTITY_KINDS } from './entity-kinds';
 type Row = Record<string, any>;
-type User = {id:string;mosque_id:string|null;name:string;username:string;role:string;active:number;student_id:string|null;created_at:string};
+type User = {id:string;mosque_id:string|null;name:string;username:string;role:string;staff_gender?:"female"|"male";active:number;student_id:string|null;created_at:string};
 class APIError extends Error { constructor(public status:number,message:string){super(message);} }
 function fail(status:number,message:string):never{throw new APIError(status,message)}
 const id=()=>crypto.randomUUID();
@@ -30,7 +30,7 @@ function studentPassword(name:string){
 }
 const SESSION_SECONDS=365*24*60*60;
 
-const publicUser=(u:Row):User=>({id:u.id,mosque_id:u.mosque_id,name:u.name,username:u.role==='student'&&u.student_number?'SRG-'+u.student_number:u.username,role:u.role,active:u.active,created_at:u.created_at,student_id:u.student_id||null});
+const publicUser=(u:Row):User=>({id:u.id,mosque_id:u.mosque_id,name:u.name,username:u.role==='student'&&u.student_number?'SRG-'+u.student_number:u.username,role:u.role,staff_gender:u.staff_gender??undefined,active:u.active,created_at:u.created_at,student_id:u.student_id||null});
 function text(v:unknown,label:string,max=150,required=true){if(v==null&&!required)return '';if(typeof v!=='string'||(required&&!v.trim())||v.length>max)fail(400,`تحقّق من ${label}`);return (v as string).trim();}
 function entityKind(v:unknown){if(typeof v!=='string'||!Object.prototype.hasOwnProperty.call(ENTITY_KINDS,v))fail(400,'اختر نوع الجهة التعليمية');return v as string;}
 function date(v:unknown){const s=text(v,'التاريخ',10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(new Date(s).getTime())||new Date(s).toISOString().slice(0,10)!==s)fail(400,'التاريخ غير صالح');return s;}
@@ -76,7 +76,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   const newSession=async(userId:string,loginMosque?:string)=>{const account=await one('SELECT role FROM users WHERE id=?',userId);issuedSessionAge=account?.role==='student'?SESSION_SECONDS:2592000;const t=token();const session=q('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)',await digest(t),userId,Date.now()+issuedSessionAge*1000);if(loginMosque)await db.batch([session,q('INSERT INTO activity (id,mosque_id,actor_id,message,created_at) VALUES (?,?,?,?,?)',id(),loginMosque,userId,'auth:successful-login',now())]);else await session.run();return t;};
   const current=async()=>{
    const t=cookieToken(req);if(!t)return null;const hash=await digest(t);
-   const u=await one('SELECT u.*,n.number AS student_number,s.expires_at AS session_expires FROM users u JOIN sessions s ON s.user_id=u.id LEFT JOIN student_codes n ON n.student_id=u.student_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1 AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR EXISTS (SELECT 1 FROM mosques m WHERE m.id=u.mosque_id AND m.cancelled_at IS NULL))',hash,Date.now());
+   const u=await one('SELECT u.*,(SELECT value FROM settings WHERE key=\'staff-gender:\'||u.id) AS staff_gender,n.number AS student_number,s.expires_at AS session_expires FROM users u JOIN sessions s ON s.user_id=u.id LEFT JOIN student_codes n ON n.student_id=u.student_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1 AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR EXISTS (SELECT 1 FROM mosques m WHERE m.id=u.mosque_id AND m.cancelled_at IS NULL))',hash,Date.now());
    if(!u)return null;
    if(u.role==='student'&&u.session_expires-Date.now()<30*24*60*60*1000){await q('UPDATE sessions SET expires_at=? WHERE token_hash=?',Date.now()+SESSION_SECONDS*1000,hash).run();refreshedCookie=sessionCookie(req,t,SESSION_SECONDS);}
    return publicUser(u);
@@ -349,7 +349,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const mid=isAdmin?(requested?scope(requested):null):scope(requested||user.mosque_id);if(mid)await mosqueExists(mid);
    const day=date(params.get('date')||new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Beirut'}));
    if(isAdmin){
-    const accounts=await rows("SELECT u.id,u.name,u.english_name,u.username,u.role,u.phone,u.active,u.mosque_id,u.created_at,m.name AS mosque_name FROM users u LEFT JOIN mosques m ON m.id=u.mosque_id WHERE u.role!='student' AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR m.cancelled_at IS NULL) ORDER BY u.created_at,u.id");
+    const accounts=await rows("SELECT u.id,u.name,u.english_name,u.username,u.role,u.phone,u.active,u.mosque_id,u.created_at,(SELECT value FROM settings WHERE key='staff-gender:'||u.id) AS staff_gender,m.name AS mosque_name FROM users u LEFT JOIN mosques m ON m.id=u.mosque_id WHERE u.role!='student' AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR m.cancelled_at IS NULL) ORDER BY u.created_at,u.id");
     const cancelled_mosques=await rows('SELECT id,name,kind,cancelled_at FROM mosques WHERE cancelled_at IS NOT NULL ORDER BY cancelled_at DESC');
     const cancelled_accounts=await rows("SELECT u.id,u.name,u.role,u.mosque_id,m.name AS mosque_name,u.cancelled_at FROM users u JOIN mosques m ON m.id=u.mosque_id WHERE u.cancelled_at IS NOT NULL AND m.cancelled_at IS NULL AND u.role!='student' ORDER BY u.cancelled_at DESC");
     return json({services,user,mosques,cancelled_mosques,cancelled_accounts,mosque_id:mid,accounts,circles:[],students:[],attendance:[],progress:[],staff:[],activity:[],date:day});
@@ -379,7 +379,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const circleAttendance=await rows("SELECT cr.session_id||':'||cr.student_id AS id,c.mosque_id,cr.student_id,cs.day,cr.status,cr.updated_by AS created_by,c.id AS circle_id,c.name AS circle_name FROM circle_records cr JOIN circle_sessions cs ON cs.id=cr.session_id JOIN circles c ON c.id=cs.circle_id JOIN students s ON s.id=cr.student_id WHERE c.mosque_id=? AND s.status!='deleted'"+(isTeacher?" AND c.teacher_id=? AND c.status='active'":'')+(all?'':" AND cs.day>=date(?,'-45 days')"),mid,...(isTeacher?[user.id]:[]),...(all?[]:[day]));
    att.push(...circleAttendance);
    const ps=await rows("SELECT p.*,s.name AS student_name,u.name AS teacher_name FROM progress p JOIN students s ON s.id=p.student_id LEFT JOIN users u ON u.id=p.created_by WHERE p.mosque_id=? AND s.status!='deleted'"+(isTeacher?" AND p.student_id IN (SELECT s.id FROM students s JOIN circles c ON c.id=s.circle_id WHERE s.mosque_id=? AND c.teacher_id=? AND c.status='active')":'')+' ORDER BY p.day DESC,p.created_at DESC'+(all?'':' LIMIT 150'),...vargs);
-   const staff=isTeacher?[]:await rows("SELECT id,name,english_name,username,role,phone,student_id,active,mosque_id,created_at FROM users WHERE mosque_id=? AND cancelled_at IS NULL AND role!='student' ORDER BY created_at",mid);
+   const staff=isTeacher?[]:await rows("SELECT u.id,u.name,u.english_name,u.username,u.role,u.phone,u.student_id,u.active,u.mosque_id,u.created_at,(SELECT value FROM settings WHERE key='staff-gender:'||u.id) AS staff_gender FROM users u WHERE u.mosque_id=? AND cancelled_at IS NULL AND role!='student' ORDER BY created_at",mid);
    const act:Row[]=[]; // Staff membership and administrative activity are never exposed to institution users.
    const individualEnabled=['primary','supervisor','teacher'].includes(user.role);
    return json({services,features:{individual_recitation:individualEnabled},user,mosques,mosque_id:mid,circles:services.circles===false?[]:cs,students:services.students===false?[]:ss,attendance:services.reports===false?[]:att,progress:services.learning===false||services.reports===false?[]:ps,staff:services.team===false?[]:staff,activity:act,date:day,exported_at:all?now():undefined});
@@ -412,6 +412,11 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const role=text(body.role,'الصلاحية',30);
    if(!['primary','supervisor','teacher'].includes(role))fail(403,'لا يمكنك منح هذه الصلاحية');
    const name=text(body.name,'الاسم');
+   const gender=body.staff_gender;
+   if(gender!==undefined&&!['','male','female'].includes(gender))fail(400,'اختر صيغة مخاطبة صالحة');
+   const genderUpdate=(uid:string)=>gender===undefined?[]:gender===''?[q('DELETE FROM settings WHERE key=?','staff-gender:'+uid)]:[
+    q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-gender:'+uid,gender),
+   ];
    const automatic=method==='POST'&&(body.auto_credentials===true||!body.username||!body.password);
    let login=automatic?'':username(body.username);
    if(/^srg-\d+$/.test(login))fail(400,'هذه الصيغة محجوزة لأكواد الطلاب');
@@ -426,7 +431,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
      if(!login)fail(503,'تعذّر توليد اسم الدخول، حاول مجددًا');
     }
     const uid=id(),hashed=await hashPassword(secret,pepper());
-    await db.batch([q('INSERT INTO users (id,mosque_id,name,english_name,username,password_hash,role,phone,active,created_at) VALUES (?,?,?,?,?,?,?,?,1,?)',uid,mid,name,englishName,login,hashed,role,phone,now()),q('INSERT INTO settings (key,value) VALUES (?,?)','staff-credential:'+uid,await sealStudentPassword('staff:'+uid,hashed,secret,pepper())),audit(mid,'أُضيف حساب '+name)]);
+    await db.batch([q('INSERT INTO users (id,mosque_id,name,english_name,username,password_hash,role,phone,active,created_at) VALUES (?,?,?,?,?,?,?,?,1,?)',uid,mid,name,englishName,login,hashed,role,phone,now()),...genderUpdate(uid),q('INSERT INTO settings (key,value) VALUES (?,?)','staff-credential:'+uid,await sealStudentPassword('staff:'+uid,hashed,secret,pepper())),audit(mid,'أُضيف حساب '+name)]);
     return json({ok:true,id:uid,...(automatic?{credentials:{username:login,password:secret}}:{})},201);
    }
    const target=await one('SELECT * FROM users WHERE id=? AND mosque_id=? AND cancelled_at IS NULL',text(body.id,'الحساب',80),mid);
@@ -435,7 +440,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const active=body.active===0?0:1;
    const englishName=body.english_name==null?target.english_name||'':text(body.english_name,'الاسم بالإنجليزي',120,false);
    if(englishName&&!/^[A-Za-z][A-Za-z .'-]{1,119}$/.test(englishName))fail(400,'اكتب الاسم بالإنجليزي');
-   const statements=[q('UPDATE users SET name=?,english_name=?,username=?,role=?,phone=?,active=? WHERE id=?',name,englishName,login,role,phone,active,target.id)];
+   const statements=[q('UPDATE users SET name=?,english_name=?,username=?,role=?,phone=?,active=? WHERE id=?',name,englishName,login,role,phone,active,target.id),...genderUpdate(target.id)];
    if(body.password){const secret=password(body.password),hashed=await hashPassword(secret,pepper());statements.push(q('UPDATE users SET password_hash=? WHERE id=?',hashed,target.id),q('DELETE FROM auth_attempts WHERE key=?',loginAttemptsKey(target.id)),q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+target.id,await sealStudentPassword('staff:'+target.id,hashed,secret,pepper())))}
    statements.push(q('DELETE FROM sessions WHERE user_id=?',target.id),audit(mid,'حُدّث حساب '+name));
    await db.batch(statements);return json({ok:true});

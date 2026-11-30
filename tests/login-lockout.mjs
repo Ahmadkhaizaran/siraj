@@ -46,11 +46,15 @@ try{
  for(let n=0;n<5;n++)await student('auth/login',wrong,n===4?429:401);
  const renewed=(await primary('student-account',{mosque_id:mid,student_id:account.id,action:'reset'})).data;
  await student('auth/login',renewed.credentials);
- const teacher=(await owner('users',{mosque_id:mid,name:'Synthetic Teacher',english_name:'Synthetic Teacher',phone:'70000002',role:'teacher',auto_credentials:true},201)).data;
+ const teacher=(await owner('users',{mosque_id:mid,name:'Synthetic Teacher',english_name:'Synthetic Teacher',phone:'70000002',role:'teacher',staff_gender:'female',auto_credentials:true},201)).data;
+ await secondDevice('auth/login',teacher.credentials);
+ assert.equal((await secondDevice('auth/status')).data.user.staff_gender,'female');
+ assert.equal((await primary('data')).data.staff.find(item=>item.id===teacher.id).staff_gender,'female');
  const wrongTeacher={...teacher.credentials,password:'WrongPassword123!'};
  for(let n=0;n<5;n++)await secondDevice('auth/login',wrongTeacher,n===4?429:401);
  const replacement='UpdatedPassword123!';
- await primary('users',{id:teacher.id,mosque_id:mid,name:'Synthetic Teacher',english_name:'Synthetic Teacher',phone:'70000002',role:'teacher',username:teacher.credentials.username,password:replacement},200,'PATCH');
+ await primary('users',{id:teacher.id,mosque_id:mid,name:'Synthetic Teacher',english_name:'Synthetic Teacher',phone:'70000002',role:'teacher',username:teacher.credentials.username,password:replacement,staff_gender:'male'},200,'PATCH');
  await secondDevice('auth/login',{username:teacher.credentials.username,password:replacement});
+ assert.equal((await secondDevice('auth/status')).data.user.staff_gender,'male');
  console.log('PASS: five failures, bilingual 429, shared account lock, one-hour expiry, successful-login reset, and supervisor password recovery');
 }finally{Date.now=originalClock;await harness.mf.dispose()}
