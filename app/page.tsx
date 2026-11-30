@@ -121,7 +121,7 @@ function PageContent(){
         <button type="button" className="icon-btn" aria-label={showPassword?'إخفاء كلمة السر':'إظهار كلمة السر'} onClick={()=>setShowPassword(!showPassword)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button>
        </div>
       </Field>
-      {error&&<p className="error" role="alert">{error}</p>}
+      {error&&<p className="error" role="alert" style={{whiteSpace:'pre-line'}}>{error}</p>}
       <button type="submit" className="btn primary full" disabled={busy} aria-busy={busy}>{busy?<><LoaderCircle className="spin" size={18} aria-hidden="true"/>{isSetup?'جارٍ إنشاء الحساب…':'جارٍ تسجيل الدخول…'}</>:<>{isSetup?'إنشاء حسابي وبدء الرحلة':'تسجيل الدخول'}<ArrowLeft size={18}/></>}</button>
      </form>
      {isSetup&&<p className="auth-help"><ShieldCheck size={15}/>رابط إعداد خاص يُستخدم مرة واحدة فقط.</p>}

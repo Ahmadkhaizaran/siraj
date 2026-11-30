@@ -39,6 +39,10 @@ function loginPassword(v:unknown){if(typeof v!=='string'||!v.length||v.length>12
 function password(v:unknown){if(typeof v!=='string'||v.length<12||v.length>128)fail(400,'كلمة السر يجب أن تتكوّن من 12 إلى 128 محرفًا');return v as string;}
 function sessionCookie(req:Request,value:string,maxAge=2592000){const secure=new URL(req.url).protocol==='https:';return `${secure?'__Host-siraj_session':'siraj_session'}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure?'; Secure':''}`;}
 function cookieToken(req:Request){return req.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('__Host-siraj_session=')||s.startsWith('siraj_session='))?.split('=')[1]||'';}
+const LOGIN_FAILURE_LIMIT=5;
+const LOGIN_LOCK_MS=60*60*1000;
+const loginAttemptsKey=(userId:string)=>'login-fail:user:'+userId;
+const loginLockMessage='محاولات كثيرة. لا يمكنك تسجيل الدخول الآن. حاول مجددًا بعد انتهاء مهلة الساعة، أو تواصل مع المشرف الأساسي في جهتك للمساعدة.\nToo many requests. You cannot log in now. Try again after the one-hour lock ends, or contact your organization’s primary supervisor for help.';
 export async function handle(req:Request,runtime?:SirajRuntime){
  let refreshedCookie:string|undefined;
  let issuedSessionAge=2592000;
@@ -64,10 +68,10 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   if(write){const raw=await req.text();if(raw.length>bodyLimit)fail(413,'حجم الطلب كبير جدًا');try{body=JSON.parse(raw)}catch{fail(400,'تعذّر قراءة الطلب')}if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'طلب غير صالح');}
   const initialized=async()=>!!await one("SELECT key FROM settings WHERE key='initialized'");
   const pepper=()=>env.SIRAJ_PASSWORD_PEPPER||fail(503,'إعداد تسجيل الدخول غير مكتمل');
-  const throttle=async(key:string,max:number)=>{
+  const throttle=async(key:string,max:number,message='محاولات كثيرة. حاول مجددًا بعد 15 دقيقة.')=>{
    const timestamp=Date.now(),expires=timestamp+15*60*1000;
    await q('INSERT INTO auth_attempts (key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN auth_attempts.expires_at<? THEN 1 ELSE auth_attempts.count+1 END, expires_at=CASE WHEN auth_attempts.expires_at<? THEN ? ELSE auth_attempts.expires_at END',key,expires,timestamp,timestamp,expires).run();
-   const a=await one('SELECT count FROM auth_attempts WHERE key=?',key);if(Number(a?.count)>max)fail(429,'محاولات كثيرة. حاول مجددًا بعد 15 دقيقة.');
+   const a=await one('SELECT count FROM auth_attempts WHERE key=?',key);if(Number(a?.count)>max)fail(429,message);
   };
   const newSession=async(userId:string,loginMosque?:string)=>{const account=await one('SELECT role FROM users WHERE id=?',userId);issuedSessionAge=account?.role==='student'?SESSION_SECONDS:2592000;const t=token();const session=q('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)',await digest(t),userId,Date.now()+issuedSessionAge*1000);if(loginMosque)await db.batch([session,q('INSERT INTO activity (id,mosque_id,actor_id,message,created_at) VALUES (?,?,?,?,?)',id(),loginMosque,userId,'auth:successful-login',now())]);else await session.run();return t;};
   const current=async()=>{
@@ -94,11 +98,16 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   }
   if(path==='auth/login'&&method==='POST'){
    const login=username(body.username),pw=loginPassword(body.password);
-   await throttle('ip:'+await digest(req.headers.get('cf-connecting-ip')||'local'),45);
-   await throttle('account:'+await digest(login),10);
+   await throttle('ip:'+await digest(req.headers.get('cf-connecting-ip')||'local'),45,
+    'محاولات كثيرة من هذا الاتصال. حاول مجددًا بعد ١٥ دقيقة.\nToo many requests from this connection. Please try again in 15 minutes.');
    const canonical=/^srg-([1-9]\d*)$/.exec(login);
    // Existing accounts retain their passwords; both their old login and the new compact code work.
    const u=canonical?await one('SELECT u.* FROM users u JOIN student_codes n ON n.student_id=u.student_id WHERE n.number=? AND u.role=\'student\'',Number(canonical[1])):await one('SELECT * FROM users WHERE username=?',login);
+   const attemptKey=u?loginAttemptsKey(u.id):'login-fail:unknown:'+await digest(login);
+   const getLock=()=>one('SELECT expires_at FROM auth_attempts WHERE key=? AND count>=? AND expires_at>?',attemptKey,LOGIN_FAILURE_LIMIT,Date.now());
+   const locked=(expiresAt:number)=>json({error:loginLockMessage},429,{'Retry-After':String(Math.max(1,Math.ceil((expiresAt-Date.now())/1000)))});
+   const lock=await getLock();
+   if(lock)return locked(Number(lock.expires_at));
    const dummy='v1$000000000000000000000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000';
    let valid=await verifyPassword(pw,u?.password_hash||dummy,pepper());
    // Imported hashes keep their existing pepper private on the original host.
@@ -125,8 +134,24 @@ export async function handle(req:Request,runtime?:SirajRuntime){
      }catch{fail(503,'تعذّر التحقق من الحساب المنقول. حاول مجددًا بعد قليل.');}
     }
    }
-   if(!u||!valid||!u.active||u.cancelled_at||(u.mosque_id&&!await one('SELECT id FROM mosques WHERE id=? AND cancelled_at IS NULL',u.mosque_id)))fail(401,'اسم المستخدم أو كلمة السر غير صحيح');
-   await q('DELETE FROM auth_attempts WHERE key=?','account:'+await digest(login)).run();
+   if(!u||!valid||!u.active||u.cancelled_at||(u.mosque_id&&!await one('SELECT id FROM mosques WHERE id=? AND cancelled_at IS NULL',u.mosque_id))){
+    const stamp=Date.now();
+    const attempt=await one(`INSERT INTO auth_attempts (key,count,expires_at) VALUES (?,1,?)
+     ON CONFLICT(key) DO UPDATE SET
+      count=CASE WHEN auth_attempts.expires_at<=? THEN 1 ELSE auth_attempts.count+1 END,
+      expires_at=CASE WHEN auth_attempts.expires_at<=? OR auth_attempts.count=? THEN excluded.expires_at ELSE auth_attempts.expires_at END
+     WHERE auth_attempts.expires_at<=? OR auth_attempts.count<?
+     RETURNING count,expires_at`,attemptKey,stamp+LOGIN_LOCK_MS,stamp,stamp,LOGIN_FAILURE_LIMIT-1,stamp,LOGIN_FAILURE_LIMIT);
+    if(!attempt||Number(attempt.count)>=LOGIN_FAILURE_LIMIT){
+     const expiry=attempt??await getLock();
+     if(expiry)return locked(Number(expiry.expires_at));
+    }
+    fail(401,'اسم المستخدم أو كلمة السر غير صحيح');
+   }
+   // A correct password clears earlier failures, but cannot clear a lock set by another request.
+   await q('DELETE FROM auth_attempts WHERE key=? AND (count<? OR expires_at<=?)',attemptKey,LOGIN_FAILURE_LIMIT,Date.now()).run();
+   const concurrentLock=await getLock();
+   if(concurrentLock)return locked(Number(concurrentLock.expires_at));
    const t=await newSession(u.id,u.mosque_id||undefined);return json({ok:true},200,{'Set-Cookie':sessionCookie(req,t,issuedSessionAge)});
   }
   if(path==='auth/logout'&&method==='POST'){const t=cookieToken(req);if(t)await q('DELETE FROM sessions WHERE token_hash=?',await digest(t)).run();return json({ok:true},200,{'Set-Cookie':sessionCookie(req,'',0)});}
@@ -221,7 +246,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const target=await one("SELECT id FROM users WHERE id=? AND role='platform_supervisor' AND cancelled_at IS NULL",text(body.id,'الحساب',80));
    if(!target)fail(404,'مشرف المنصّة غير موجود');
    const statements=[q('UPDATE users SET name=?,username=?,phone=?,active=? WHERE id=?',name,login,phone,body.active===0?0:1,target.id),q('DELETE FROM sessions WHERE user_id=?',target.id),audit(null,'حُدّث مشرف منصّة '+name)];
-   if(body.password){const secret=password(body.password),hashed=await hashPassword(secret,pepper());statements.push(q('UPDATE users SET password_hash=? WHERE id=?',hashed,target.id),q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+target.id,await sealStudentPassword('staff:'+target.id,hashed,secret,pepper())))}
+   if(body.password){const secret=password(body.password),hashed=await hashPassword(secret,pepper());statements.push(q('UPDATE users SET password_hash=? WHERE id=?',hashed,target.id),q('DELETE FROM auth_attempts WHERE key=?',loginAttemptsKey(target.id)),q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+target.id,await sealStudentPassword('staff:'+target.id,hashed,secret,pepper())))}
    await db.batch(statements);return json({ok:true});
   }
   if(path==='support/broadcast'&&method==='POST'){
@@ -366,7 +391,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    if(!await verifyPassword(old,existing!.password_hash,pepper()))fail(400,'كلمة السر الحالية غير صحيحة');
    const nextHash=await hashPassword(next,pepper());
    const recovery=existing?.student_id?await sealStudentPassword(existing.student_id,nextHash,next,pepper()):null;
-   await db.batch([q('UPDATE users SET password_hash=? WHERE id=?',nextHash,user.id),...(!existing?.student_id&&['primary','supervisor','teacher','platform_supervisor'].includes(user.role)?[q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+user.id,await sealStudentPassword('staff:'+user.id,nextHash,next,pepper()))]:[]),...(recovery?[q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','student-credential:'+existing!.student_id,recovery)]:[]),q('DELETE FROM sessions WHERE user_id=?',user.id)]);
+   await db.batch([q('UPDATE users SET password_hash=? WHERE id=?',nextHash,user.id),q('DELETE FROM auth_attempts WHERE key=?',loginAttemptsKey(user.id)),...(!existing?.student_id&&['primary','supervisor','teacher','platform_supervisor'].includes(user.role)?[q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+user.id,await sealStudentPassword('staff:'+user.id,nextHash,next,pepper()))]:[]),...(recovery?[q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','student-credential:'+existing!.student_id,recovery)]:[]),q('DELETE FROM sessions WHERE user_id=?',user.id)]);
    const t=await newSession(user.id);return json({ok:true},200,{'Set-Cookie':sessionCookie(req,t,issuedSessionAge)});
   }
   if(path==='mosques'&&method==='POST'){
@@ -411,7 +436,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const englishName=body.english_name==null?target.english_name||'':text(body.english_name,'الاسم بالإنجليزي',120,false);
    if(englishName&&!/^[A-Za-z][A-Za-z .'-]{1,119}$/.test(englishName))fail(400,'اكتب الاسم بالإنجليزي');
    const statements=[q('UPDATE users SET name=?,english_name=?,username=?,role=?,phone=?,active=? WHERE id=?',name,englishName,login,role,phone,active,target.id)];
-   if(body.password){const secret=password(body.password),hashed=await hashPassword(secret,pepper());statements.push(q('UPDATE users SET password_hash=? WHERE id=?',hashed,target.id),q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+target.id,await sealStudentPassword('staff:'+target.id,hashed,secret,pepper())))}
+   if(body.password){const secret=password(body.password),hashed=await hashPassword(secret,pepper());statements.push(q('UPDATE users SET password_hash=? WHERE id=?',hashed,target.id),q('DELETE FROM auth_attempts WHERE key=?',loginAttemptsKey(target.id)),q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+target.id,await sealStudentPassword('staff:'+target.id,hashed,secret,pepper())))}
    statements.push(q('DELETE FROM sessions WHERE user_id=?',target.id),audit(mid,'حُدّث حساب '+name));
    await db.batch(statements);return json({ok:true});
   }
@@ -503,7 +528,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const n=await one('SELECT number FROM student_codes WHERE student_id=?',sid),login='srg-'+String(n!.number);
    const target=await one('SELECT id FROM users WHERE student_id=?',sid);
    const change=target?q('UPDATE users SET username=?,password_hash=?,active=? WHERE id=?',login,hashed,student.status==='active'?1:0,target.id):q("INSERT INTO users (id,mosque_id,name,username,password_hash,role,student_id,active,created_at) VALUES (?,?,?,?,?,'student',?,?,?)",id(),mid,student.name,login,hashed,sid,student.status==='active'?1:0,now());
-   await db.batch([change,q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','student-credential:'+sid,vault),q('UPDATE students SET english_name=? WHERE id=?',englishName,sid),q('DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE student_id=?)',sid),audit(mid,'جُدّدت بيانات دخول الطالب '+student.name)]);
+   await db.batch([change,...(target?[q('DELETE FROM auth_attempts WHERE key=?',loginAttemptsKey(target.id))]:[]),q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','student-credential:'+sid,vault),q('UPDATE students SET english_name=? WHERE id=?',englishName,sid),q('DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE student_id=?)',sid),audit(mid,'جُدّدت بيانات دخول الطالب '+student.name)]);
    return json({ok:true,credentials:{username:login.toUpperCase(),password:secret}});
   }
   if(path==='platform-achievements'&&['GET','POST'].includes(method)){
