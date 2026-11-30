@@ -1,18 +1,18 @@
 'use client';
 import useConfirmation from './use-confirmation';
 import {useServiceAccess} from './service-access';
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {ArrowRight,BookOpen,HandHeart,Sun,Moon,Heart,RotateCcw,Check,Copy,ChevronLeft,CalendarDays} from 'lucide-react';
 import {beirutDay} from '../lib/islamic-calendar';
 import QuranReader from './quran-reader';
 import CommunityCalendar from './community-calendar';
 import {ADHKAR_SOURCE,DHIKR_GROUPS,PRAYERS,RUQYAH,UNLIMITED,adhkarFor,dhikrTitle} from '../lib/adhkar';
 const number=(n:number)=>new Intl.NumberFormat('ar-LB').format(n);
-export default function IslamicTools({initialTool,userId}:{initialTool?:'quran'|'adhkar'|'calendar';userId?:string}){
+export default function IslamicTools({initialTool,userId,children,onBack}:{initialTool?:'quran'|'adhkar'|'calendar';userId?:string;children?:ReactNode;onBack?:()=>void}){
  const allowed=useServiceAccess();
  const [tool,setTool]=useState<'quran'|'adhkar'|'calendar'|null>(initialTool||null);
  useEffect(()=>{if(tool&&!allowed(tool))setTool(null)},[tool,allowed]);
- return <section className="islamic-tools">{tool?<><button className="text-button" onClick={()=>setTool(null)}><ArrowRight size={18}/>العودة إلى الأدوات</button>{tool==='quran'?<QuranReader/>:tool==='calendar'?<CommunityCalendar/>:<Adhkar userId={userId}/>}</>:<><div className="page-heading"><div><span className="eyebrow">مساحة القراءة والذكر</span><h1>الأدوات</h1><p>أدوات متاحة لكل أفراد المنصّة.</p></div></div><div className="tools-grid">{allowed('quran')&&<button className="panel tool-card" onClick={()=>setTool('quran')}><BookOpen size={36}/><h2>المصحف الشريف</h2><p>القراءة بالسورة والجزء والصفحة.</p><span>فتح المصحف <ChevronLeft size={18}/></span></button>}{allowed('adhkar')&&<button className="panel tool-card" onClick={()=>setTool('adhkar')}><HandHeart size={36}/><h2>الأذكار</h2><p>أذكار اليوم والصلاة والنوم، والرقية والدعاء.</p><span>فتح الأذكار <ChevronLeft size={18}/></span></button>}{allowed('calendar')&&<button type="button" className="panel tool-card" onClick={()=>setTool('calendar')}><CalendarDays size={36}/><h2>التقويم والنشاطات</h2><p>مواعيد اللقاءات والنشاطات والمناسبات.</p><span>فتح التقويم والنشاطات<ChevronLeft size={18}/></span></button>}</div></>}</section>;
+ return <section className="islamic-tools">{tool?<><button className="text-button" onClick={onBack||(()=>setTool(null))}><ArrowRight size={18}/>العودة إلى الأدوات</button>{tool==='quran'?<QuranReader/>:tool==='calendar'?<CommunityCalendar/>:<Adhkar userId={userId}/>}</>:<><div className="page-heading"><div><h1>الأدوات</h1></div></div>{children}<div className="tools-grid">{allowed('quran')&&<button className="panel tool-card" onClick={()=>setTool('quran')}><BookOpen size={36}/><h2>المصحف الشريف</h2><p>القراءة بالسورة والجزء والصفحة.</p><span>فتح المصحف <ChevronLeft size={18}/></span></button>}{allowed('adhkar')&&<button className="panel tool-card" onClick={()=>setTool('adhkar')}><HandHeart size={36}/><h2>الأذكار</h2><p>أذكار اليوم والصلاة والنوم، والرقية والدعاء.</p><span>فتح الأذكار <ChevronLeft size={18}/></span></button>}{allowed('calendar')&&<button type="button" className="panel tool-card" onClick={()=>setTool('calendar')}><CalendarDays size={36}/><h2>التقويم والنشاطات</h2><p>مواعيد اللقاءات والنشاطات والمناسبات.</p><span>فتح التقويم والنشاطات<ChevronLeft size={18}/></span></button>}</div></>}</section>;
 }
 function Adhkar({userId}:{userId?:string}){
  const confirmation=useConfirmation();

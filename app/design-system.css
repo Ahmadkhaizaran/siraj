@@ -218,3 +218,19 @@ html[data-theme="dark"] .student-appointment-status.waiting{background:#493b21;c
 .recitation-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block-start:6px}
 .recitation-card-actions .btn{justify-content:center;gap:6px;padding-inline:6px;line-height:1.4}
 .recitation-card-actions .btn svg{flex:none}
+
+.staff-shell{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+.staff-shell .main-shell{margin-inline:0}
+.staff-shell .content{width:min(1280px,100%);margin-inline:auto}
+.staff-home-link{display:flex;align-items:center;gap:9px;min-height:44px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.staff-home-link img{flex:none}
+.staff-home-link strong{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.staff-administration{margin-block-end:24px}
+.staff-administration h2{margin:0 0 10px}
+.staff-administration-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.staff-administration-link{display:flex;align-items:center;gap:9px;min-height:56px;padding:12px;background:var(--white);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.staff-administration-link svg{flex:none;color:var(--green)}
+.staff-administration-link:hover{border-color:var(--focus)}
+.staff-tools-back{margin-block-end:12px}
+@media(max-width:480px){.staff-bottom-nav button{font-size:11px;line-height:1.35}}
+@media print{.staff-bottom-nav{display:none!important}.staff-shell{padding-bottom:0}}
