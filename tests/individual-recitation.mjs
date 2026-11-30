@@ -2,7 +2,7 @@ import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const req=createRequire(import.meta.resolve('wrangler/package.json'));
 await req('esbuild').build({entryPoints:['lib/individual-recitation.ts'],bundle:true,platform:'node',format:'esm',outfile:'outputs/recitation-unit.mjs'});
-const {validateSlot,beirutStart,canExcuse}=await import('../outputs/recitation-unit.mjs');
+const {validateSlot,beirutStart,canExcuse,canEvaluateRecitation}=await import('../outputs/recitation-unit.mjs');
 const base={id:'a',student_id:'s',teacher_id:'t',weekday:1,minute:1080};
 assert.throws(()=>validateSlot({...base,id:'b',minute:1095},[base]));
 validateSlot({...base,id:'b',minute:1110},[base]);
@@ -23,5 +23,10 @@ for(const day of ['2026-11-09','2027-07-05']){
  assert.equal(canExcuse(day,1080,start-1800001),true);
  assert.equal(canExcuse(day,1080,start-1800000),false);
  assert.equal(canExcuse(day,1080,start-1500000),false);
+ assert.equal(canEvaluateRecitation(day,base,'primary',start-60000),true);
+ assert.equal(canEvaluateRecitation(day,base,'teacher',start-60000),false);
+ assert.equal(canEvaluateRecitation(day,base,'teacher',start),true);
+ assert.equal(canEvaluateRecitation(day,base,'primary',start+86400000),true);
+ assert.equal(canEvaluateRecitation(day,base,'primary',start-86400000),false);
 }
 console.log('PASS: half-hour overlaps, adjacent slots, teacher/student conflicts and exact Beirut cancellation deadline in summer and winter');

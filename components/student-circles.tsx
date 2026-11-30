@@ -3,7 +3,7 @@ import {SURAHS} from '../lib/quran';
 import {useEffect,useState} from 'react';
 import {CalendarDays,ChevronDown,CircleCheck,CircleX,Clock3} from 'lucide-react';
 import {fetchWithDeadline} from '../lib/client-request';
-import {beirutDay,TIMEZONE} from '../lib/islamic-calendar';
+import {addDays,beirutDay,TIMEZONE} from '../lib/islamic-calendar';
 import {beirutStart,canExcuse,nextRecitationDay,withinRecitationWindow,RECITATION_REPLY_CHANGES,type Slot} from '../lib/individual-recitation';
 import {useServiceAccess} from './service-access';
 
@@ -58,11 +58,24 @@ export default function StudentCircles({mosqueId,home=false,onOpen}:{mosqueId:st
   if(recitationOn)request<Recitations>(recitationUrl).then(d=>{if(live)setRecitation(d)}).catch(e=>{if(live)setRecitationError(e.message)});
   return()=>{live=false};
  },[recitationOn,recitationUrl,retry]);
+ useEffect(()=>{
+  if(!recitationOn||busy)return;
+  let live=true;
+  let refreshing=false;
+  async function refresh(){
+   if(refreshing)return;
+   refreshing=true;
+   try{const data=await request<Recitations>(recitationUrl);if(live){setRecitation(data);setRecitationError('')}}catch{}finally{refreshing=false}
+  }
+  const timer=setInterval(refresh,20000);
+  window.addEventListener('focus',refresh);
+  return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',refresh)};
+ },[recitationOn,recitationUrl,busy]);
  const circleData=circlesOn?circles:null,recitationData=recitationOn?recitation:null;
  const upcoming:Appointment[]=(circleData?.appointments||[]).flatMap(circle=>circle.day?[{key:'circle:'+circle.id,day:circle.day,minute:circle.minute,circle}]:[]);
  for(const slot of recitationData?.slots||[]){
   const day=nextRecitationDay(slot,now);
-  if(withinRecitationWindow(day,now))upcoming.push({key:slot.id+':'+day,day,minute:slot.minute,slot});
+  upcoming.push({key:slot.id+':'+day,day,minute:slot.minute,slot});
  }
  upcoming.sort((a,b)=>a.day.localeCompare(b.day)||(a.minute??1440)-(b.minute??1440));
  const historyKeys=Object.keys(recitationData?.evaluations||{})
@@ -83,7 +96,8 @@ export default function StudentCircles({mosqueId,home=false,onOpen}:{mosqueId:st
    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){setPdfError((e as Error).message)}finally{setPdfBusy(false)}
  }
- const awaiting=upcoming.filter(({key,slot})=>slot&&!recitationData?.responses[key]).length;
+ const awaiting=upcoming.filter(({key,day,slot})=>slot&&withinRecitationWindow(day,now)&&!recitationData?.responses[key]).length;
+ const hasNearAppointment=upcoming.some(({day})=>withinRecitationWindow(day,now));
  async function respond(slot:RecitationSlot,day:string,status:Reply,reason=''){
   const key=slot.id+':'+day;
   if(busy)return;
@@ -104,7 +118,7 @@ export default function StudentCircles({mosqueId,home=false,onOpen}:{mosqueId:st
    <summary className="student-appointments-heading">
     <CalendarDays size={23} aria-hidden="true"/>
     <h2>{home?'مواعيدي الأسبوعية':'مواعيدي'}</h2>
-    {upcoming.length>0&&<span className="student-appointments-near">موعد قريب</span>}
+    {hasNearAppointment&&<span className="student-appointments-near">موعد قريب</span>}
     {awaiting>0&&<span className="student-appointments-count">{awaiting.toLocaleString('ar-LB')} بانتظار ردّك</span>}
     <ChevronDown size={20} className="student-appointments-chevron" aria-hidden="true"/>
    </summary>
@@ -115,9 +129,10 @@ export default function StudentCircles({mosqueId,home=false,onOpen}:{mosqueId:st
   {upcoming.map(({key,day,minute,circle,slot},index)=>{
    const start=minute===null?null:beirutStart(day,minute),response=slot?recitationData?.responses[key]:undefined;
    const remainingChanges=Math.max(0,RECITATION_REPLY_CHANGES-(response?.changes_used??0));
-   const beforeDeadline=slot&&canExcuse(day,slot.minute,now);
+   const replyOpen=withinRecitationWindow(day,now);
+   const beforeDeadline=slot&&replyOpen&&canExcuse(day,slot.minute,now);
    const mayChange=Boolean(response&&remainingChanges>0&&beforeDeadline);
-   const canConfirm=slot&&(!response||mayChange&&response.status==='excused')&&start!==null&&now<start;
+   const canConfirm=slot&&replyOpen&&(!response||mayChange&&response.status==='excused')&&start!==null&&now<start;
    const canCancel=slot&&(!response||mayChange&&response.status==='confirmed')&&beforeDeadline;
    return <article className={'panel student-appointment'+(home&&index===0?' student-appointment-next':'')} key={key}>
     <div className="student-appointment-top">
@@ -127,19 +142,23 @@ export default function StudentCircles({mosqueId,home=false,onOpen}:{mosqueId:st
      </div>
      {slot&&<p className={'student-appointment-status '+(response?.status??'waiting')} role="status">
       {response?.status==='confirmed'?<CircleCheck size={16} aria-hidden="true"/>:response?.status==='excused'?<CircleX size={16} aria-hidden="true"/>:<Clock3 size={16} aria-hidden="true"/>}
-      {response?replyLabel[response.status]:'بانتظار تأكيدك'}
+      {response?replyLabel[response.status]:replyOpen?'بانتظار تأكيدك':'موعد مسجّل'}
      </p>}
     </div>
     {circle?.lesson?.title&&<p><strong>{circle.lesson.title}</strong></p>}
     <p className="student-appointment-meta"><Clock3 size={16} aria-hidden="true"/>
      {start!==null?'الساعة '+clock.format(start).replace(/ ص$/,' صباحًا').replace(/ م$/,' مساءً'):circle?.schedule||'الساعة غير محدّدة'}
-     {(slot?.teacher_name||circle?.teacher_name)&&' · مع الأستاذ '+(slot?.teacher_name||circle?.teacher_name)}
+     {(slot?.teacher_name||circle?.teacher_name)&&' · المعلّم/ة '+(slot?.teacher_name||circle?.teacher_name)}
     </p>
     {start!==null&&start>now&&<p className="student-appointment-remaining">المتبقّي {remainingTime(start-now)}</p>}
     {slot?.notes&&<p>{slot.notes}</p>}
     {slot&&!response&&Boolean(recitationData?.reminders[key])&&<p className="learning-notice">تنبيه من الإدارة لتأكيد الحضور أو الاعتذار.</p>}
     {response?.status==='excused'&&response.reason&&<p className="student-appointment-meta">سبب الاعتذار: {response.reason}</p>}
-    {slot&&start!==null&&now<start&&<p className="student-appointment-policy"><small>
+    {slot&&!replyOpen&&<div className="student-appointment-policy">
+     <small>يفتح التأكيد والاعتذار قبل الموعد بـ٣ أيام، ابتداءً من</small>
+     <AppointmentDate day={addDays(day,-3)}/>
+    </div>}
+    {slot&&replyOpen&&start!==null&&now<start&&<p className="student-appointment-policy"><small>
      {response?(remainingChanges===0?'استُخدمت فرص التعديل الثلاث.':'التغييرات المتبقية: '+remainingChanges.toLocaleString('ar-LB')+' من ٣.'):'لديك ٣ فرص لتغيير ردّك بعد تسجيله.'} يتوقّف التعديل قبل الموعد بـ٣٠ دقيقة.
     </small></p>}
     {slot&&start!==null&&now<start&&<div className="student-appointment-actions">

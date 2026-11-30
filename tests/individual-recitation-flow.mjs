@@ -78,6 +78,8 @@ try{
  assert.equal(mine.teachers,undefined);
  await pupil('individual-recitation',{mosque_id:mid,action:'remind',id:first.id,day:future},403);
  await pupil('individual-recitation',{mosque_id:mid,action:'respond',id:first.id,day:future,status:'excused',reason:''},400);
+ await pupil('individual-recitation',{mosque_id:mid,action:'respond',id:first.id,day:future,status:'confirmed'});
+ assert.equal((await primary('individual-recitation?mosque='+mid)).responses[first.id+':'+future].status,'confirmed');
  await pupil('individual-recitation',{mosque_id:mid,action:'respond',id:first.id,day:future,status:'excused',reason:'سفر عائلي'});
  mine=await pupil('individual-recitation?mosque='+mid);
  assert.equal(mine.responses[first.id+':'+future].reason,'سفر عائلي');assert.equal(mine.reminders[first.id+':'+future],undefined);

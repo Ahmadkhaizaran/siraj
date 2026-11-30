@@ -27,12 +27,16 @@ export function nextRecitationDay(slot:Slot,now=Date.now()){
  const day=addDays(from,(slot.weekday-weekday+7)%7);
  return beirutStart(day,slot.minute)<=now?addDays(day,7):day;
 }
-function matchesRecitationDay(day:string,slot:Slot){
+function matchesRecitationDay(day:string,slot:Pick<Slot,'weekday'>){
  return /^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T12:00:00Z'))&&new Date(day+'T12:00:00Z').toISOString().slice(0,10)===day&&new Date(day+'T12:00:00Z').getUTCDay()===slot.weekday;
 }
 export function withinRecitationWindow(day:string,now=Date.now()){
  const today=beirutDay(new Date(now));
  return day>=today&&day<=addDays(today,3);
+}
+export function canEvaluateRecitation(day:string,slot:Pick<Slot,'weekday'|'minute'>,role:string,now=Date.now()){
+ return matchesRecitationDay(day,slot)&&day<=beirutDay(new Date(now))
+  && (role==='primary'||now>=beirutStart(day,slot.minute));
 }
 export const RECITATION_REPLY_CHANGES=3;
 export function canExcuse(day:string,minute:number,now=Date.now()){return now<beirutStart(day,minute)-30*60000}
@@ -85,7 +89,7 @@ export async function individualRecitation(ctx:any){
   if(body.student_id!==undefined&&body.student_id!==slot.student_id)fail(409,'تغيّر الطالب المسند إلى الموعد. حدّث الجدول.');
   if(!students.some((student:any)=>student.id===slot.student_id))fail(404,'ملف الطالب غير متاح');
   const day=text(body.day,'التاريخ',10);
-  if(!matchesRecitationDay(day,slot)||Date.now()<beirutStart(day,slot.minute))fail(400,'اختر تاريخ لقاء صحيحًا ليس في المستقبل');
+  if(!canEvaluateRecitation(day,slot,user.role))fail(400,'التقييم متاح في يوم اللقاء أو بعده؛ ويبدأ للمعلم عند حلول وقت الموعد');
   const axes=['memorization','retention','tajweed','performance'];
   const scores:Record<string,number>={};
   for(const axis of axes){const value=body.scores?.[axis];if(value===undefined||value===null||value==='')continue;const n=Number(value);if(!Number.isInteger(n)||n<0||n>5)fail(400,'علامة كل محور يجب أن تكون بين صفر وخمسة');scores[axis]=n}
