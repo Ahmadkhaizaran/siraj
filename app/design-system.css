@@ -236,3 +236,39 @@ html[data-theme="dark"] .student-appointment-status.waiting{background:#493b21;c
 @media print{.staff-bottom-nav{display:none!important}.staff-shell{padding-bottom:0}}
 
 .teacher-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin-block-end:24px}
+
+.siraj-home-header{width:min(1120px,calc(100% - 40px));margin:18px auto 0;padding:16px clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:18px;background:var(--white);color:var(--ink)}
+.siraj-home-header-overview{padding-block:clamp(18px,3vw,28px);background:linear-gradient(155deg,var(--white) 54%,color-mix(in srgb,var(--gold) 11%,var(--white)))}
+.siraj-header-top,.siraj-header-brand,.siraj-header-actions{display:flex;align-items:center}
+.siraj-header-top{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.siraj-header-brand{min-width:0;gap:12px;padding:0;border:0;background:none;color:var(--ink);font:inherit;line-height:1.35;text-align:start;cursor:pointer}
+.siraj-header-brand>span:last-child{min-width:0;overflow-wrap:anywhere}
+.siraj-header-brand strong,.siraj-header-brand small{display:block}
+.siraj-header-brand strong{font-size:clamp(21px,3vw,27px);color:var(--green)}
+.siraj-header-brand small{margin-block-start:3px;font-size:13px;color:var(--muted)}
+.siraj-header-logo{display:grid;place-items:center;flex:none;width:52px;height:52px;padding:6px;border:1px solid var(--line);border-radius:13px;background:var(--white);color:var(--green)}
+.siraj-header-actions{gap:10px;margin-inline-start:auto}
+.siraj-header-actions .theme-switcher-compact,.siraj-header-bell{position:relative;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--white);color:var(--green)}
+.siraj-header-actions .theme-switcher-compact>select{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+.siraj-header-actions .theme-switcher-compact>svg{width:20px;height:20px;pointer-events:none}
+.siraj-header-notifications{position:relative}
+.siraj-header-bell .notification-count{inset-inline-end:-5px;inset-inline-start:auto;min-width:21px;height:21px;font-size:10px;background:var(--green);color:#fff;border-color:var(--white)}
+.siraj-header-notifications .siraj-header-notice-panel{inset-inline-start:auto;inset-inline-end:0;top:calc(100% + 8px);width:min(330px,calc(100vw - 54px));max-width:none;background:var(--white)}
+.siraj-header-notice-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.siraj-header-notice-heading h2{margin:0}
+.siraj-header-welcome{margin-block-start:clamp(24px,4vw,42px)}
+.siraj-header-welcome h1{margin:0;font-size:clamp(23px,4.5vw,34px);line-height:1.45;text-wrap:wrap}
+.siraj-header-welcome p{margin:7px 0 16px;color:var(--muted);font-size:clamp(15px,2.3vw,18px)}
+.siraj-header-note{display:flex;align-items:center;gap:9px;width:fit-content;max-width:100%;padding:9px 13px;border-inline-start:3px solid var(--gold);border-radius:8px;background:color-mix(in srgb,var(--gold) 15%,var(--white));color:var(--ink);font-weight:650}
+.siraj-header-note svg{flex:none;color:var(--green)}
+@media(max-width:480px){.siraj-home-header{width:calc(100% - 30px);margin-block-start:12px}.siraj-header-top{row-gap:10px}}
+@media print{.siraj-header-actions{display:none!important}}
+
+.staff-upcoming{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block-end:22px}
+.staff-upcoming-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:13px;min-width:0;height:100%;background:var(--white);color:var(--muted);font:inherit;font-size:13px;line-height:1.55;text-align:start;cursor:pointer}
+.staff-upcoming-card:hover{border-color:var(--focus)}
+.staff-upcoming-title{display:flex;align-items:center;gap:6px;width:100%;color:var(--green);line-height:1.35}
+.staff-upcoming-title svg{flex:none}
+.staff-upcoming-title svg:last-child{margin-inline-start:auto}
+.staff-upcoming-title strong{font-size:14px}
+@media(max-width:380px){.staff-upcoming-card{padding:10px}.staff-upcoming-title svg{width:15px}}

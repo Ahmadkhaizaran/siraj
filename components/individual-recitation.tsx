@@ -12,10 +12,10 @@ type Row=Record<string,any>;
 const days=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const clock=(minute:number)=>`${Math.floor(minute/60)%12||12}:${String(minute%60).padStart(2,'0')} ${minute<720?'صباحًا':'مساءً'}`;
 async function api(mid:string,body?:Row){const r=await fetchWithDeadline('/api/individual-recitation'+(body?'':'?mosque='+encodeURIComponent(mid)),{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify({...body,mosque_id:mid}):undefined});const d:any=await r.json();if(!r.ok)throw Error(d.error||'تعذّر تحميل المواعيد');return d;}
-export default function IndividualRecitation({mosques,ownerPreview=true,role='admin'}:{mosques:Row[];ownerPreview?:boolean;role?:string}){
+export default function IndividualRecitation({mosques,ownerPreview=true,role='admin',initialDay}:{mosques:Row[];ownerPreview?:boolean;role?:string;initialDay?:string}){
  const manager=role!=='teacher';
  const confirmation=useConfirmation();
- const [evaluation,setEvaluation]=useState(''),[mid,setMid]=useState(mosques[0]?.id||''),[data,setData]=useState<Row|null>(null),[day,setDay]=useState(beirutDay()),[error,setError]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState<Row>({student_id:'',teacher_id:'',hour:6,minute:0,period:'pm',duration:30,notes:''}),[editing,setEditing]=useState(false),[suggested,setSuggested]=useState(''),[notice,setNotice]=useState('');
+ const [evaluation,setEvaluation]=useState(''),[mid,setMid]=useState(mosques[0]?.id||''),[data,setData]=useState<Row|null>(null),[day,setDay]=useState(initialDay||beirutDay()),[error,setError]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState<Row>({student_id:'',teacher_id:'',hour:6,minute:0,period:'pm',duration:30,notes:''}),[editing,setEditing]=useState(false),[suggested,setSuggested]=useState(''),[notice,setNotice]=useState('');
  useEffect(()=>{let live=true;setData(null);setError('');setEditing(false);setEvaluation('');if(mid)api(mid).then(d=>{if(live)setData(d)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[mid]);
  useEffect(()=>{
   if(!mid||busy)return;
