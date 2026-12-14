@@ -246,3 +246,44 @@ body:has(.staff-bottom-nav.siraj-dock) #siraj-main{padding-bottom:28px}
 .quran-memory-map.is-ornate .quran-map-tile[data-state="full"] .quran-ornate-name{color:#fff}
 .quran-memory-map.is-ornate .quran-map-tile[data-state="partial"]{background:linear-gradient(90deg,color-mix(in oklab,var(--green) 14%,var(--white)),var(--white)) padding-box,repeating-linear-gradient(90deg,var(--green) 0 6px,transparent 6px 10px) border-box}
 @media (max-width:560px){.quran-memory-map.is-ornate .quran-map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quran-ornate-name{font-size:15px}}
+
+/* ===== Owner: per-person access (trial) ===== */
+.access-panel{display:grid;gap:14px}
+.access-hero{display:flex;gap:14px;align-items:flex-start;padding:20px;border-radius:calc(var(--siraj-radius) + 4px);background:radial-gradient(120% 160% at 100% 0,color-mix(in oklab,var(--green) 70%,#0b1424),var(--siraj-dock));color:#eef1f6}
+.access-hero svg{color:var(--siraj-gold);flex:none}
+.access-hero h2{margin:0 0 4px;color:#fff;font-family:var(--font-heading)}
+.access-hero p{margin:0;color:rgba(238,241,246,.75);font-size:13.5px}
+.access-exceptions h3{margin:0 0 8px;font-size:14px}
+.access-exceptions>div{display:flex;flex-wrap:wrap;gap:8px}
+.access-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in oklab,var(--siraj-gold) 60%,var(--line));background:var(--siraj-gold-soft,#f6eedb);color:var(--siraj-gold-deep);font:inherit;cursor:pointer}
+.access-chip small{background:var(--siraj-gold);border-radius:999px;padding:0 7px;font-weight:700}
+.access-chip.is-picked{outline:2px solid var(--siraj-gold-deep)}
+.access-layout{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:14px;align-items:start}
+.access-finder,.access-person{padding:16px;border-radius:var(--siraj-radius)}
+.access-search{margin:0 0 10px}
+.access-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.access-filters button,.access-seg button{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}
+.access-filters button.is-on{background:var(--green);border-color:var(--green);color:#fff}
+.access-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:min(520px,60dvh);overflow:auto}
+.access-list button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:0;background:none;color:var(--ink);font:inherit;text-align:right;cursor:pointer}
+.access-list button:hover{background:var(--bg)}
+.access-list button.is-picked{background:color-mix(in oklab,var(--green) 10%,var(--white));box-shadow:inset -3px 0 0 var(--green)}
+.access-list button>span:nth-child(2){display:flex;flex-direction:column;flex:1;min-width:0}
+.access-list small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.access-list em{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--siraj-gold);color:var(--siraj-gold-deep)}
+.access-panel .avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--siraj-dock);color:var(--siraj-gold);font-weight:700}
+.access-empty{display:grid;justify-items:center;gap:8px;padding:40px 10px;text-align:center;color:var(--muted)}
+.access-person header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.access-person header>div{flex:1}
+.access-person header h3{margin:0}.access-person header p{margin:0;color:var(--muted);font-size:13px}
+.access-person header .avatar{width:46px;height:46px;font-size:19px}
+.access-services{list-style:none;margin:0 0 10px;padding:0}
+.access-services li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 4px;border-bottom:1px solid var(--line)}
+.access-services li>div:first-child{display:flex;flex-direction:column}
+.access-services small{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px}
+.access-services li.is-on small{color:#2f7a3c}.access-services li.is-off small{color:#a8432f}
+.access-seg{display:inline-flex;gap:4px}
+.access-seg button.is-on{background:var(--siraj-dock);border-color:var(--siraj-dock);color:#fff}
+.access-services li.is-on .access-seg button.is-on{background:#415f35;border-color:#415f35}
+.access-services li.is-off .access-seg button.is-on{background:#a8432f;border-color:#a8432f}
+@media (max-width:820px){.access-layout{grid-template-columns:1fr}.access-list{max-height:280px}}

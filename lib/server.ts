@@ -1,5 +1,6 @@
 import {WEEKLY_SCORES,weeklyPoints} from './weekly-points';
 import {CONTROL_KEY,SERVICES,emptyControls,effective,enabled,serviceForRoute,type ServiceConfig} from './service-controls';
+import {GRANTS_KEY,GRANTS_WRITES,applyGrants,parseGrants,validGrants} from './access-grants';
 import {parseMemoryUpdates,memoryStatement,checkedMemoryBatch,circleKind} from './memory-updates';
 import {parseInitialMemory,type InitialMemory} from './initial-memory';
 import {studentCertificates} from './student-certificates';
@@ -161,8 +162,24 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   const isOwner=user.role==='admin',isAdmin=['admin','platform_supervisor'].includes(user.role),manager=isAdmin||user.role==='primary',isTeacher=user.role==='teacher',isStudent=user.role==='student';
   const controlRow=await one('SELECT value FROM settings WHERE key=?',CONTROL_KEY);
   const controls:ServiceConfig=controlRow?JSON.parse(controlRow.value):emptyControls();
-  const services=effective(controls,user.mosque_id,isStudent,user.role,user.id);
+  const grantsRow=await one('SELECT value FROM settings WHERE key=?',GRANTS_KEY);
+  const grants=parseGrants(grantsRow?.value);
+  const services=applyGrants(effective(controls,user.mosque_id,isStudent,user.role,user.id),grants,user.id);
   if(path==='service-status'&&method==='GET')return json({services});
+  if(path==='access-grants'){
+   if(!isOwner)fail(403,'صلاحيات الأشخاص متاحة لصاحب المنصة فقط');
+   if(method==='GET')return json({grants,controls,version:grantsRow?.value||'',writes:GRANTS_WRITES,accounts:await rows('SELECT u.id,u.name,u.role,u.mosque_id,m.name AS mosque_name FROM users u LEFT JOIN mosques m ON m.id=u.mosque_id WHERE u.active=1 AND u.cancelled_at IS NULL AND u.id<>? ORDER BY u.name',user.id)});
+   if(method!=='POST')fail(405,'طريقة غير متاحة');
+   if(!GRANTS_WRITES)fail(403,'حفظ الصلاحيات الفردية بانتظار موافقتك على حفظها بقاعدة البيانات.');
+   if(!validGrants(body.grants))fail(400,'صلاحيات غير صالحة');
+   if(typeof body.version!=='string')fail(400,'أعد تحميل الصلاحيات');
+   for(const uid of Object.keys(body.grants.users))if(!await one('SELECT id FROM users WHERE id=?',uid))fail(400,'الحساب غير موجود');
+   const value=JSON.stringify(body.grants);
+   const result=body.version?await q('UPDATE settings SET value=? WHERE key=? AND value=?',value,GRANTS_KEY,body.version).run():await q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO NOTHING',GRANTS_KEY,value).run();
+   if(result.meta.changes!==1)fail(409,'تغيّرت الصلاحيات من جلسة أخرى. أعد تحميلها ثم عدّلها.');
+   await q('INSERT INTO activity (id,mosque_id,actor_id,message,created_at) VALUES (?,NULL,?,?,?)',id(),user.id,'تحديث صلاحيات الأشخاص',now()).run();
+   return json({ok:true,version:value});
+  }
   if(path==='service-controls'){
    if(!isOwner)fail(403,'لوحة التحكم متاحة لصاحب المنصة فقط');
    if(method==='GET')return json({config:controls,version:controlRow?.value||'',accounts:await rows('SELECT id,name,role,mosque_id FROM users WHERE active=1 AND cancelled_at IS NULL AND mosque_id IS NOT NULL ORDER BY name')});
