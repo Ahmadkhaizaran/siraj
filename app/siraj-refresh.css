@@ -136,3 +136,79 @@ body:has(.staff-bottom-nav.siraj-dock) #siraj-main{padding-bottom:28px}
 .memory-sky-card strong{font-size:16px;color:#fff}
 @media(prefers-reduced-motion:reduce){.lamp-flame,.prayer-pop{animation:none}.sky-star,.lamp-halo,.prayer-bar span{transition:none}}
 @media(max-width:480px){.student-lamp{padding:18px}.student-lamp-art{width:92px}.prayer-toggle{min-width:104px}}
+
+/* ===== Owner, staff and teacher (trial) ===== */
+.siraj-owner .sidebar{background:linear-gradient(180deg,var(--siraj-dock),color-mix(in oklab,var(--siraj-dock) 80%,#000));border-left:0;color:#e9ecf2}
+.siraj-owner .sidebar .brand strong,.siraj-owner .sidebar .platform-identity strong,.siraj-owner .sidebar .sidebar-user strong{color:#fff}
+.siraj-owner .sidebar small,.siraj-owner .sidebar .platform-identity small,.siraj-owner .sidebar .sidebar-note p{color:rgba(233,236,242,.66)}
+.siraj-owner .sidebar .platform-identity{background:rgba(255,255,255,.06);border:1px solid rgba(221,196,138,.22);border-radius:var(--siraj-radius);color:var(--siraj-gold)}
+.siraj-owner .sidebar nav button{color:rgba(233,236,242,.74);border-radius:14px}
+.siraj-owner .sidebar nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.siraj-owner .sidebar nav button.active{background:rgba(221,196,138,.16);color:var(--siraj-gold);box-shadow:inset -3px 0 0 var(--siraj-gold)}
+.siraj-owner .sidebar .sidebar-note{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08);color:var(--siraj-gold)}
+.siraj-owner .sidebar .sidebar-user{border-color:rgba(255,255,255,.1)}
+.siraj-owner .sidebar .icon-btn{color:#e9ecf2;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+.siraj-owner .sidebar .btn.secondary{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.14)}
+.siraj-owner .sidebar .avatar{background:var(--siraj-gold);color:var(--siraj-gold-deep)}
+.siraj-owner .mosque-card{border-radius:var(--siraj-radius);border-top:3px solid var(--siraj-gold);transition:transform .2s,box-shadow .2s}
+.siraj-owner .mosque-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(10,20,40,.35)}
+
+.siraj-lantern{display:block;overflow:visible}
+.siraj-lantern-chain{stroke:color-mix(in oklab,var(--siraj-gold) 60%,var(--muted));stroke-width:1.5;fill:none}
+.siraj-lantern-cap{fill:color-mix(in oklab,var(--siraj-gold-deep) 80%,var(--ink))}
+.siraj-lantern-body{fill:color-mix(in oklab,var(--siraj-dock) 88%,transparent);stroke:var(--siraj-gold);stroke-width:1.4}
+.siraj-lantern-flame{fill:var(--siraj-gold);opacity:calc(.12 + var(--glow)*.88);filter:drop-shadow(0 0 calc(var(--glow)*10px) var(--siraj-gold))}
+
+.mosque-pulse,.owner-pulse{margin:0 0 22px;padding:22px;border-radius:calc(var(--siraj-radius) + 6px);background:radial-gradient(120% 140% at 100% 0,color-mix(in oklab,var(--green) 70%,#0b1424),var(--siraj-dock));color:#eef1f6;box-shadow:0 20px 44px -26px rgba(6,11,22,.6)}
+.mosque-pulse-head,.owner-pulse-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.mosque-pulse .eyebrow,.owner-pulse .eyebrow{color:var(--siraj-gold)}
+.mosque-pulse h2,.owner-pulse h2{margin:4px 0;color:#fff;font-family:var(--font-heading);font-size:26px}
+.mosque-pulse p,.owner-pulse p{margin:0;color:rgba(238,241,246,.72);font-size:13.5px}
+.mosque-pulse-week{text-align:center;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(221,196,138,.25)}
+.mosque-pulse-week small{display:block;color:rgba(238,241,246,.66)}
+.mosque-pulse-week strong{font-size:26px;color:var(--siraj-gold)}
+.mosque-pulse-days{list-style:none;margin:18px 0 0;padding:14px 6px 8px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;border-top:1px dashed rgba(221,196,138,.3)}
+.mosque-pulse-days li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-radius:14px}
+.mosque-pulse-days li.is-today{background:rgba(221,196,138,.12)}
+.mosque-pulse-days strong{font-size:13px;color:#fff}
+.mosque-pulse-days small{font-size:11.5px;color:rgba(238,241,246,.6)}
+.mosque-pulse-tiles,.owner-pulse-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.mosque-pulse-tiles>*,.owner-pulse-tiles>*{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#eef1f6;font:inherit;text-align:right}
+.mosque-pulse-tiles button{cursor:pointer}.mosque-pulse-tiles button:hover{background:rgba(255,255,255,.12)}
+.mosque-pulse-tiles svg,.owner-pulse-tiles svg{color:var(--siraj-gold)}
+.mosque-pulse-tiles strong,.owner-pulse-tiles strong{font-size:22px;color:#fff}
+.mosque-pulse-tiles small,.owner-pulse-tiles small{color:rgba(238,241,246,.68)}
+.mosque-pulse-alerts{margin-top:14px;padding:12px 14px;border-radius:16px;background:rgba(168,67,47,.16);border:1px solid rgba(224,140,120,.3)}
+.mosque-pulse-alerts h3{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:14px;color:#ffd6cb}
+.mosque-pulse-alerts ul{list-style:none;margin:0;padding:0}
+.mosque-pulse-alerts li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}
+.mosque-pulse-alerts li:first-child{border-top:0}
+.mosque-pulse-alerts small{color:rgba(255,214,203,.85)}
+.mosque-pulse .text-button,.owner-pulse .text-button{color:var(--siraj-gold)}
+.owner-pulse-lanterns{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px;max-width:100%}
+.owner-pulse-lanterns button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:inherit;cursor:pointer;padding:4px 6px;border-radius:12px;max-width:84px}
+.owner-pulse-lanterns button:hover{background:rgba(255,255,255,.07)}
+.owner-pulse-lanterns small{font-size:11px;color:rgba(238,241,246,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78px}
+.owner-pulse-name{display:inline-flex;align-items:center;gap:6px}
+
+.circle-ring{margin-bottom:16px}
+.circle-ring header h3{display:flex;align-items:center;gap:6px;margin:0 0 4px}
+.circle-ring header p,.circle-ring-note{margin:0;color:var(--muted);font-size:13px}
+.circle-ring-stage{position:relative;margin:14px auto;max-width:100%;border-radius:50%;background:radial-gradient(circle,color-mix(in oklab,var(--siraj-gold) 14%,transparent) 0 30%,transparent 31%),radial-gradient(circle,transparent 0 45%,color-mix(in oklab,var(--green) 8%,transparent) 46% 70%,transparent 71%)}
+.circle-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.circle-ring-center strong{font-size:34px;color:var(--green-dark,var(--green));font-family:var(--font-heading)}
+.circle-ring-center small{color:var(--muted)}
+.circle-seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--ink)}
+.circle-seat span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;color:#fff;background:#b9b3a6;box-shadow:0 0 0 3px var(--white,#fff),0 6px 14px -6px rgba(0,0,0,.4);transition:transform .15s,background .2s}
+.circle-seat small{font-size:11px;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.circle-seat:hover:not(:disabled) span{transform:scale(1.08)}
+.circle-seat:disabled{cursor:default;opacity:.8}
+.circle-seat.is-present span,.circle-ring-legend .is-present{background:#415f35}
+.circle-seat.is-late span,.circle-ring-legend .is-late{background:#c99a3b}
+.circle-seat.is-excused span,.circle-ring-legend .is-excused{background:#8fa0b8}
+.circle-seat.is-absent span,.circle-ring-legend .is-absent{background:#a8432f}
+.circle-ring footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.circle-ring-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.circle-ring-legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-inline-start:6px}
+@media (max-width:560px){.circle-ring-stage{transform:scale(.88);transform-origin:top center;margin-bottom:-20px}.mosque-pulse,.owner-pulse{padding:18px 14px}.mosque-pulse-days{gap:0}.mosque-pulse-tiles strong,.owner-pulse-tiles strong{font-size:19px}}
+@media (prefers-reduced-motion:reduce){.circle-seat span,.siraj-owner .mosque-card{transition:none}}
