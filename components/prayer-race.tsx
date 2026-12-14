@@ -29,7 +29,7 @@ export default function PrayerRace({uid}:{uid:string}){
   <section className="prayer-hero" aria-label="نقاط صلاة اليوم">
    <div className="prayer-hero-top">
     <div><small>نقاط اليوم</small><strong key={pop} className={pop?'prayer-pop':''}>{ar(points)}</strong><small>من {ar(DAILY_MAX)} نقطة ممكنة</small></div>
-    <div className="prayer-balance"><small>رصيدك لمتجر النور</small><strong>{ar(balance)} نقطة</strong></div>
+    <div className="prayer-balance"><small>رصيد نقاط صلاتك</small><strong>{ar(balance)} نقطة</strong></div>
    </div>
    <div className="prayer-bar" role="progressbar" aria-valuemin={0} aria-valuemax={DAILY_MAX} aria-valuenow={points} aria-label="تقدّم نقاط اليوم"><span style={{width:Math.min(100,Math.round(points/DAILY_MAX*100))+'%'}}/></div>
    <div className="prayer-streak">

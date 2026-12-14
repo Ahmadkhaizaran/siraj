@@ -48,7 +48,7 @@ export default function QuranMemorySelector({value,onChange,readOnly=false,disab
   editRange('','');
  }
 
- return <section className="quran-memory-map" aria-labelledby={id} dir="rtl">
+ return <section className={"quran-memory-map"+(readOnly?" is-ornate":"")} aria-labelledby={id} dir="rtl">
   <h4 id={id}>خريطة الحفظ</h4>
   <ul className="quran-map-legend">{Object.entries(states).map(([state,label])=><li key={state}><span aria-hidden="true" data-state={state}/>{label}</li>)}</ul>
   <div className="quran-map-controls">
@@ -59,7 +59,7 @@ export default function QuranMemorySelector({value,onChange,readOnly=false,disab
   <div className="quran-map-grid">{visible.map(item=>{
    const count=rangeCount(value.find(entry=>entry.surah===item.id)?.ranges||[]);
    const state=count===item.count?'full':count?'partial':'empty';
-   return <button type="button" className="quran-map-tile" key={item.id} data-state={state} disabled={disabled} aria-pressed={selected===item.id} aria-label={item.name+'، '+states[state]+'، '+count+' من '+item.count+' آية'} onClick={()=>choose(selected===item.id?0:item.id)}><strong>{item.id}</strong><span>{item.name}</span>{state==='partial'&&<small>{count} / {item.count}</small>}</button>;
+   return <button type="button" className="quran-map-tile" key={item.id} data-state={state} disabled={disabled} aria-pressed={selected===item.id} aria-label={item.name+'، '+states[state]+'، '+count+' من '+item.count+' آية'} onClick={()=>choose(selected===item.id?0:item.id)}>{readOnly?<><i className="quran-ornate-rosette" aria-hidden="true">{item.id}</i><span className="quran-ornate-name">سورة {item.name}</span></>:<><strong>{item.id}</strong><span>{item.name}</span></>}{state==='partial'&&<small>{count} / {item.count}</small>}</button>;
   })}</div>
   {!visible.length&&<p role="status">لا توجد سورة مطابقة.</p>}
   {surah&&<div className="quran-map-editor" tabIndex={-1} ref={editor} aria-label={'حفظ سورة '+surah.name}>
