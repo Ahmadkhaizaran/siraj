@@ -218,6 +218,18 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   const studentAccess=async(sid:string,mid:string)=>{if(isStudent&&sid!==user.student_id)fail(403,'يمكنك عرض ملفّك فقط');const s=await one("SELECT * FROM students WHERE id=? AND mosque_id=? AND status!='deleted'",sid,mid);if(!s)fail(404,'الطالب غير موجود في هذا المسجد أو المركز');if(isTeacher&&!await one("SELECT c.id FROM circles c WHERE c.mosque_id=? AND c.teacher_id=? AND c.status='active' AND (c.id=? OR EXISTS (SELECT 1 FROM circle_enrollments ce WHERE ce.circle_id=c.id AND ce.student_id=?))",mid,user.id,s!.circle_id,sid))fail(403,'الطالب غير مسند إلى حلقتك');return s!;};
   const audit=(mid:string|null,message:string)=>q('INSERT INTO activity (id,mosque_id,actor_id,message,created_at) VALUES (?,?,?,?,?)',id(),mid,user.id,message,now());
   const params=new URL(req.url).searchParams;
+  if(path==='rank-ups'){
+   // Read-only: students whose current rank has no certificate yet, so staff can hand one over.
+   if(method!=='GET')fail(405,'طريقة غير متاحة');
+   if(!['primary','supervisor','teacher'].includes(user.role))fail(403,'متاحة لفريق التعليم فقط');
+   const mid=scope(params.get('mosque'));await mosqueExists(mid);
+   if(services.certificates===false||services.competition===false)return json({items:[],can_grant:false});
+   const own=isTeacher?" AND EXISTS (SELECT 1 FROM circles tc WHERE tc.mosque_id=s.mosque_id AND tc.teacher_id=? AND tc.status='active' AND (tc.id=s.circle_id OR EXISTS (SELECT 1 FROM circle_enrollments ce WHERE ce.circle_id=tc.id AND ce.student_id=s.id)))":'';
+   const list=await rows("SELECT s.id,s.name,COALESCE((SELECT SUM(points) FROM "+WEEKLY_SCORES+" fair WHERE fair.student_id=s.id),0) AS points FROM students s WHERE s.mosque_id=? AND s.status='active'"+own+" LIMIT 1000",...(isTeacher?[mid,user.id]:[mid]));
+   const granted=new Set((await rows("SELECT key FROM settings WHERE key LIKE 'student-certificate:%'")).map((r:Row)=>String(r.key).slice('student-certificate:'.length)));
+   const items=list.map((s:Row)=>({id:s.id,name:s.name,points:Math.round(Number(s.points)*100)/100,index:Math.min(6,Math.floor(Math.max(0,Number(s.points))/35))})).filter((s:Row)=>s.index>=1&&!granted.has(s.id+':'+s.index)).sort((a:Row,b:Row)=>b.index-a.index||String(a.name).localeCompare(String(b.name),'ar'));
+   return json({items,can_grant:['primary','supervisor'].includes(user.role)});
+  }
   if(path==='student-certificates')return await studentCertificates({user,method,body,params,scope,studentAccess,mosqueExists,rows,one,q,fail,json,audit});
   if(path==='supervision-report')return await supervisionReport({user,params,method,scope,mosqueExists,rows,one,date,beirutDay,services,fail,json});
   if(path==='individual-recitation')return await individualRecitation({db,user,body,params,method,fail,json,mosqueExists,text});

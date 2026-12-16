@@ -22,6 +22,8 @@ export async function circleSession(ctx:Row){
  const reportKey=(day:string)=>'circle-weekly-report:'+cid+':'+weekOf(day);
  const pdfKey=(day:string)=>'circle-lesson-pdf:'+cid+':'+day;
  const canReport=['primary','supervisor'].includes(user.role);
+ // A supervisor can stand in for an absent teacher and record the encounter on their behalf.
+ const substitute=['primary','supervisor'].includes(user.role)&&circle.teacher_id!==user.id;
  if(path==='circle-weekly-report'){
   if(!canReport)fail(403,'التقارير متاحة للمشرفين فقط');
   const day=date(method==='GET'?params.get('date'):body.date),month=day.slice(0,7);
@@ -118,10 +120,10 @@ export async function circleSession(ctx:Row){
   const upcoming=schedule?scheduledCircleDay(schedule.weekdays??schedule.weekday,firstDay):null;
   const report=canReport?await one('SELECT value FROM settings WHERE key=?',reportKey(day)):null;
   const pdf=circle.kind==='religion'?await one('SELECT value FROM settings WHERE key=?',pdfKey(day)+':name'):null;
-  return json({individual_mode:individualMode,lesson,weekly_report:canReport?{week:weekStart,text:report?JSON.parse(report.value).report:'',version:report?.value||''}:null,lesson_pdf:pdf?.value||null,circle,date:day,next_date:upcoming===day&&upcoming===beirutDay()&&weeklySession&&!individualMode?scheduledCircleDay(schedule!.weekdays??schedule!.weekday,addDays(upcoming,1)):upcoming,revision:session?.revision||0,students:students.map(s=>({...s,student_code:user.role==='teacher'?undefined:s.student_code,memory:memory.filter(m=>m.student_id===s.id).map(m=>({...m,ranges:JSON.parse(m.ranges)})),record:records.find(r=>r.student_id===s.id)?{...records.find(r=>r.student_id===s.id),memory_updates:JSON.parse(memoryChanges.find(m=>m.key==='circle-memory:'+sessionId+':'+s.id)?.value||'[]')}:null})),member_ids:members.map(s=>s.id),encounters,schedule,window,can_record:circle.teacher_id===user.id&&window.open,can_enroll:user.role==='primary'});
+  return json({individual_mode:individualMode,lesson,weekly_report:canReport?{week:weekStart,text:report?JSON.parse(report.value).report:'',version:report?.value||''}:null,lesson_pdf:pdf?.value||null,circle,date:day,next_date:upcoming===day&&upcoming===beirutDay()&&weeklySession&&!individualMode?scheduledCircleDay(schedule!.weekdays??schedule!.weekday,addDays(upcoming,1)):upcoming,revision:session?.revision||0,students:students.map(s=>({...s,student_code:user.role==='teacher'?undefined:s.student_code,memory:memory.filter(m=>m.student_id===s.id).map(m=>({...m,ranges:JSON.parse(m.ranges)})),record:records.find(r=>r.student_id===s.id)?{...records.find(r=>r.student_id===s.id),memory_updates:JSON.parse(memoryChanges.find(m=>m.key==='circle-memory:'+sessionId+':'+s.id)?.value||'[]')}:null})),member_ids:members.map(s=>s.id),encounters,schedule,window,can_record:(circle.teacher_id===user.id||substitute)&&window.open,substitute,can_enroll:user.role==='primary'});
  }
  if(method!=='POST')fail(405,'العملية غير متاحة');
- if(circle.teacher_id!==user.id)fail(403,'تسجيل حضور وتقييمات الحلقة خاص بالمدرّس أو المشرف المسندة إليه');
+ if(circle.teacher_id!==user.id&&!substitute)fail(403,'تسجيل حضور وتقييمات الحلقة خاص بالمدرّس أو المشرف المسندة إليه');
  if(!window.open)fail(403,window.reason);
  if(day>beirutDay())fail(400,'يمكن تجهيز اللقاء القادم، وتسجيل الحضور والعلامات في يومه');
  if(!Number.isSafeInteger(body.revision)||body.revision<0)fail(400,'نسخة اللقاء غير صالحة');
@@ -140,7 +142,7 @@ export async function circleSession(ctx:Row){
   if(input.status==='excused'&&!String(input.notes||'').trim())fail(400,'أضف سبب الاعتذار للطالب');
   const values:Record<string,number>={attendance:input.status==='present'?3:input.status==='late'?2:0};
   for(const [key,label,max] of MARKS){if(key==='attendance'||key==='tajweed'&&input[key]==null)continue;const value=input[key]??0;if(!Number.isInteger(value)||value<0||value>max)fail(400,'تحقّق من علامة '+label);values[key]=value;}
-  if(individual&&circle.kind==='quran'){if(values.religion)fail(400,'درس الدين غير معتمد في حلقة القرآن');values.religion=0;}
+  if(individual&&circle.kind==='quran'){if(values.religion)fail(400,'درس الدين غير معتمد في حلقة القرآن');if(values.activity)fail(400,'النشاط غير معتمد في حلقة القرآن');values.religion=0;values.activity=0;}
   if(individual&&circle.kind==='religion'){if(values.quran||values.tajweed)fail(400,'القرآن والتجويد غير معتمدين في حلقة الدين');values.quran=0;values.tajweed=0;}
   if(['absent','excused'].includes(input.status)&&Object.values(values).some(v=>v!==0))fail(400,'الطالب الغائب أو المعذور لا يحصل على علامات لقاء لم يحضره');
   let memoryUpdates:ReturnType<typeof parseMemoryUpdates>=[];try{memoryUpdates=parseMemoryUpdates(input.memory_updates)}catch(e){fail(400,(e as Error).message)}
@@ -151,9 +153,9 @@ export async function circleSession(ctx:Row){
  const roster=await rows("SELECT s.id FROM students s WHERE s.mosque_id=? AND s.status='active' AND "+member,mid,cid,cid);
  if(!individual&&roster.some(s=>!seen.has(s.id)))fail(400,'حدّد حالة جميع طلاب الحلقة قبل الاعتماد النهائي؛ اللقاء سيُقفل بعد الحفظ');
  const stamp=new Date().toISOString(),token=crypto.randomUUID();
- const authorized="EXISTS (SELECT 1 FROM circles c JOIN mosques m ON m.id=c.mosque_id WHERE c.id=? AND c.teacher_id=? AND c.status='active' AND m.cancelled_at IS NULL AND EXISTS (SELECT 1 FROM settings st WHERE st.key='circle-schedule:'||c.id AND st.value=?) AND NOT EXISTS (SELECT 1 FROM circle_sessions prior WHERE prior.circle_id=c.id AND prior.day>=? AND prior.day<=?"+(individual?" AND prior.id!='"+sessionId.replaceAll("'","''")+"'":'')+"))";
+ const authorized="EXISTS (SELECT 1 FROM circles c JOIN mosques m ON m.id=c.mosque_id WHERE c.id=? AND (c.teacher_id=? OR ?=1) AND c.status='active' AND m.cancelled_at IS NULL AND EXISTS (SELECT 1 FROM settings st WHERE st.key='circle-schedule:'||c.id AND st.value=?) AND NOT EXISTS (SELECT 1 FROM circle_sessions prior WHERE prior.circle_id=c.id AND prior.day>=? AND prior.day<=?"+(individual?" AND prior.id!='"+sessionId.replaceAll("'","''")+"'":'')+"))";
  const gate='EXISTS (SELECT 1 FROM circle_sessions cs WHERE cs.id=? AND cs.write_token=?)';
- const statements=[q('INSERT INTO circle_sessions (id,circle_id,day,revision,write_token,updated_by,updated_at) SELECT ?,?,?,1,?,?,? WHERE '+authorized+' ON CONFLICT(circle_id,day) DO UPDATE SET revision=circle_sessions.revision+1,write_token=excluded.write_token,updated_by=excluded.updated_by,updated_at=excluded.updated_at WHERE '+(individual?'':'circle_sessions.revision=0 AND ')+'circle_sessions.revision=? AND '+authorized,sessionId,cid,day,token,user.id,stamp,cid,user.id,policy!.value,lockStart,lockEnd,body.revision,cid,user.id,policy!.value,lockStart,lockEnd)];
+ const statements=[q('INSERT INTO circle_sessions (id,circle_id,day,revision,write_token,updated_by,updated_at) SELECT ?,?,?,1,?,?,? WHERE '+authorized+' ON CONFLICT(circle_id,day) DO UPDATE SET revision=circle_sessions.revision+1,write_token=excluded.write_token,updated_by=excluded.updated_by,updated_at=excluded.updated_at WHERE '+(individual?'':'circle_sessions.revision=0 AND ')+'circle_sessions.revision=? AND '+authorized,sessionId,cid,day,token,user.id,stamp,cid,user.id,substitute?1:0,policy!.value,lockStart,lockEnd,body.revision,cid,user.id,substitute?1:0,policy!.value,lockStart,lockEnd)];
  const required=[0];
  if(individual)statements.push(q('INSERT INTO settings (key,value) SELECT ?,? WHERE '+gate+' ON CONFLICT(key) DO NOTHING','circle-individual:'+sessionId,'1',sessionId,token));
  for(const r of records){
@@ -165,7 +167,7 @@ export async function circleSession(ctx:Row){
   if(individual){const maximum=circleScoreMaximum(circle.kind);statements.push(q('UPDATE circle_records SET score_max=? WHERE session_id=? AND student_id=? AND '+gate,maximum,sessionId,r.sid,sessionId,token));statements.push(q('UPDATE motivational_scores SET score_max=? WHERE student_id=? AND day=? AND meeting=? AND '+gate,maximum,r.sid,day,r.meeting,sessionId,token));}
   statements.push(q('INSERT OR IGNORE INTO platform_achievements (student_id,rank,points,marks,meeting,day,created_at) SELECT ?,MIN(6,CAST(SUM(points)/35 AS INTEGER)),SUM(points),?,?,?,? FROM '+WEEKLY_SCORES+' fair WHERE student_id=? HAVING MIN(6,CAST(SUM(points)/35 AS INTEGER))>MIN(6,CAST(?/35 AS INTEGER)) AND ?>=20 AND ?>=4 AND '+gate,r.sid,JSON.stringify(r.values),r.meeting,day,stamp,r.sid,r.priorFair,Object.values(r.values).reduce<number>((n,v)=>n+Number(v),0),r.values.conduct,sessionId,token));
  }
- statements.push(q('INSERT INTO activity (id,mosque_id,actor_id,message,created_at) SELECT ?,?,?,?,? WHERE '+gate,crypto.randomUUID(),mid,user.id,'حُفظ لقاء '+circle.name+' بتاريخ '+day,stamp,sessionId,token));
+ statements.push(q('INSERT INTO activity (id,mosque_id,actor_id,message,created_at) SELECT ?,?,?,?,? WHERE '+gate,crypto.randomUUID(),mid,user.id,'حُفظ لقاء '+circle.name+' بتاريخ '+day+(substitute?' (بالنيابة عن المدرّس)':''),stamp,sessionId,token));
  const result=records.some(r=>r.memoryUpdates.length)?await checkedMemoryBatch(db,statements,required,fail):await db.batch(statements);
  if(!result[0].meta.changes)fail(409,'تغيّر اللقاء أو إسناد الحلقة؛ حدّث الصفحة قبل الحفظ');
  return json({ok:true,revision:body.revision+1,points:records.reduce((n,r)=>n+r.points,0)});

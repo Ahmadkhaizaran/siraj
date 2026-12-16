@@ -2,6 +2,8 @@
 import {useMemo} from 'react';
 import {AlertCircle,ArrowLeft,BookOpen,UserCheck,Users} from 'lucide-react';
 import SirajLantern from './siraj-lantern';
+import RankUpNotice from './rank-up-notice';
+import DailyTimetable from './daily-timetable';
 import {arabicDigits,shiftDay} from '../lib/prayer-race';
 type Row=Record<string,any>;
 const DAYS=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
@@ -31,5 +33,6 @@ export default function MosquePulse({data,role,onOpen}:{data:Row;role:string;onO
    <div><UserCheck size={18}/><strong>{view.todayRow.total?arabicDigits(view.todayRow.came)+'/'+arabicDigits(view.todayRow.total):'—'}</strong><small>حضور اليوم</small></div>
   </div>
   {view.repeat.length>0&&<div className="mosque-pulse-alerts"><h3><AlertCircle size={17}/>يحتاج انتباهك</h3><ul>{view.repeat.slice(0,4).map(s=><li key={s.id}><span>{s.name}</span><small>غاب {arabicDigits(s.n)} مرّات هالأسبوع</small></li>)}</ul>{view.repeat.length>4&&<button className="text-button" onClick={()=>onOpen('students')}>كل الطلاب<ArrowLeft size={15}/></button>}</div>}
+  {data.mosque_id&&<DailyTimetable mosqueId={data.mosque_id} circles={data.circles||[]} role={role}/>}{data.mosque_id&&<RankUpNotice mosqueId={data.mosque_id}/>}
  </section>;
 }

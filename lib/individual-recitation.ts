@@ -90,6 +90,7 @@ export async function individualRecitation(ctx:any){
   if(!students.some((student:any)=>student.id===slot.student_id))fail(404,'ملف الطالب غير متاح');
   const day=text(body.day,'التاريخ',10);
   if(!canEvaluateRecitation(day,slot,user.role))fail(400,'التقييم متاح في يوم اللقاء أو بعده؛ ويبدأ للمعلم عند حلول وقت الموعد');
+  if(state.evaluations?.[slot.id+':'+day]?.approved&&user.role==='teacher')fail(409,'اعتُمد هذا التقييم وأُقفل. تعديله صار عند الإدارة.');
   const axes=['memorization','retention','tajweed','performance'];
   const scores:Record<string,number>={};
   for(const axis of axes){const value=body.scores?.[axis];if(value===undefined||value===null||value==='')continue;const n=Number(value);if(!Number.isInteger(n)||n<0||n>5)fail(400,'علامة كل محور يجب أن تكون بين صفر وخمسة');scores[axis]=n}
@@ -102,7 +103,7 @@ export async function individualRecitation(ctx:any){
   evaluatedStudent=slot.student_id;
   state.evaluations=state.evaluations||{};
   const evaluationKey=slot.id+':'+day;
-  state.evaluations[evaluationKey]={scores,notes,recited,best_surah:bestSurah===undefined?state.evaluations[evaluationKey]?.best_surah:bestSurah,teacher_id:user.id,updated_at:new Date().toISOString()};
+  state.evaluations[evaluationKey]={scores,notes,recited,best_surah:bestSurah===undefined?state.evaluations[evaluationKey]?.best_surah:bestSurah,teacher_id:user.id,approved:body.approve===true,approved_at:body.approve===true?new Date().toISOString():undefined,updated_at:new Date().toISOString()};
  }else if(body.action==='save'){
   if(studentAccess||user.role==='teacher')fail(403,'لا يمكنك تعديل المواعيد');
   const slot:Slot={id:body.id?text(body.id,'الموعد',80):crypto.randomUUID(),student_id:text(body.student_id,'الطالب',80),teacher_id:text(body.teacher_id,'المعلّم',80),weekday:Number(body.weekday),minute:Number(body.minute),duration:body.duration==null?30:Number(body.duration)};
