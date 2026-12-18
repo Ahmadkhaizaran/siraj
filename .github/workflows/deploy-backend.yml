@@ -68,7 +68,7 @@ jobs:
           cp outputs/supabase-edge/index.js /tmp/deploy/supabase/functions/$FUNCTION/index.js
           printf 'project_id = "siraj"\n\n[functions.%s]\nverify_jwt = false\nentrypoint = "./functions/%s/index.js"\n' "$FUNCTION" "$FUNCTION" > /tmp/deploy/supabase/config.toml
           cd /tmp/deploy
-          supabase functions deploy "$FUNCTION" --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
+          supabase functions deploy "$FUNCTION" --project-ref "$PROJECT_REF" --no-verify-jwt --use-api --yes
 
       - name: Check the backend answers
         run: |
