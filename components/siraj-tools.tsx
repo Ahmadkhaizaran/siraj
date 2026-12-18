@@ -143,3 +143,32 @@ export function HijriCalendar(){
   <p className="muted">الحساب على تقويم أم القرى، وقد يختلف يومًا عن الإعلان الرسمي برؤية الهلال.</p>
  </section>;
 }
+
+/* ───────── دليل العمرة ───────── */
+const UMRAH:{title:string;points:string[];say?:string}[]=[
+ {title:'الاستعداد قبل الميقات',points:['الاغتسال والتنظّف، والتطيّب في البدن لا في ثياب الإحرام.','يلبس الرجل إزارًا ورداءً أبيضين، وتلبس المرأة ثيابها الساترة المعتادة دون نقاب ولا قفّازين.']},
+ {title:'الإحرام من الميقات',points:['ينوي الدخول في العمرة عند الميقات أو قبل مجاوزته.','يكثر من التلبية من بعد الإحرام حتى يبدأ الطواف.'],say:'لَبَّيْكَ اللَّهُمَّ عُمْرَةً · لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ'},
+ {title:'اجتناب محظورات الإحرام',points:['أخذ شيء من الشعر أو الأظافر، والتطيّب بعد الإحرام.','تغطية الرأس ولبس المخيط للرجل، والنقاب والقفّازان للمرأة.','الصيد، وعقد النكاح، والجماع ومقدّماته.']},
+ {title:'دخول المسجد الحرام',points:['يقدّم رجله اليمنى ويقول دعاء دخول المسجد.','يقطع التلبية عند بدء الطواف.'],say:'بِسْمِ اللَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ'},
+ {title:'الطواف حول الكعبة',points:['سبعة أشواط تبدأ من الحجر الأسود وتنتهي عنده، والكعبة عن يسارك.','يستلم الحجر أو يشير إليه مكبّرًا في كل شوط.','يُسنّ للرجل الاضطباع في الطواف كله، والرَّمَل في الأشواط الثلاثة الأولى.'],say:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ · بين الركن اليماني والحجر الأسود'},
+ {title:'ركعتا الطواف وزمزم',points:['يصلّي ركعتين خلف مقام إبراهيم إن تيسّر، وإلا ففي أي مكان من المسجد.','يُستحب أن يقرأ فيهما الكافرون والإخلاص، ثم يشرب من زمزم.']},
+ {title:'السعي بين الصفا والمروة',points:['سبعة أشواط تبدأ بالصفا وتنتهي بالمروة؛ الذهاب شوط والرجوع شوط.','يستقبل القبلة على الصفا والمروة ويدعو، ويُسرع الرجل بين العلمين الأخضرين.'],say:'﴿إِنَّ الصَّفَا وَالْمَرْوَةَ مِن شَعَائِرِ اللَّهِ﴾ · عند الصفا أول مرة'},
+ {title:'الحلق أو التقصير',points:['يحلق الرجل رأسه أو يقصّر من جميعه، والحلق أفضل.','تقصّر المرأة من أطراف شعرها قدر أنملة.','وبهذا تتمّ العمرة ويحلّ كل ما حُرّم بالإحرام.']},
+];
+export function UmrahGuide({userId}:{userId?:string}){
+ const key='siraj:umrah:'+(userId||'guest');
+ const [done,setDone]=useState<number[]>([]),[ready,setReady]=useState(false),[open,setOpen]=useState(0);
+ useEffect(()=>{try{const v=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(v))setDone(v.filter(x=>Number.isInteger(x)&&x>=0&&x<UMRAH.length))}catch{}setReady(true)},[key]);
+ useEffect(()=>{if(ready)try{localStorage.setItem(key,JSON.stringify(done))}catch{}},[done,ready,key]);
+ const toggle=(i:number)=>{setDone(d=>d.includes(i)?d.filter(x=>x!==i):[...d,i]);if(!done.includes(i)&&i<UMRAH.length-1)setOpen(i+1)};
+ return <section className="siraj-tool umrah">
+  <div className="page-heading"><div><h1>دليل العمرة</h1><p>خطوات العمرة بالترتيب، علّم كل خطوة حين تتمّها.</p></div></div>
+  <div className="panel umrah-progress"><strong>{ar(done.length)} / {ar(UMRAH.length)}</strong><span>خطوات مكتملة</span><i><b style={{width:done.length/UMRAH.length*100+'%'}}/></i>{done.length>0&&<button type="button" className="text-button" onClick={()=>{setDone([]);setOpen(0)}}><RotateCcw size={15}/>من البداية</button>}</div>
+  <ol className="umrah-steps">{UMRAH.map((s,i)=><li key={s.title} className={(done.includes(i)?'is-done ':'')+(open===i?'is-open':'')}>
+   <button type="button" className="umrah-head" aria-expanded={open===i} onClick={()=>setOpen(o=>o===i?-1:i)}><span className="umrah-num">{done.includes(i)?'✓':ar(i+1)}</span><strong>{s.title}</strong></button>
+   {open===i&&<div className="umrah-body"><ul>{s.points.map(p=><li key={p}>{p}</li>)}</ul>{s.say&&<p className="umrah-say">{s.say}</p>}<button type="button" className={'btn '+(done.includes(i)?'secondary':'primary')} onClick={()=>toggle(i)}>{done.includes(i)?'إلغاء الإتمام':'أتممت هذه الخطوة'}</button></div>}
+  </li>)}</ol>
+  {done.length===UMRAH.length&&<p className="panel umrah-finish">تقبّل الله عمرتك.</p>}
+  <p className="muted">دليل مختصر للتذكير. ما أشكل عليك فاسأل عنه أهل العلم.</p>
+ </section>;
+}

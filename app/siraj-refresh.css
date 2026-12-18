@@ -601,3 +601,31 @@ html[data-theme=dark] [class*=tone-]{--tone-wash:color-mix(in oklab,var(--tone-b
 .rt-file-sessions li em{font-style:normal;color:var(--green);font-weight:700}
 .rt-file-sessions li small{color:var(--siraj-gold-deep);font-size:.72rem}
 @media (max-width:560px){.rt-file-sessions li{grid-template-columns:1fr auto}.rt-file-sessions li span{grid-column:1/-1}}
+
+/* ───── Quran audio ───── */
+button.ayah-number{all:unset;cursor:pointer;color:inherit;font-weight:700;border-radius:8px;padding:0 .1em}
+button.ayah-number:hover,button.ayah-number:focus-visible{background:#d9770618;outline:none}
+.quran-audio{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 12px;padding:12px;border-radius:16px;background:var(--white);border:1px solid var(--line)}
+.quran-audio .field{margin:0;min-width:150px}
+.quran-audio-now{align-self:center;color:var(--green);font-weight:700;font-size:.9rem}
+.quran-audio .error{flex-basis:100%}
+.ayah.is-playing{background:linear-gradient(transparent 15%,#fde68a88 15%,#fde68a88 90%,transparent 90%);border-radius:6px;transition:background .3s}
+
+/* ───── Umrah guide ───── */
+.umrah-progress{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;margin-bottom:12px}
+.umrah-progress strong{font-size:1.3rem;color:var(--green)}
+.umrah-progress span{color:var(--muted);font-size:.85rem}
+.umrah-progress i{flex-basis:100%;height:8px;border-radius:9px;background:#00000010;overflow:hidden}
+.umrah-progress i b{display:block;height:100%;background:linear-gradient(90deg,var(--siraj-gold),var(--green));transition:width .4s}
+.umrah-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:none}
+.umrah-steps>li{border-radius:16px;background:var(--white);border:1px solid var(--line);overflow:hidden}
+.umrah-steps>li.is-open{border-color:var(--siraj-gold);box-shadow:0 10px 26px #a162071a}
+.umrah-steps>li.is-done{border-color:#10b98155}
+.umrah-head{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.umrah-num{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--siraj-gold-soft);color:var(--siraj-gold-deep);font-weight:700}
+.is-done .umrah-num{background:var(--green);color:#fff}
+.umrah-body{padding:0 16px 14px;display:grid;gap:10px}
+.umrah-body ul{margin:0;padding-inline-start:20px;display:grid;gap:4px;line-height:1.8}
+.umrah-say{margin:0;padding:10px 12px;border-radius:12px;background:#f6efe0;font-family:var(--font-heading);line-height:2}
+.umrah-body .btn{justify-self:start}
+.umrah-finish{text-align:center;font-weight:700;color:var(--green)}
