@@ -106,3 +106,40 @@ export function FastingCalendar(){
   <small className="muted">التواريخ الهجرية بحسب تقويم أم القرى، وقد تختلف يومًا بحسب رؤية الهلال في لبنان.</small>
  </section>;
 }
+
+/* ───────── التقويم الهجري ───────── */
+const HIJRI_MONTHS=['محرّم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوّال','ذو القعدة','ذو الحجة'];
+const WEEK_HEAD=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const SYNODIC=29.53;
+/** A small moon drawn from the Hijri day: lit part on the right while it grows, on the left while it wanes. Approximate. */
+export function MoonPhase({hijriDay,size=22}:{hijriDay:number;size?:number}){
+ const age=Math.max(0,hijriDay-0.5),c=Math.cos(2*Math.PI*age/SYNODIC),r=10,rx=Math.abs(c)*r,waxing=age<SYNODIC/2;
+ const outer=waxing?1:0,inner=waxing?(c>0?0:1):(c>0?1:0);
+ const lit=`M0,-${r} A${r},${r} 0 0 ${outer} 0,${r} A${rx.toFixed(2)},${r} 0 0 ${inner} 0,-${r} Z`;
+ return <svg className="moon" width={size} height={size} viewBox="-11 -11 22 22" aria-hidden="true"><circle r={r} className="moon-dark"/><path d={lit} className="moon-lit"/></svg>;
+}
+export function HijriCalendar(){
+ const today=beirutDay();
+ const days=useMemo(()=>{const out:{day:string;year:number;month:number;d:number;wd:number}[]=[];for(let i=-70;i<=420;i++){const day=addDays(today,i),h=hijriParts(day);out.push({day,year:h.year,month:h.month,d:h.day,wd:new Date(day+'T12:00:00Z').getUTCDay()})}return out},[today]);
+ const now=days.find(x=>x.day===today)!;
+ const [shift,setShift]=useState(0);
+ const target=now.year*12+now.month-1+shift,ty=Math.floor(target/12),tm=target%12+1;
+ const month=days.filter(x=>x.year===ty&&x.month===tm);
+ const occasions=useMemo(()=>islamicOccasions(today),[today]);
+ const lit=Math.round((1-Math.cos(2*Math.PI*Math.max(0,now.d-0.5)/SYNODIC))/2*100);
+ const greg=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
+ return <section className="siraj-tool hijri-cal">
+  <div className="page-heading"><div><h1>التقويم الهجري</h1><p>الشهر الهجري يومًا بيوم، مع شكل القمر والمناسبات القادمة.</p></div></div>
+  <article className="panel hijri-today"><MoonPhase hijriDay={now.d} size={64}/><div><span className="eyebrow">اليوم</span><strong>{ar(now.d)} {HIJRI_MONTHS[now.month-1]} {ar(now.year)} هـ</strong><small>{greg(today)}</small><small>عمر الهلال نحو {ar(now.d)} {now.d<=10&&now.d>2?'أيام':'يومًا'} · الجزء المضيء قرابة {ar(lit)}٪</small></div></article>
+  <div className="hijri-month-head"><button type="button" className="icon-btn" disabled={shift<=-1} onClick={()=>setShift(s=>s-1)} aria-label="الشهر السابق">›</button><strong>{HIJRI_MONTHS[tm-1]} {ar(ty)} هـ</strong>{shift!==0&&<button type="button" className="text-button" onClick={()=>setShift(0)}>الشهر الحالي</button>}<button type="button" className="icon-btn" disabled={shift>=12} onClick={()=>setShift(s=>s+1)} aria-label="الشهر التالي">‹</button></div>
+  <div className="hijri-grid" role="grid" aria-label={'أيام '+HIJRI_MONTHS[tm-1]}>
+   {WEEK_HEAD.map(w=><span key={w} className="hijri-wd">{w}</span>)}
+   {month.length>0&&Array.from({length:month[0].wd}).map((_,i)=><span key={'e'+i}/>)}
+   {month.map(x=><div key={x.day} role="gridcell" className={'hijri-day'+(x.day===today?' is-today':'')+([13,14,15].includes(x.d)?' is-white':'')+(x.day<today?' is-past':'')} title={greg(x.day)}><MoonPhase hijriDay={x.d} size={18}/><strong>{ar(x.d)}</strong><small>{ar(Number(x.day.slice(8)))}</small></div>)}
+  </div>
+  <p className="muted hijri-legend"><span className="dot white"/> الأيام البيض · الأرقام الصغيرة هي التاريخ الميلادي.</p>
+  <h2 className="hijri-sub">المناسبات القادمة</h2>
+  <ol className="hijri-occasions">{occasions.map((o:any)=><li key={o.title}><span className="hijri-count"><strong>{o.days_left===0?'اليوم':ar(o.days_left)}</strong>{o.days_left!==0&&<small>يومًا</small>}</span><div><strong>{o.title}</strong><small>{o.note} · {greg(o.date)}</small></div></li>)}</ol>
+  <p className="muted">الحساب على تقويم أم القرى، وقد يختلف يومًا عن الإعلان الرسمي برؤية الهلال.</p>
+ </section>;
+}

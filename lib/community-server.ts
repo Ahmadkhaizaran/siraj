@@ -1,5 +1,5 @@
 import {notificationSince} from './notification-policy';
-import { MASJIDI_SOURCES,parseMasjidi,cityKey,fetchMasjidiCalendar } from './masjidi';
+import { MASJIDI_SOURCES,parseMasjidi,cityKey,fetchMasjidiCalendar,masjidiLogos } from './masjidi';
 import { digest } from './auth-crypto';
 import { beirutDay,nextOccurrence } from './islamic-calendar';
 type User={id:string;role:string;mosque_id:string|null;created_at?:string};
@@ -56,9 +56,12 @@ export async function communityFeed(db:D1DatabaseSession,user:User|null){
   directory?null:db.prepare('SELECT id,name,city,url,status,checked_at,success_at,error,event_count FROM calendar_sources ORDER BY id').all<any>(),
   user?.mosque_id?db.prepare('SELECT id,city,name FROM mosques WHERE id=?').bind(user.mosque_id).first<{id:string;city:string;name:string}>():null,
  ]);
- const allAreas=user?.role==='admin'||user?.role==='platform_supervisor';
+ // Every signed-in member can browse all areas; the list opens on their own area.
+ const allAreas=true;
  const today=beirutDay();
  const cityById=new Map(directory?.cities.map(city=>[city.id,city]));
+ const logos:Record<string,string>={...((directory as any)?.logos||{})};
+ try{Object.assign(logos,await masjidiLogos((directory?.events||[]).map(event=>Number(event.source_id)).filter(id=>!logos[String(id)])))}catch{}
  function matchCity(value:string){
   const keys=[cityKey(value),cityKey(value.split(/[،,·]/)[0])].filter(Boolean);
   const matches=directory?.cities.filter(city=>city.aliases.some(alias=>keys.includes(cityKey(alias))))||[];
@@ -82,12 +85,12 @@ export async function communityFeed(db:D1DatabaseSession,user:User|null){
   if(!next&&(e.starts_on||e.weekdays||e.ends_on&&e.ends_on<today))return [];
   const canEdit=own&&user?.role==='primary'&&!e.source_id;
   const {mosque_id,local_name,local_city,content_hash,published_at,city_id,...event}=e;
-  return [{...event,mosque_name:local_name||e.mosque_name,city,region,can_edit:canEdit,...(canEdit?{mosque_id}:{}),next_date:next}];
+  return [{...event,mosque_name:local_name||e.mosque_name,city,region,logo_url:e.source_id?logos[String(e.source_id)]||null:null,can_edit:canEdit,...(canEdit?{mosque_id}:{}),next_date:next}];
  });
- const sources=[...new Map(events.filter(event=>event.source_id).map(event=>[event.source_id,{id:event.source_id,name:event.mosque_name,city:event.city,region:event.region}])).values()];
+ const sources=[...new Map(events.filter(event=>event.source_id).map(event=>[event.source_id,{id:event.source_id,name:event.mosque_name,city:event.city,region:event.region,logo_url:event.logo_url}])).values()];
  const regions=[...new Map(events.filter(event=>event.region).map(event=>[event.region,{id:event.region,name:event.city}])).values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
  const read=user?await db.prepare('SELECT seen_at FROM community_reads WHERE user_id=?').bind(user.id).first<{seen_at:number}>():null;
  const managed=user?.role==='primary'?(await db.prepare('SELECT id,name FROM mosques WHERE id=?').bind(user.mosque_id).all()).results:[];
  const notificationsSince=Date.parse(notificationSince(user?.created_at)),seenAt=Math.max(read?.seen_at||0,notificationsSince);
- return {notifications_since:notificationsSince,events,sources,regions,can_filter_regions:allAreas,area_name:cityById.get(homeId??0)?.name||homeCity,is_directory_synced:!!directory,today,is_authenticated:!!user,seen_at:seenAt,unread_count:events.filter(e=>e.updated_at>seenAt).length,can_publish:managed.length>0,managed_mosques:managed,sync_interval_minutes:15,server_time:Date.now()};
+ return {notifications_since:notificationsSince,events,sources,regions,can_filter_regions:allAreas,own_region:ownRegion||null,area_name:cityById.get(homeId??0)?.name||homeCity,is_directory_synced:!!directory,today,is_authenticated:!!user,seen_at:seenAt,unread_count:events.filter(e=>e.updated_at>seenAt).length,can_publish:managed.length>0,managed_mosques:managed,sync_interval_minutes:15,server_time:Date.now()};
 }

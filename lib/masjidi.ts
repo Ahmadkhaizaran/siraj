@@ -29,6 +29,21 @@ type DirectoryEvent=Omit<import('./islamic-calendar').CalendarEvent,'next_date'>
 export function cityKey(value:string){
  return value.normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
+
+/** Finds a mosque's own logo in a Masjidi directory row; only images hosted on masjidi.app are kept. */
+export function masjidiLogo(row:DirectoryRow):string|null{
+ const candidates:string[]=[];
+ for(const key of ['logo','logoUrl','logo_url','logoPath','image','imageUrl','photo','picture','icon'])if(typeof row?.[key]==='string')candidates.push(row[key]);
+ for(const [key,value] of Object.entries(row||{}))if(typeof value==='string'&&/logo/i.test(key+value))candidates.push(value);
+ for(const raw of candidates){
+  const value=raw.trim();if(!value||value.length>400||!/\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value))continue;
+  let url:URL;
+  try{url=new URL(value,'https://tv.masjidi.app/')}catch{continue}
+  if(url.protocol!=='https:'||!(url.hostname==='masjidi.app'||url.hostname.endsWith('.masjidi.app'))||url.username||url.password)continue;
+  return url.origin+url.pathname;
+ }
+ return null;
+}
 export async function fetchMasjidiCalendar(fetcher:typeof fetch=fetch){
  async function get(endpoint:string,params:Record<string,string>){
   const response=await fetcher(DIRECTORY+endpoint+'?'+new URLSearchParams(params),{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(6500)});
@@ -67,11 +82,13 @@ export async function fetchMasjidiCalendar(fetcher:typeof fetch=fetch){
  const today=new Date().toISOString().slice(0,10);
  const ids=[...new Set(events.filter(event=>!event.starts_on||event.starts_on>=today).map(event=>event.source_id))];
  const countries=new Set([121]);
+ const logos:Record<string,string>={};
  for(let start=0;start<ids.length;start+=240){
   const batches=Array.from({length:Math.ceil(Math.min(240,ids.length-start)/60)},(_,i)=>ids.slice(start+i*60,start+(i+1)*60));
   const details=await Promise.allSettled(batches.map(group=>get('mosques',{mosqueIds:group.join(','),limit:'100'})));
   for(const result of details)if(result.status==='fulfilled')for(const mosque of result.value.mosques||[]){
    if(Number.isSafeInteger(mosque.countryId)&&mosque.countryId>0)countries.add(mosque.countryId);
+   const logo=masjidiLogo(mosque);if(logo&&Number.isSafeInteger(Number(mosque.id)))logos[String(mosque.id)]=logo;
   }
  }
  const cities:MasjidiCity[]=[];
@@ -89,5 +106,23 @@ export async function fetchMasjidiCalendar(fetcher:typeof fetch=fetch){
   }
  }
  if(!cities.some(city=>city.country===121))throw Error('تعذّر تحديد مدن لبنان من مسجدي');
- return {events,cities};
+ return {events,cities,logos};
+}
+
+/** In-memory logo lookup (no database writes): refreshed at most every six hours per server instance. */
+const logoCache=new Map<number,{logo:string|null;at:number}>();
+export async function masjidiLogos(ids:number[],fetcher:typeof fetch=fetch):Promise<Record<string,string>>{
+ const now=Date.now(),fresh=(id:number)=>{const hit=logoCache.get(id);return !!hit&&now-hit.at<6*3600e3};
+ const missing=[...new Set(ids)].filter(id=>Number.isSafeInteger(id)&&id>0&&!fresh(id)).slice(0,600);
+ const groups=Array.from({length:Math.ceil(missing.length/60)},(_,i)=>missing.slice(i*60,(i+1)*60));
+ await Promise.allSettled(groups.map(async group=>{
+  const response=await fetcher(DIRECTORY+'mosques?'+new URLSearchParams({mosqueIds:group.join(','),limit:'100'}),{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(4000)});
+  if(!response.ok)return;
+  const data=await response.json() as DirectoryRow;
+  for(const id of group)logoCache.set(id,{logo:null,at:now});
+  for(const mosque of Array.isArray(data.mosques)?data.mosques:[]){const id=Number(mosque?.id);if(Number.isSafeInteger(id))logoCache.set(id,{logo:masjidiLogo(mosque),at:now})}
+ }));
+ const out:Record<string,string>={};
+ for(const id of ids){const logo=logoCache.get(id)?.logo;if(logo)out[String(id)]=logo}
+ return out;
 }
