@@ -63,7 +63,7 @@ export default function SirajHomeHeader({account,mosque,isOverview,page,feed,not
   <div className="siraj-header-top">
    <button type="button" onClick={()=>{setOpen(false);onHome()}} className="siraj-header-brand" aria-label={'سراج، الرئيسية'+(mosque?.name?'، '+mosque.name:'')}>
     <span className="siraj-header-logo"><MosqueLogo name={mosque?.name} customLogo={mosque?.logo} size={27}/></span>
-    <span><strong>سِراج</strong>{mosque?.name&&<small>{mosque.name}</small>}</span>
+    <span>{mosque?.name?<strong className="siraj-header-mosque-name">{mosque.name}</strong>:<strong className="siraj-word">سِراج</strong>}</span>
    </button>
    <div className="siraj-header-actions">
     <ThemeSwitcher compact/>
@@ -78,6 +78,7 @@ export default function SirajHomeHeader({account,mosque,isOverview,page,feed,not
        :<p role="status">{error?'تعذّر تحميل الإشعارات.':loading?'جارٍ تحميل الإشعارات…':'لا توجد إشعارات جديدة الآن.'}</p>}
      </section>}
     </div>}
+    {mosque?.name&&<span className="siraj-header-mark" title="سِراج"><img src="/favicon.svg" alt="" width={30} height={30}/><strong className="siraj-word">سِراج</strong></span>}
    </div>
   </div>
   {isOverview&&<Welcome account={account}/>}

@@ -678,3 +678,17 @@ h1,h2,h3,h4,.page-heading h1,.auth-story h1,.auth-card h2,.welcome-copy h2,.stud
 .brand.small strong.siraj-word,.sidebar-brand .brand strong.siraj-word{width:70px;height:32px}
 .brand-mark,html[data-theme="dark"] .brand-mark{background:none;border-radius:12px}
 .siraj-tool-grid .siraj-ico{color:var(--siraj-paper)}
+
+/* Identity kit, part 2 (Dec 18): mosque on the right of the header, Siraj on the left; page-ray corners; adhkar icons */
+.siraj-header-brand strong.siraj-header-mosque-name{font-size:clamp(17px,2.6vw,21px);line-height:1.45;color:var(--ink)}
+.siraj-word{display:block;flex:none;overflow:hidden;white-space:nowrap;text-indent:110%;background:currentColor;-webkit-mask:url('/brand/siraj-wordmark.svg') center/contain no-repeat;mask:url('/brand/siraj-wordmark.svg') center/contain no-repeat;letter-spacing:0}
+.siraj-header-brand strong.siraj-word{width:72px;height:33px;color:var(--siraj-cedar)}
+.siraj-header-mark{display:flex;align-items:center;gap:7px;margin-inline-start:6px;padding-inline-start:12px;border-inline-start:1px solid var(--line);color:var(--siraj-cedar)}
+.siraj-header-mark img{width:30px;height:30px;border-radius:9px}
+.siraj-header-mark .siraj-word{width:58px;height:27px}
+html[data-theme="dark"] .siraj-header-mark,html[data-theme="dark"] .siraj-header-brand strong.siraj-word{color:var(--siraj-paper)}
+@media(max-width:560px){.siraj-header-mark .siraj-word{display:none}.siraj-header-mark{padding-inline-start:9px;margin-inline-start:2px}}
+.siraj-home-header-overview,.hadith-card{position:relative;isolation:isolate}
+.siraj-home-header-overview::before,.hadith-card::before{content:'';position:absolute;top:0;left:0;width:150px;height:105px;background:url('/brand/page-rays-corner.svg') left top/contain no-repeat;border-top-left-radius:inherit;pointer-events:none;z-index:-1;opacity:.85}
+.hadith-card::before{width:118px;height:83px}
+@media(max-width:560px){.siraj-home-header-overview::before{width:110px;height:77px}}
