@@ -1,0 +1,78 @@
+name: Deploy Siraj backend (Supabase siraj-api)
+
+# Runs only when started by hand. Builds lib/server.ts into the Supabase Edge Function that the
+# live site calls, after saving a copy of the version that is live now.
+# Needs one repository secret: SUPABASE_ACCESS_TOKEN (a Supabase personal access token).
+# To go back, run it again with ref set to an older commit (for example 9596b8c).
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or branch to deploy
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siraj-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: uhtburpimnfdydwuxapm
+      FUNCTION: siraj-api
+    steps:
+      - name: Check the token is set
+        run: test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Add the SUPABASE_ACCESS_TOKEN repository secret first."; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Save a copy of the live backend
+        run: |
+          mkdir -p /tmp/live && cd /tmp/live
+          supabase functions download "$FUNCTION" --project-ref "$PROJECT_REF" --use-api
+          ls -R /tmp/live | head -20
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-backend-before-${{ github.run_id }}
+          path: /tmp/live
+          retention-days: 90
+
+      - name: Read the key hash from the live backend
+        run: |
+          hash=$(grep -rhoE 'keyHash *= *"[0-9a-f]{64}"' /tmp/live | head -1 | grep -oE '[0-9a-f]{64}' || true)
+          test -n "$hash" || { echo "Could not find the key hash in the live backend. Nothing was deployed."; exit 1; }
+          echo "SIRAJ_BACKEND_KEY_HASH=$hash" >> "$GITHUB_ENV"
+
+      - name: Build the backend
+        run: bun deployment/supabase/build-edge-bun.ts
+
+      - name: Deploy
+        run: |
+          mkdir -p /tmp/deploy/supabase/functions/$FUNCTION
+          cp outputs/supabase-edge/index.js /tmp/deploy/supabase/functions/$FUNCTION/index.js
+          printf 'project_id = "siraj"\n\n[functions.%s]\nverify_jwt = false\nentrypoint = "./functions/%s/index.js"\n' "$FUNCTION" "$FUNCTION" > /tmp/deploy/supabase/config.toml
+          cd /tmp/deploy
+          supabase functions deploy "$FUNCTION" --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
+
+      - name: Check the backend answers
+        run: |
+          sleep 10
+          code=$(curl -s -o /tmp/out -w '%{http_code}' "https://$PROJECT_REF.supabase.co/functions/v1/$FUNCTION")
+          cat /tmp/out; echo
+          test "$code" = "401" || { echo "Expected 401 without a key, got $code"; exit 1; }

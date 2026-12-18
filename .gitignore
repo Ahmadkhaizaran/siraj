@@ -46,3 +46,5 @@ yarn-error.log*
 
 # Visual Studio local state
 /.vs/
+outputs/
+deployment/supabase/.edge-entry.build.ts
