@@ -663,3 +663,18 @@ html[data-theme="dark"] .timetable-actions select{background:var(--bg)}
 .siraj-tool-grid .siraj-tool:hover .siraj-ico{transform:translateY(-2px) scale(1.05)}
 .siraj-tool-grid .siraj-tool:active .siraj-ico{transform:scale(.94)}
 html[data-theme="dark"] .siraj-tool-grid .siraj-ico{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--gold) 45%,transparent),0 6px 14px #0006}
+
+/* ───────── Siraj identity kit (Dec 18): Cedar, Lamplight, Mint, Paper, Ink; Noto Sans Arabic + DM Sans ───────── */
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonts/dm-sans-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2013-2014,U+2018-201E,U+2022,U+2026,U+20AC,U+2122}
+:root{--siraj-cedar:#104D40;--siraj-lamplight:#E5C486;--siraj-mint:#95D3BA;--siraj-paper:#FAF8F2;--siraj-slate:#526961;--siraj-ink:#102824;--siraj-success:#19734F;--siraj-warning:#935900;--siraj-error:#B33740;
+ --green:var(--siraj-cedar);--green-dark:#0b3a30;--gold:var(--siraj-lamplight);--ink:var(--siraj-ink);--muted:var(--siraj-slate);--bg:var(--siraj-paper);--white:#fff;--line:#e5e1d6;--sage:#eef2ec;--focus:var(--siraj-cedar);
+ --font:'DM Sans','Noto Sans Arabic',Tahoma,Arial,sans-serif;--font-heading:'DM Sans','Noto Sans Arabic',Tahoma,sans-serif}
+html[data-theme="dark"]{--bg:var(--siraj-ink);--white:#15342d;--sage:#1a3f37;--line:#28504a;--ink:#f3f1ea;--muted:#a9cdbf;--gold:var(--siraj-lamplight)}
+html[data-theme="dark"]:not([data-mosque-theme]){--green:#2a7a63;--green-dark:#21644f;--focus:var(--siraj-mint)}
+html[data-theme="dark"]:not([data-mosque-theme]) .btn.primary{background:var(--siraj-mint);color:var(--siraj-ink)}html[data-theme="dark"]:not([data-mosque-theme]) .btn.primary:hover{background:#aee0cb}
+h1,h2,h3,h4,.page-heading h1,.auth-story h1,.auth-card h2,.welcome-copy h2,.student-home-brand{font-weight:700}
+/* The Siraj name is drawn from the kit's own lettering, in whatever colour the place around it uses */
+.brand strong.siraj-word{display:block;width:84px;height:38px;flex:none;overflow:hidden;white-space:nowrap;text-indent:110%;background:currentColor;-webkit-mask:url('/brand/siraj-wordmark.svg') center/contain no-repeat;mask:url('/brand/siraj-wordmark.svg') center/contain no-repeat;letter-spacing:0}
+.brand.small strong.siraj-word,.sidebar-brand .brand strong.siraj-word{width:70px;height:32px}
+.brand-mark,html[data-theme="dark"] .brand-mark{background:none;border-radius:12px}
+.siraj-tool-grid .siraj-ico{color:var(--siraj-paper)}

@@ -47,7 +47,7 @@ const number=(n:number)=>new Intl.NumberFormat('ar-LB').format(n);
 const dayLabel=(s:string,short=false)=>new Date(s+'T12:00:00').toLocaleDateString('ar-LB',short?{day:'numeric',month:'short'}:{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const initial=(s:string)=>s?.trim().split(' ').slice(0,2).map(x=>x[0]).join('')||'س';
 async function api(path:string,body?:Row,method='POST'):Promise<any>{const res=await fetchWithDeadline('/api/'+path,{method:body?method:'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});const value:any=await res.json();if(!res.ok)throw new Error(value.error||'تعذّر الاتصال بالخادم');return value;}
-function Brand({small=false}:{small?:boolean}){return <div className={'brand '+(small?'small':'')}><div className="brand-mark"><img src="/favicon.svg" alt=""/></div><div><strong>سِراج<span>،</span></strong>{!small&&<small>لإدارة التعليم في المساجد والمراكز</small>}</div></div>}
+function Brand({small=false}:{small?:boolean}){return <div className={'brand '+(small?'small':'')}><div className="brand-mark"><img src="/favicon.svg" alt=""/></div><div><strong className="siraj-word">سِراج</strong>{!small&&<small>لإدارة التعليم في المساجد والمراكز</small>}</div></div>}
 function Avatar({name,color=0}:{name:string;color?:number}){return <span className={'avatar color-'+color%4}>{initial(name)}</span>}
 function Empty({icon:Icon=BookOpen,title,body,action}:{icon?:any;title:string;body:string;action?:ReactNode}){return <div className="empty"><span className="empty-icon"><Icon size={26}/></span><h3>{title}</h3><p>{body}</p>{action}</div>}
 function Modal({title,subtitle,children,onClose,wide=false}:{title:string;subtitle?:string;children:ReactNode;onClose:()=>void;wide?:boolean}){useEffect(()=>{const fn=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',fn);return()=>{document.removeEventListener('keydown',fn)}},[onClose]);return <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><section className={'modal '+(wide?'wide':'')} role="dialog" aria-modal="true" aria-label={title}><header><div><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}</div><button className="icon-btn" aria-label="إغلاق" onClick={onClose}><X size={20}/></button></header>{children}</section></div>}
@@ -132,7 +132,7 @@ function PageContent(){
      <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:16}}>
       <div className="brand">
        <div className="brand-mark"><img src="/favicon.svg" alt=""/></div>
-       <strong>سراج</strong>
+       <strong className="siraj-word">سِراج</strong>
       </div>
       <ThemeSwitcher/>
      </header>
