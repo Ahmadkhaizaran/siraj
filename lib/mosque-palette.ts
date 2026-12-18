@@ -13,5 +13,5 @@ export function paletteTokens(hex:string){
  let h=d===0?0:max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4;h*=60;
  const s=Math.max(25,Math.min(65,d===0?0:d/(1-Math.abs(2*l-1))*100));
  const tone=(light:number,sat=s)=>`hsl(${h.toFixed(1)} ${sat.toFixed(1)}% ${light}%)`;
- return {'--mosque-primary':tone(29),'--mosque-hover':tone(23),'--mosque-bright':tone(79),'--mosque-soft':tone(94,Math.min(s,30)),'--mosque-page':tone(98,20),'--mosque-line':tone(88,20),'--mosque-night':tone(8,20),'--mosque-surface':tone(12,20),'--mosque-night-soft':tone(18,25),'--mosque-night-line':tone(28,20),'--mosque-ink':tone(16,25),'--mosque-muted':tone(37,15),'--mosque-logo':hex};
+ return {'--mosque-primary':tone(29),'--mosque-hover':tone(23),'--mosque-bright':tone(79),'--mosque-glow':tone(72,Math.min(s,40)),'--mosque-soft':tone(94,Math.min(s,30)),'--mosque-page':tone(98,20),'--mosque-line':tone(88,20),'--mosque-night':tone(12,14),'--mosque-surface':tone(16,13),'--mosque-night-soft':tone(21,16),'--mosque-night-line':tone(26,12),'--mosque-ink':tone(16,25),'--mosque-muted':tone(37,15),'--mosque-logo':hex};
 }

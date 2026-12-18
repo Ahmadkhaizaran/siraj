@@ -87,8 +87,9 @@ const FORM_TITLE:Record<Kind,string>={student:'استمارة تسجيل طال�
 export default function RegistrationForms({mosque,mosqueId}:{mosque?:string;mosqueId?:string}){
  const [tab,setTab]=useState<Kind|'saved'>('student');
  const [forms,setForms]=useState<Saved[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState(''),[query,setQuery]=useState('');
+ const [serverReady,setServerReady]=useState(true);
  const [open,setOpen]=useState<{kind:Kind;id?:string;version?:string;values:Record<string,string>;savedAt?:string;n:number}>({kind:'student',values:{},n:0});
- async function load(){if(!mosqueId)return;setLoading(true);setError('');try{const d=await request('registration-forms?mosque='+encodeURIComponent(mosqueId));setForms(d.forms||[])}catch(e){setError((e as Error).message)}finally{setLoading(false)}}
+ async function load(){if(!mosqueId)return;setLoading(true);setError('');try{const d=await request('registration-forms?mosque='+encodeURIComponent(mosqueId));setForms(d.forms||[]);setServerReady(true)}catch(e:any){if(e.status===404){setServerReady(false);setTab(t=>t==='saved'?'student':t)}else setError((e as Error).message)}finally{setLoading(false)}}
  useEffect(()=>{load()},[mosqueId]);
  const fresh=(kind:Kind)=>setOpen(o=>({kind,values:{},n:o.n+1}));
  function pick(kind:Kind){if(open.kind!==kind)fresh(kind);setTab(kind)}
@@ -102,13 +103,14 @@ export default function RegistrationForms({mosque,mosqueId}:{mosque?:string;mosq
   try{await request('registration-forms',{mosque_id:mosqueId,action:'delete',id:f.id,version:f.version});if(open.id===f.id)fresh(open.kind);await load()}catch(e){setError((e as Error).message);await load()}
  }
  const shown=useMemo(()=>{const t=query.trim();return t?forms.filter(f=>(f.values.name||'').includes(t)||(f.values.phone||'').includes(t)):forms},[forms,query]);
- const sheet=(kind:Kind)=><FormSheet key={kind+':'+open.n} title={FORM_TITLE[kind]} sections={kind==='student'?STUDENT_FORM:TEACHER_FORM} mosque={mosque} icon={kind==='student'?<GraduationCap/>:<UserRoundPlus/>} initial={open.values} savedAt={open.savedAt} onSave={mosqueId?save:undefined} onNew={mosqueId?()=>fresh(kind):undefined}/>;
+ const saving=!!mosqueId&&serverReady;
+ const sheet=(kind:Kind)=><FormSheet key={kind+':'+open.n} title={FORM_TITLE[kind]} sections={kind==='student'?STUDENT_FORM:TEACHER_FORM} mosque={mosque} icon={kind==='student'?<GraduationCap/>:<UserRoundPlus/>} initial={open.values} savedAt={open.savedAt} onSave={saving?save:undefined} onNew={saving?()=>fresh(kind):undefined}/>;
  return <section className="registration-forms">
-  <div className="info-strip registration-note"><p><strong>{mosqueId?'الاستمارات بتنحفظ':'تعبئة وطباعة'}</strong><br/>{mosqueId?'عبّي الاستمارة واضغط «احفظ». المحفوظة بتلاقيها تحت «المحفوظة»، وبيشوفها المشرف الأساسي لهالمسجد بس.':'فيك تعبّي الاستمارة وتطبعها.'}</p></div>
+  <div className="info-strip registration-note"><p><strong>{saving?'الاستمارات بتنحفظ':'تعبئة وطباعة'}</strong><br/>{saving?'عبّي الاستمارة واضغط «احفظ». المحفوظة بتلاقيها تحت «المحفوظة»، وبيشوفها المشرف الأساسي لهالمسجد بس.':(mosqueId?'فيك تعبّي الاستمارة وتطبعها. الحفظ بيشتغل بس يتحدّث خادم سراج.':'فيك تعبّي الاستمارة وتطبعها.')}</p></div>
   <div className="segmented registration-tabs" role="tablist">
    <button type="button" role="tab" aria-selected={tab==='student'} className={tab==='student'?'is-active':''} onClick={()=>pick('student')}><GraduationCap size={16}/> تسجيل طالب</button>
    <button type="button" role="tab" aria-selected={tab==='teacher'} className={tab==='teacher'?'is-active':''} onClick={()=>pick('teacher')}><UserRoundPlus size={16}/> توظيف معلّمة</button>
-   {mosqueId&&<button type="button" role="tab" aria-selected={tab==='saved'} className={tab==='saved'?'is-active':''} onClick={()=>{setTab('saved');load()}}><FolderOpen size={16}/> المحفوظة{forms.length?' ('+forms.length+')':''}</button>}
+   {saving&&<button type="button" role="tab" aria-selected={tab==='saved'} className={tab==='saved'?'is-active':''} onClick={()=>{setTab('saved');load()}}><FolderOpen size={16}/> المحفوظة{forms.length?' ('+forms.length+')':''}</button>}
   </div>
   {tab==='saved'?<div className="panel registration-saved">
    <label className="search-field"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="دوّر بالاسم أو الرقم"/></label>

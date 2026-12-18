@@ -643,3 +643,14 @@ button.ayah-number:hover,button.ayah-number:focus-visible{background:#d9770618;o
 html[data-theme="dark"] .registration-list li{background:#182124;border-color:#2b3a36}
 @media (max-width:560px){.registration-list li{grid-template-columns:auto 1fr auto}.registration-list li .btn{grid-column:2/3;justify-self:start}}
 @media print{.registration-tabs,.registration-note,.registration-actions,.registration-saved{display:none!important}}
+/* Easier dark theme (Dec 18): lifted, softer surfaces, off-white text, quieter lines and focus rings */
+html[data-theme="dark"]{--bg:#141b19;--white:#1b2421;--sage:#22302b;--line:#2c3935;--ink:#dfe5e2;--muted:#a6b2ad;--gold:#d6bf8c;--focus:#c9b380}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+html[data-theme="dark"] :is(.panel,.card,.tool-card,.registration-sheet){box-shadow:0 1px 0 #ffffff06,0 10px 26px #00000029}
+html[data-theme="dark"] :is(input,select,textarea){background:var(--bg);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] :is(button,a,input,select,textarea,summary):focus-visible{outline-width:2px;outline-offset:2px}
+html[data-theme="dark"] .muted,html[data-theme="dark"] small{color:var(--muted)}
+html[data-theme="dark"] .error{background:#2a201e;border:1px solid #573b34;color:#e6cbc3}
+html[data-theme="dark"] .info-strip{background:color-mix(in srgb,var(--gold) 7%,var(--white));border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .timetable-card{background:var(--sage)}
+html[data-theme="dark"] .timetable-actions select{background:var(--bg)}

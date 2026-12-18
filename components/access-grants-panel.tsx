@@ -27,7 +27,7 @@ export default function AccessGrantsPanel(){
  const count=(id:string)=>{const g=grants.users[id];return (g?.on?.length||0)+(g?.off?.length||0)};
  return <section className="access-panel" aria-busy={loading||busy}>{confirmation.dialog}
   <div className="access-hero"><KeyRound size={30}/><div><h2>صلاحيات الأشخاص</h2><p>اختار أي حساب عالمنصّة، وافتح إلو خدمة أو سكّرها عنو هو بس. «افتحها إلو» بتشتغل حتى لو الخدمة مطفاية عند الكل، فبتنفع لتجرّب ميزة جديدة مع شخص واحد.</p></div></div>
-  {!writes&&<p className="info-strip">نسخة تجريبية: فيك تجرّب الشاشة وتغيّر، بس الحفظ مسكّر لحد ما توافق على مكان حفظ الصلاحيات بقاعدة البيانات.</p>}
+  {!writes&&<p className="info-strip">فيك تجرّب الشاشة وتغيّر، والحفظ بيشتغل بس يتحدّث خادم سراج.</p>}
   {error&&<p role="alert" className="danger-text">{error}</p>}{notice&&<p role="status" className="learning-notice">{notice}</p>}
   {withExceptions.length>0&&<div className="access-exceptions"><h3>عندهم استثناءات</h3><div>{withExceptions.map(a=><button key={a.id} type="button" className={'access-chip'+(picked===a.id?' is-picked':'')} onClick={()=>setPicked(a.id)}><span>{a.name}</span><small>{count(a.id)}</small></button>)}</div></div>}
   <div className="access-layout">

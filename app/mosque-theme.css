@@ -1,6 +1,6 @@
 /* Mosque identity follows the current organization's logo, never a browser-wide preference. */
 html[data-mosque-theme]{--green:var(--mosque-primary);--green-dark:var(--mosque-hover);--sage:var(--mosque-soft);--bg:var(--mosque-page);--line:var(--mosque-line);--ink:var(--mosque-ink);--muted:var(--mosque-muted);--focus:var(--mosque-primary)}
-html[data-mosque-theme][data-theme=dark]{--green:var(--mosque-primary);--green-dark:var(--mosque-hover);--sage:var(--mosque-night-soft);--bg:var(--mosque-night);--white:var(--mosque-surface);--line:var(--mosque-night-line);--ink:#edf3ef;--muted:#bdc8c5;--focus:var(--mosque-bright)}
+html[data-mosque-theme][data-theme=dark]{--green:var(--mosque-primary);--green-dark:var(--mosque-hover);--sage:var(--mosque-night-soft);--bg:var(--mosque-night);--white:var(--mosque-surface);--line:var(--mosque-night-line);--ink:#dfe5e2;--muted:#a6b2ad;--focus:var(--mosque-glow,var(--mosque-bright))}
 html[data-mosque-theme] :is(.sidebar,.topbar,.panel,.stat-card,.modal,.notification-panel,.student-home>header){background-color:var(--white);border-color:var(--line)}
 html[data-mosque-theme] :is(.mosque-switch,.sidebar-note,.onboarding-card,.community-datebar,.info-strip,.top-student-card){background:var(--sage);border-color:var(--line);color:var(--ink)}
 html[data-mosque-theme] :is(.sidebar nav button.active,.nav-extra.active,.student-tabs button.active,.badge.green){background:var(--sage);color:var(--green)}
