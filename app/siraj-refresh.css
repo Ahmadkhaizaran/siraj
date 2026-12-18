@@ -654,3 +654,12 @@ html[data-theme="dark"] .error{background:#2a201e;border:1px solid #573b34;color
 html[data-theme="dark"] .info-strip{background:color-mix(in srgb,var(--gold) 7%,var(--white));border-color:var(--line);color:var(--ink)}
 html[data-theme="dark"] .timetable-card{background:var(--sage)}
 html[data-theme="dark"] .timetable-actions select{background:var(--bg)}
+
+/* Tool icons: Siraj green tiles with a gold rim; follows each mosque's colour (Dec 18) */
+.siraj-tool-grid .siraj-ico{background:linear-gradient(145deg,color-mix(in oklab,var(--green) 82%,#fff 18%),var(--green) 70%);color:#f7f1e1;box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--gold) 55%,transparent),0 8px 18px color-mix(in oklab,var(--green) 26%,transparent)}
+.siraj-ico .siraj-icon{width:26px;height:26px;filter:none}
+.siraj-icon .acc{stroke:var(--gold)}.siraj-icon .acc.fill,.siraj-icon .dot.acc{fill:var(--gold)}.siraj-icon .dot{fill:currentColor;stroke:none}
+.siraj-icon .solid{fill:color-mix(in oklab,var(--green-dark) 55%,#000 45%)}
+.siraj-tool-grid .siraj-tool:hover .siraj-ico{transform:translateY(-2px) scale(1.05)}
+.siraj-tool-grid .siraj-tool:active .siraj-ico{transform:scale(.94)}
+html[data-theme="dark"] .siraj-tool-grid .siraj-ico{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--gold) 45%,transparent),0 6px 14px #0006}

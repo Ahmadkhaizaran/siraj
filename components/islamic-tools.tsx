@@ -7,6 +7,7 @@ import {beirutDay} from '../lib/islamic-calendar';
 import QuranReader from './quran-reader';
 import CommunityCalendar from './community-calendar';
 import AboutSiraj from './about-siraj';
+import SirajIcon from './siraj-icons';
 import {Tasbeeh,Qibla,PrayerTimesTool,FastingCalendar,HijriCalendar,UmrahGuide} from './siraj-tools';
 import {ADHKAR_SOURCE,DHIKR_GROUPS,PRAYERS,RUQYAH,UNLIMITED,adhkarFor,dhikrTitle} from '../lib/adhkar';
 const number=(n:number)=>new Intl.NumberFormat('ar-LB').format(n);
@@ -30,7 +31,7 @@ export default function IslamicTools({initialTool,userId,children,onBack}:{initi
  const [tool,setTool]=useState<ToolKey|null>(initialTool||null);
  useEffect(()=>{if(tool&&!can(tool))setTool(null)},[tool,allowed]);
  const body=(t:ToolKey)=>t==='quran'?<QuranReader/>:t==='calendar'?<CommunityCalendar/>:t==='adhkar'?<Adhkar userId={userId}/>:t==='tasbeeh'?<Tasbeeh userId={userId}/>:t==='qibla'?<Qibla/>:t==='prayers'?<PrayerTimesTool/>:t==='fasting'?<FastingCalendar/>:t==='hijri'?<HijriCalendar/>:t==='umrah'?<UmrahGuide userId={userId}/>:<AboutSiraj/>;
- return <section className="islamic-tools">{tool?<><button className="text-button" onClick={onBack||(()=>setTool(null))}><ArrowRight size={18}/>العودة إلى الأدوات</button>{body(tool)}</>:<><div className="page-heading"><div><h1>الأدوات</h1></div></div>{children}<div className="tools-grid siraj-tool-grid">{TOOLS.filter(([t])=>can(t)).map(([t,title,text,Icon,tone])=><button type="button" key={t} className={'panel tool-card tone-'+tone} onClick={()=>setTool(t)}><span className="tool-ico" aria-hidden="true"><Icon size={26}/></span><h2>{title}</h2><p>{text}</p><span>فتح <ChevronLeft size={18}/></span></button>)}</div></>}</section>;
+ return <section className="islamic-tools">{tool?<><button className="text-button" onClick={onBack||(()=>setTool(null))}><ArrowRight size={18}/>العودة إلى الأدوات</button>{body(tool)}</>:<><div className="page-heading"><div><h1>الأدوات</h1></div></div>{children}<div className="tools-grid siraj-tool-grid">{TOOLS.filter(([t])=>can(t)).map(([t,title,text])=><button type="button" key={t} className="panel tool-card siraj-tool" onClick={()=>setTool(t)}><span className="tool-ico siraj-ico" aria-hidden="true"><SirajIcon name={t}/></span><h2>{title}</h2><p>{text}</p><span>فتح <ChevronLeft size={18}/></span></button>)}</div></>}</section>;
 }
 function Adhkar({userId}:{userId?:string}){
  const confirmation=useConfirmation();
