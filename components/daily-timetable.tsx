@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Clock3,Pencil,Plus,Trash2,X} from 'lucide-react';
 import {arabicDigits} from '../lib/prayer-race';
+import {fetchWithDeadline} from '../lib/client-request';
 
 type Row=Record<string,any>;
 export type Segment={id:string;label:string;start:string;end:string;tone:string};
@@ -11,8 +12,9 @@ export const SEGMENT_PRESETS:[string,string][]=[['قرآن','emerald'],['تجو�
 const toneFor=(label:string)=>SEGMENT_PRESETS.find(([l])=>l===label)?.[1]||'gold';
 
 /**
- * Trial only: the timetable lives in this browser (localStorage), nothing is
- * written to the database. When approved it moves to a settings key per halaqa.
+ * The timetable is one settings row per halaqa (timetable:<circle_id>), saved by the
+ * main supervisor and read by everyone in the halaqa. An older copy kept in this
+ * browser during the trial can be moved up once.
  */
 const KEY=(mosque:string,circle:string)=>'siraj:timetable:'+mosque+':'+circle;
 function load(mosque:string,circle:string):Segment[]{
@@ -41,11 +43,34 @@ export default function DailyTimetable({mosqueId,circles,role}:{mosqueId:string;
  const [now,setNow]=useState(()=>beirutMinutes());
  const [editing,setEditing]=useState(false);
  const canEdit=role==='primary';
+ const [version,setVersion]=useState(''),[status,setStatus]=useState<'loading'|'ready'|'offline'>('loading'),[saving,setSaving]=useState(false),[error,setError]=useState(''),[deviceCopy,setDeviceCopy]=useState<Segment[]>([]);
  useEffect(()=>{if(!circle&&list[0])setCircle(list[0].id)},[list,circle]);
- useEffect(()=>{setSegments(load(mosqueId,circle))},[mosqueId,circle]);
+ async function fetchServer(){
+  if(!circle)return;
+  setStatus('loading');setError('');
+  try{
+   const r=await fetchWithDeadline('/api/circle-timetable?mosque='+encodeURIComponent(mosqueId)+'&circle='+encodeURIComponent(circle),{cache:'no-store',credentials:'same-origin'});
+   const d:any=await r.json();if(!r.ok)throw Error(d.error||'تعذّر تحميل الجدول');
+   setSegments(d.segments||[]);setVersion(d.version||'');setStatus('ready');
+   const local=load(mosqueId,circle);setDeviceCopy(canEdit&&!(d.segments||[]).length&&local.length?local:[]);
+  }catch(e){setSegments(load(mosqueId,circle));setVersion('');setStatus('offline');setError((e as Error).message)}
+ }
+ useEffect(()=>{fetchServer()},[mosqueId,circle]);
  useEffect(()=>{const t=setInterval(()=>setNow(beirutMinutes()),30000);return()=>clearInterval(t)},[]);
  const {sorted,current,next}=useMemo(()=>currentAndNext(segments,now),[segments,now]);
- function save(next:Segment[]){setSegments(next);try{localStorage.setItem(KEY(mosqueId,circle),JSON.stringify(next))}catch{}}
+ async function save(next:Segment[]){
+  if(status!=='ready'||saving)return;
+  const before=segments;setSegments(next);setSaving(true);setError('');
+  try{
+   const r=await fetchWithDeadline('/api/circle-timetable',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({mosque_id:mosqueId,circle_id:circle,segments:next,version})});
+   const d:any=await r.json();
+   if(r.status===409){setError(d.error);await fetchServer();return}
+   if(!r.ok)throw Error(d.error||'ما انحفظ الجدول');
+   setSegments(d.segments);setVersion(d.version);
+   if(deviceCopy.length){setDeviceCopy([]);try{localStorage.removeItem(KEY(mosqueId,circle))}catch{}}
+  }catch(e){setSegments(before);setError((e as Error).message)}
+  finally{setSaving(false)}
+ }
  if(!list.length)return null;
  const progress=current?Math.min(100,Math.max(0,(now-mins(current.start))/Math.max(1,mins(current.end)-mins(current.start))*100)):0;
  const left=current?mins(current.end)-now:next?mins(next.start)-now:0;
@@ -54,10 +79,10 @@ export default function DailyTimetable({mosqueId,circles,role}:{mosqueId:string;
    <div><span className="eyebrow"><Clock3 size={14}/> برنامج اليوم</span><h3>الجدول اليومي للحلقة</h3></div>
    <div className="timetable-actions">
     {list.length>1&&<select value={circle} onChange={e=>{setCircle(e.target.value);setEditing(false)}} aria-label="اختر الحلقة">{list.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}
-    {canEdit&&<button type="button" className="btn secondary" onClick={()=>setEditing(v=>!v)}>{editing?<><X size={16}/> إغلاق</>:<><Pencil size={16}/> تعديل الجدول</>}</button>}
+    {canEdit&&status==='ready'&&<button type="button" className="btn secondary" onClick={()=>setEditing(v=>!v)}>{editing?<><X size={16}/> إغلاق</>:<><Pencil size={16}/> تعديل الجدول</>}</button>}
    </div>
   </header>
-  {!sorted.length&&!editing&&<p className="muted">{canEdit?'ما في جدول لهالحلقة بعد. اضغط «تعديل الجدول» وعبّي الحصص.':'المشرف الرئيسي ما عبّى جدول هالحلقة بعد.'}</p>}
+  {status==='loading'&&!sorted.length&&<p className="muted">عم نحمّل الجدول…</p>}{!sorted.length&&!editing&&status!=='loading'&&<p className="muted">{canEdit?'ما في جدول لهالحلقة بعد. اضغط «تعديل الجدول» وعبّي الحصص.':'المشرف الرئيسي ما عبّى جدول هالحلقة بعد.'}</p>}
   {!!sorted.length&&<div className="timetable-now">
    <div className={'timetable-card is-current tone-'+(current?.tone||'gold')}>
     <small>هلّق</small>
@@ -71,8 +96,11 @@ export default function DailyTimetable({mosqueId,circles,role}:{mosqueId:string;
    </div>
   </div>}
   {!!sorted.length&&!editing&&<ol className="timetable-strip">{sorted.map(s=><li key={s.id} className={'tone-'+s.tone+(s===current?' is-current':mins(s.end)<=now?' is-past':'')}><b>{s.label}</b><span>{clock(s.start)}</span></li>)}</ol>}
-  {editing&&<TimetableEditor segments={sorted} onChange={save}/>}
-  {canEdit&&<p className="timetable-note">تجربة: الجدول محفوظ على هالجهاز بس، وما بيوصل للأساتذة والطلاب لحتى نضيف مكانه بقاعدة البيانات.</p>}
+  {editing&&status==='ready'&&<TimetableEditor segments={sorted} onChange={save}/>}
+  {!!deviceCopy.length&&<div className="timetable-move"><p>في جدول لهالحلقة محفوظ على هالجهاز من فترة التجربة ({arabicDigits(deviceCopy.length)} حصص).</p><button type="button" className="btn secondary" disabled={saving} onClick={()=>save(deviceCopy)}>انقله للكل</button></div>}
+  {error&&<p className="error" role="alert">{error}</p>}
+  {status==='offline'&&<p className="timetable-note">ما قدرنا نوصل للجدول المحفوظ هلّق، عم نعرض النسخة اللي على هالجهاز. التعديل بيرجع لما يرجع الاتصال.</p>}
+  {canEdit&&status==='ready'&&<p className="timetable-note">{saving?'عم ينحفظ…':'الجدول محفوظ، وبيشوفه كل حدا بيفتح هالحلقة.'}</p>}
  </section>;
 }
 

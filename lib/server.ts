@@ -6,6 +6,7 @@ import {parseInitialMemory,type InitialMemory} from './initial-memory';
 import {studentCertificates} from './student-certificates';
 import {supervisionReport} from './supervision-report';
 import {beirutStart,individualRecitation} from './individual-recitation';
+import {circleTimetable,registrationForms} from './mosque-records';
 import {sealStudentPassword,openStudentPassword,readablePassword} from './credential-vault';
 import {circleSession} from './circle-sessions';
 import { defaultRuntime, type SirajRuntime } from './server-runtime';
@@ -233,6 +234,8 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   if(path==='student-certificates')return await studentCertificates({user,method,body,params,scope,studentAccess,mosqueExists,rows,one,q,fail,json,audit});
   if(path==='supervision-report')return await supervisionReport({user,params,method,scope,mosqueExists,rows,one,date,beirutDay,services,fail,json});
   if(path==='individual-recitation')return await individualRecitation({db,user,body,params,method,fail,json,mosqueExists,text});
+  if(path==='circle-timetable')return await circleTimetable({user,body,params,method,fail,json,scope,mosqueExists,circleAccess,one,q,audit});
+  if(path==='registration-forms')return await registrationForms({user,body,params,method,fail,json,scope,mosqueExists,rows,q,audit,id});
   if(path==='student-credentials'&&['GET','POST'].includes(method)){
    if(!isOwner)fail(403,'حسابات طلاب جميع الجهات من صلاحيات صاحب المنصّة فقط');
    if(method==='GET')return json({accounts:await rows("SELECT u.id,u.student_id,u.username,s.name,s.contact_mode,m.name AS mosque_name,m.id AS mosque_id,CASE WHEN v.key IS NULL THEN 0 ELSE 1 END AS recoverable FROM users u JOIN students s ON s.id=u.student_id JOIN mosques m ON m.id=u.mosque_id LEFT JOIN settings v ON v.key='student-credential:'||u.student_id WHERE u.role='student' AND u.cancelled_at IS NULL AND s.status!='deleted' AND m.cancelled_at IS NULL ORDER BY m.name,s.name")});

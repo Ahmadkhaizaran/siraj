@@ -2,8 +2,8 @@ import {SERVICES,type Service,type ServiceFlags} from './service-controls';
 /** Per-person exceptions the platform owner sets. 'on' opens a service for one person even when it is off
  * for everyone else (early access); 'off' closes it for that person only. Stored as one settings row. */
 export const GRANTS_KEY='access-grants:v1';
-/** Saving stays closed until the owner approves keeping this row in the database. */
-export const GRANTS_WRITES=false;
+/** The owner approved keeping this row in the database (Dec 18). */
+export const GRANTS_WRITES=true;
 export type Grant={on?:Service[];off?:Service[]};
 export type Grants={users:Record<string,Grant>};
 export const emptyGrants=():Grants=>({users:{}});
