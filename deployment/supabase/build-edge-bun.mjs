@@ -1,5 +1,5 @@
 // Same bundle as build-edge.mjs, built with Bun so no node_modules are needed.
-// Usage: SIRAJ_BACKEND_KEY_HASH=<64 hex> bun deployment/supabase/build-edge-bun.ts
+// Usage: SIRAJ_BACKEND_KEY_HASH=<64 hex> bun deployment/supabase/build-edge-bun.mjs
 import {mkdir} from 'node:fs/promises';
 const hash=process.env.SIRAJ_BACKEND_KEY_HASH||'';
 if(!/^[0-9a-f]{64}$/.test(hash))throw new Error('Set SIRAJ_BACKEND_KEY_HASH to the SHA256 hash of the backend key.');

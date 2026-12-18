@@ -60,7 +60,7 @@ jobs:
           echo "SIRAJ_BACKEND_KEY_HASH=$hash" >> "$GITHUB_ENV"
 
       - name: Build the backend
-        run: bun deployment/supabase/build-edge-bun.ts
+        run: bun deployment/supabase/build-edge-bun.mjs
 
       - name: Deploy
         run: |
