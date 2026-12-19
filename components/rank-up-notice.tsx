@@ -23,13 +23,13 @@ export default function RankUpNotice({mosqueId}:{mosqueId:string}){
  }
  if(!state?.items.length)return null;
  return <section className="rank-up-notice" aria-label="شهادات تنتظر">{confirmation.dialog}
-  <header><span className="tool-ico tone-gold" aria-hidden="true"><Award size={20}/></span><div><h3>{state.items.length===1?'طالب وصل لرتبة جديدة':state.items.length+' طلاب وصلوا لرتبة جديدة'}</h3><p>هنّئهم بشهادة.</p></div></header>
-  <ul>{state.items.slice(0,6).map(s=><li key={s.id}><span className="rank-up-badge" style={rankAppearance(s.index)}><RankIcon index={s.index} size={16}/>{RANKS[s.index].name}</span><strong>{s.name}</strong><div>
+  <header><span className="tool-ico tone-gold" aria-hidden="true"><Award size={20}/></span><div><h3>{state.can_grant?(state.items.length===1?'طالب وصل لرتبة جديدة':state.items.length+' طلاب وصلوا لرتبة جديدة'):(state.items.length===1?'طالب من طلابك وصل لرتبة جديدة':state.items.length+' من طلابك وصلوا لرتبة جديدة')}</h3>{state.can_grant&&<p>هنّئهم بشهادة.</p>}</div></header>
+  <ul>{state.items.slice(0,6).map(s=><li key={s.id}><span className="rank-up-badge" style={rankAppearance(s.index)}><RankIcon index={s.index} size={16}/>{RANKS[s.index].name}</span><strong>{s.name}</strong>{state.can_grant&&<div>
    <button type="button" className="btn secondary" onClick={()=>setOpen(s)}><Printer size={15}/>اطبعها</button>
-   {state.can_grant&&<button type="button" className="btn primary" disabled={busy===s.id} onClick={()=>grant(s)}><Send size={15}/>{busy===s.id?'جارٍ الإرسال…':'أرسلها له'}</button>}
-  </div></li>)}</ul>
-  {!state.can_grant&&<small className="muted">إرسال الشهادة لحساب الطالب من صلاحيات المشرف؛ تقدر تطبعها وتسلّمها بإيدك.</small>}
+   <button type="button" className="btn primary" disabled={busy===s.id} onClick={()=>grant(s)}><Send size={15}/>{busy===s.id?'جارٍ الإرسال…':'أرسلها'}</button>
+  </div>}</li>)}</ul>
+  
   {msg&&<p className="learning-notice" role="status">{msg}</p>}{error&&!open&&<p className="error" role="alert">{error}</p>}
-  {open&&<div className="overlay"><section className="modal" role="dialog" aria-modal="true" aria-label={'شهادة '+open.name}><header><h2>شهادة {open.name}</h2><button type="button" className="icon-btn" aria-label="إغلاق" onClick={()=>setOpen(null)}><X size={20}/></button></header><div className="modal-form">{card?<AchievementCard data={card} grantedIndex={open.index}/>:<p role="status">{error||'جارٍ تجهيز الشهادة…'}</p>}</div></section></div>}
+  {open&&state.can_grant&&<div className="overlay"><section className="modal" role="dialog" aria-modal="true" aria-label={'شهادة '+open.name}><header><h2>شهادة {open.name}</h2><button type="button" className="icon-btn" aria-label="إغلاق" onClick={()=>setOpen(null)}><X size={20}/></button></header><div className="modal-form">{card?<AchievementCard data={card} grantedIndex={open.index}/>:<p role="status">{error||'جارٍ تجهيز الشهادة…'}</p>}</div></section></div>}
  </section>;
 }
