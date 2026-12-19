@@ -23,7 +23,7 @@ export default function RankUpNotice({mosqueId}:{mosqueId:string}){
  }
  if(!state?.items.length)return null;
  return <section className="rank-up-notice" aria-label="شهادات تنتظر">{confirmation.dialog}
-  <header><span className="tool-ico tone-gold" aria-hidden="true"><Award size={20}/></span><div><h3>{state.items.length===1?'طالب وصل لرتبة جديدة':state.items.length+' طلاب وصلوا لرتبة جديدة'}</h3><p>هنّئهم بشهادة: أرسلها لحسابهم، أو اطبعها وسلّمها باليد.</p></div></header>
+  <header><span className="tool-ico tone-gold" aria-hidden="true"><Award size={20}/></span><div><h3>{state.items.length===1?'طالب وصل لرتبة جديدة':state.items.length+' طلاب وصلوا لرتبة جديدة'}</h3><p>هنّئهم بشهادة.</p></div></header>
   <ul>{state.items.slice(0,6).map(s=><li key={s.id}><span className="rank-up-badge" style={rankAppearance(s.index)}><RankIcon index={s.index} size={16}/>{RANKS[s.index].name}</span><strong>{s.name}</strong><div>
    <button type="button" className="btn secondary" onClick={()=>setOpen(s)}><Printer size={15}/>اطبعها</button>
    {state.can_grant&&<button type="button" className="btn primary" disabled={busy===s.id} onClick={()=>grant(s)}><Send size={15}/>{busy===s.id?'جارٍ الإرسال…':'أرسلها له'}</button>}

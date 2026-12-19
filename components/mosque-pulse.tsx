@@ -7,7 +7,6 @@ import DailyTimetable from './daily-timetable';
 import {arabicDigits,shiftDay} from '../lib/prayer-race';
 type Row=Record<string,any>;
 const DAYS=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
-const ROLE_LINE:Record<string,string>={primary:'هيدا نبض مسجدك هالأسبوع.',supervisor:'هيدا نبض الحلقات اللي بتتابعها.',teacher:'هيدا نبض طلابك هالأسبوع.'};
 /** Read-only summary for staff, built only from data the page already loaded. */
 export default function MosquePulse({data,role,onOpen}:{data:Row;role:string;onOpen:(page:string)=>void}){
  const today:string=data.date||new Date().toISOString().slice(0,10);
@@ -22,10 +21,9 @@ export default function MosquePulse({data,role,onOpen}:{data:Row;role:string;onO
   const tracked=days.filter(d=>d.total),weekRate=tracked.length?tracked.reduce((s,d)=>s+d.came,0)/tracked.reduce((s,d)=>s+d.total,0):null;
   return {days,repeat,students:students.length,circles:(data.circles||[]).length,weekRate,todayRow:days[6]};
  },[data,today]);
- const first=String(data.user?.name||'').split(' ')[0];
  const pct=(r:number|null)=>r===null?'—':arabicDigits(Math.round(r*100))+'٪';
- return <section className="mosque-pulse" aria-label="نبض المسجد">
-  <header className="mosque-pulse-head"><div><span className="eyebrow">أهلًا {first}</span><h2>نبض المسجد</h2><p>{ROLE_LINE[role]||ROLE_LINE.primary}</p></div><div className="mosque-pulse-week"><small>حضور الأسبوع</small><strong>{pct(view.weekRate)}</strong></div></header>
+ return <><section className="mosque-pulse" aria-label="نبض الأسبوع">
+  <header className="mosque-pulse-head"><h2>نبض الأسبوع</h2><div className="mosque-pulse-week"><small>الحضور</small><strong>{pct(view.weekRate)}</strong></div></header>
   <ol className="mosque-pulse-days">{view.days.map(d=><li key={d.day} className={d.day===today?'is-today':''} title={d.total?arabicDigits(d.came)+' من '+arabicDigits(d.total):'ما في لقاءات مسجّلة'}><SirajLantern light={d.rate===null?0.08:0.2+d.rate*0.8}/><strong>{d.rate===null?'—':pct(d.rate)}</strong><small>{d.day===today?'اليوم':DAYS[new Date(d.day+'T12:00:00Z').getUTCDay()]}</small></li>)}</ol>
   <div className="mosque-pulse-tiles">
    <button type="button" onClick={()=>onOpen('students')}><Users size={18}/><strong>{arabicDigits(view.students)}</strong><small>طالب فعّال</small></button>
@@ -33,6 +31,7 @@ export default function MosquePulse({data,role,onOpen}:{data:Row;role:string;onO
    <div><UserCheck size={18}/><strong>{view.todayRow.total?arabicDigits(view.todayRow.came)+'/'+arabicDigits(view.todayRow.total):'—'}</strong><small>حضور اليوم</small></div>
   </div>
   {view.repeat.length>0&&<div className="mosque-pulse-alerts"><h3><AlertCircle size={17}/>يحتاج انتباهك</h3><ul>{view.repeat.slice(0,4).map(s=><li key={s.id}><span>{s.name}</span><small>غاب {arabicDigits(s.n)} مرّات هالأسبوع</small></li>)}</ul>{view.repeat.length>4&&<button className="text-button" onClick={()=>onOpen('students')}>كل الطلاب<ArrowLeft size={15}/></button>}</div>}
-  {data.mosque_id&&<DailyTimetable mosqueId={data.mosque_id} circles={data.circles||[]} role={role}/>}{data.mosque_id&&<RankUpNotice mosqueId={data.mosque_id}/>}
- </section>;
+ </section>
+ {data.mosque_id&&<DailyTimetable mosqueId={data.mosque_id} circles={data.circles||[]} role={role}/>}{data.mosque_id&&<RankUpNotice mosqueId={data.mosque_id}/>}
+ </>;
 }

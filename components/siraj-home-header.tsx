@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect,useId,useRef,useState} from 'react';
-import {Bell,BookOpen,X} from 'lucide-react';
+import {Bell,X} from 'lucide-react';
 import {CommunityNotices,useCommunityFeed} from './community-calendar';
 import MosqueLogo from './mosque-logo';
 import ThemeSwitcher from './theme-switcher';
@@ -15,19 +15,10 @@ function Welcome({account}:{account:Account}){
  const feminine=account.staff_gender==='female';
  const teacher=account.role==='teacher';
  const title=teacher?(feminine?'أستاذة ':account.staff_gender==='male'?'أستاذ ':''):'';
- const addressed=feminine?'عليكِ':'عليك';
- const prayer=account.role==='student'
-  ? 'نسأل الله أن يفتح عليك ويرزقك حفظ كتابه الكريم والعمل به.'
-  : teacher
-   ? 'نسأل الله أن يفتح '+addressed+' أبواب العلم، ويبارك في تعليمك وتدريس القرآن الكريم، ويجعل لك أثرًا طيّبًا في قلوب طلابك.'
-   : account.role==='primary'
-    ? 'نسأل الله أن يوفّقك في قيادة فريق التعليم، ويبارك في جهودك في رعاية الحلقات والطلاب.'
-    : 'نسأل الله أن يبارك في جهودك في متابعة الحلقات ومساندة المعلّمين، ويجعل لرعايتك أثرًا طيّبًا في طلابك.';
+ const line=account.role==='student'?'بارك الله في حفظك.':teacher?'بارك الله في تعليمك.':'بارك الله في جهودك.';
  return <div className="siraj-header-welcome">
-  {account.role!=='student'&&<span className="eyebrow">نظرة عامة</span>}
   <h1>{account.role==='student'?'مرحبًا يا ':'أهلًا '}{title}{firstName}</h1>
-  <p>{prayer}</p>
-  <div className="siraj-header-note"><BookOpen size={19} aria-hidden="true"/><span>القرآن والعلوم الدينية ربيع قلوبنا.</span></div>
+  <p>{line}</p>
  </div>;
 }
 

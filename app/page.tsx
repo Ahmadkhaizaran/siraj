@@ -81,7 +81,7 @@ function PageContent(){
   ['overview','نظرة عامة',LayoutDashboard],
   ['settings','حسابي',UserRound],
   ['my-circles','حلقاتي',BookOpen],
-  ...(data?.features?.individual_recitation?[['individual-recitation','التسميع الفردي',Mic] as const]:[]),
+  ...(data?.features?.individual_recitation?[['individual-recitation','التسميع',Mic] as const]:[]),
   ['tools','الأدوات',Grid2X2],
  ] as const;
  const administrativeTools=['race','students','reports','team','support'];
