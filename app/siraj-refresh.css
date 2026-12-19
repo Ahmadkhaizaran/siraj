@@ -753,3 +753,9 @@ html[data-theme="dark"] .rank-up-notice .btn.secondary{color:var(--ink)}
 @media(max-width:480px){.rank-up-notice li .btn{padding:6px 8px}.rank-up-notice li .btn svg{display:none}}
 /* bottom bar: one line labels */
 .siraj-dock.student-bottom-nav button span{white-space:nowrap}
+
+/* Tools page (Dec 20): everyday tools first, admin links at the bottom, no empty gap */
+.islamic-tools{gap:14px}
+.islamic-tools>.page-heading{margin:0;padding:0}
+.islamic-tools>.page-heading h1{margin:0}
+.islamic-tools>.staff-administration{margin-top:10px}

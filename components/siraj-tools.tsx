@@ -62,7 +62,7 @@ export function PrayerTimesTool(){
  const {day,now,failed}=usePrayerDay();
  const to12=(t:string)=>{const [h,m]=t.split(':').map(Number);return ar(h%12||12)+':'+String(m).padStart(2,'0').replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d])+(h<12?' ص':' م')};
  return <section className="siraj-tool prayer-times-tool">
-  <div className="page-heading"><div><h1>أوقات الصلاة</h1><p>توقيت صيدا من «مسجدي» · {hijriLabel(beirutDay())}</p></div></div>
+  <div className="page-heading"><div><h1>أوقات الصلاة</h1><p>{day?.mosque?'توقيت '+day.mosque:'توقيت صيدا'} من «مسجدي» · {hijriLabel(beirutDay())}</p></div></div>
   {!day?<p role="status" className="muted">{failed?'تعذّر جلب الأوقات الآن. حاول لاحقًا.':'جارٍ جلب أوقات اليوم…'}</p>:
   <ol className="prayer-times-list">{day.prayers.map(p=>{const next=day.next?.key===p.key,past=p.at<now&&!next;const left=next?Math.max(0,Math.round((p.at-now)/60000)):0;return <li key={p.key} className={(next?'is-next ':'')+(past?'is-past':'')}><span className={'pt-dot pt-'+p.key}/><strong>{p.name}</strong><bdi>{to12(p.time)}</bdi>{next&&<small>بعد {left>=60?ar(Math.floor(left/60))+' س و'+ar(left%60)+' د':ar(left)+' دقيقة'}</small>}</li>})}</ol>}
  </section>;
