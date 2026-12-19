@@ -7,6 +7,7 @@ import {studentCertificates} from './student-certificates';
 import {supervisionReport} from './supervision-report';
 import {beirutStart,individualRecitation} from './individual-recitation';
 import {circleTimetable,registrationForms} from './mosque-records';
+import {masjidiLinks} from './masjidi-links';
 import {sealStudentPassword,openStudentPassword,readablePassword} from './credential-vault';
 import {circleSession} from './circle-sessions';
 import { defaultRuntime, type SirajRuntime } from './server-runtime';
@@ -234,6 +235,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   if(path==='student-certificates')return await studentCertificates({user,method,body,params,scope,studentAccess,mosqueExists,rows,one,q,fail,json,audit});
   if(path==='supervision-report')return await supervisionReport({user,params,method,scope,mosqueExists,rows,one,date,beirutDay,services,fail,json});
   if(path==='individual-recitation')return await individualRecitation({db,user,body,params,method,fail,json,mosqueExists,text});
+  if(path==='masjidi-links')return await masjidiLinks({user,body,method,fail,json,mosqueExists,rows,one,q,db,audit,text});
   if(path==='circle-timetable')return await circleTimetable({user,body,params,method,fail,json,scope,mosqueExists,circleAccess,one,q,audit});
   if(path==='registration-forms')return await registrationForms({user,body,params,method,fail,json,scope,mosqueExists,rows,q,audit,id});
   if(path==='student-credentials'&&['GET','POST'].includes(method)){

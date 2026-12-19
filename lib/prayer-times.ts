@@ -21,11 +21,19 @@ export function prayerSchedule(config:any,table:any,now:number,label?:{mosque:st
  if(prayers.some((p,i)=>i>0&&p.at<=prayers[i-1].at))throw Error('تسلسل المواقيت غير صالح');
  return {date:today,timezone:'Asia/Beirut',city:String(config.templateData?.masjidCity||'صيدا'),mosque:label?.mosque||'مسجد الزيتونة',source:label?.source||PRAYER_SOURCE,table_source:String(config.timings?.url||TABLE_SOURCE),prayers,next,server_time:now};
 }
-/** Times for one mosque on the public Masjidi directory; only known mosques, else Zaytouna in Saida. */
-export async function fetchPrayerSchedule(now=Date.now(),fetcher:typeof fetch=fetch,mosqueName?:string|null){
- const get=async(url:string)=>{const r=await fetcher(url,{signal:AbortSignal.timeout(10000),redirect:'error',next:{revalidate:300}} as RequestInit);if(!r.ok)throw Error('تعذّر تحديث مواقيت مسجدي');const s=await r.text();if(s.length>2500000)throw Error('استجابة غير صالحة');return s};
+export type PrayerSource={sourceId:number;name:string};
+/** The Masjidi page for a mosque: a linked page number first, then the built-in list, else Zaytouna in Saida. */
+export function resolvePrayerSource(mosqueName?:string|null,mosqueId?:string|null,links:{mosque_id:string;name:string;source_id:number}[]=[]):PrayerSource{
+ const link=(mosqueId&&links.find(l=>l.mosque_id===mosqueId))||(mosqueName&&links.find(l=>sameMosqueName(l.name,mosqueName)));
+ if(link)return {sourceId:link.source_id,name:link.name};
  const brand=(mosqueName&&MOSQUE_BRANDS.find(b=>b.aliases.some(a=>sameMosqueName(a,mosqueName))))||MOSQUE_BRANDS.find(b=>b.sourceId===67)!;
- const id=String(brand.sourceId);
- try{const config=parsePrayerConfig(await get(brand.source),id);return prayerSchedule(config,JSON.parse(await get(String(config.timings.url))),now,{mosque:brand.name,source:brand.source})}
- catch(e){if(id==='67')throw e;const config=parsePrayerConfig(await get(PRAYER_SOURCE),'67');return {...prayerSchedule(config,JSON.parse(await get(TABLE_SOURCE)),now),fallback:true}}
+ return {sourceId:brand.sourceId,name:brand.name};
+}
+/** Times for one mosque on the public Masjidi directory; when its page fails, Zaytouna in Saida (marked fallback). */
+export async function fetchPrayerSchedule(now=Date.now(),fetcher:typeof fetch=fetch,mosqueName?:string|null,source?:PrayerSource|null,noFallback=false){
+ const get=async(url:string)=>{const r=await fetcher(url,{signal:AbortSignal.timeout(10000),redirect:'error',next:{revalidate:300}} as RequestInit);if(!r.ok)throw Error('تعذّر تحديث مواقيت مسجدي');const s=await r.text();if(s.length>2500000)throw Error('استجابة غير صالحة');return s};
+ const pick=source||resolvePrayerSource(mosqueName);
+ const id=String(pick.sourceId),page='https://tv.masjidi.app/'+id;
+ try{const config=parsePrayerConfig(await get(page),id);return prayerSchedule(config,JSON.parse(await get(String(config.timings.url))),now,{mosque:pick.name,source:page})}
+ catch(e){if(id==='67'||noFallback)throw e;const config=parsePrayerConfig(await get(PRAYER_SOURCE),'67');return {...prayerSchedule(config,JSON.parse(await get(TABLE_SOURCE)),now),fallback:true}}
 }
