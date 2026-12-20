@@ -853,3 +853,8 @@ html[data-theme=dark] .private-note strong{color:#E5C486}
 .special-toggle{display:flex;gap:10px;align-items:start;padding:10px;border-radius:12px;border:1px solid var(--line);cursor:pointer}
 .special-toggle span{display:grid}
 .special-toggle small{color:var(--muted);font-size:12px}
+
+.sayed-search{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--white);color:var(--muted)}
+.sayed-search input{flex:1;border:0;background:transparent;font:inherit;color:var(--ink);outline:none;min-width:0}
+.sayed-search-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sayed-search-actions .btn{display:inline-flex;gap:6px;align-items:center;text-decoration:none;font-size:14px}

@@ -4,6 +4,7 @@ import {useEffect,useId,useRef,useState} from 'react';
 import {Bell,X,LayoutDashboard,Flower2,ExternalLink} from 'lucide-react';
 import {safeLink,type UserProfile} from '../lib/user-profile';
 import SayedBooksShelf from './sayed-books-shelf';
+import SayedVideos from './sayed-videos';
 import {CommunityNotices,useCommunityFeed} from './community-calendar';
 import MosqueLogo from './mosque-logo';
 import ThemeSwitcher from './theme-switcher';
@@ -23,7 +24,7 @@ export function PrivateNotes({account}:{account:Account}){
  const books=!!account.profile?.books;
  if(!shown.length&&!href&&!books)return null;
  const hide=(id:string)=>{const next=[...seen,id].slice(-60);setSeen(next);try{localStorage.setItem(SEEN_KEY,JSON.stringify(next))}catch{}};
- return <div className="private-notes">{href&&<a className="btn primary private-link" href={href} target="_blank" rel="noopener noreferrer"><ExternalLink size={17} aria-hidden="true"/>{link?.label||'افتح الرابط'}</a>}{books&&<SayedBooksShelf/>}{shown.map(n=><section key={n.id} className="private-note" aria-label="رسالة خاصة إلك">
+ return <div className="private-notes">{href&&<a className="btn primary private-link" href={href} target="_blank" rel="noopener noreferrer"><ExternalLink size={17} aria-hidden="true"/>{link?.label||'افتح الرابط'}</a>}{books&&<SayedBooksShelf/>}{books&&<SayedVideos/>}{shown.map(n=><section key={n.id} className="private-note" aria-label="رسالة خاصة إلك">
   <Flower2 size={18} aria-hidden="true"/><div><strong>رسالة خاصة إلك</strong><p>{n.text}</p></div>
   <button type="button" className="icon-btn" aria-label="إخفاء الرسالة" onClick={()=>hide(n.id)}><X size={16} aria-hidden="true"/></button>
  </section>)}</div>;
