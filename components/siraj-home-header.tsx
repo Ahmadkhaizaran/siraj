@@ -13,7 +13,7 @@ type Institution={name?:string;logo?:string|null};
 
 const SEEN_KEY='siraj-notes-seen';
 /** Private notes the platform owner wrote for this one person. Dismissing hides a note on this device only. */
-function PrivateNotes({account}:{account:Account}){
+export function PrivateNotes({account}:{account:Account}){
  const notes=account.profile?.messages||[];
  const [seen,setSeen]=useState<string[]>([]);
  useEffect(()=>{try{setSeen(JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'))}catch{}},[]);

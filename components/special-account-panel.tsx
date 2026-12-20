@@ -12,7 +12,7 @@ export default function SpecialAccountPanel({uid,name}:{uid:string;name:string})
   return()=>{live=false}},[uid]);
  const change=(next:UserProfile)=>{setProfile(next);setDirty(true);setNotice('')};
  function addNote(){const text=draft.trim();if(!text)return;const note:ProfileMessage={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,at:new Date().toISOString()};change({...profile,messages:[...(profile.messages||[]),note].slice(-20)});setDraft('')}
- async function save(){setBusy(true);setError('');setNotice('');try{const r=await fetchWithDeadline('/api/user-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:uid,profile})}),d:any=await r.json();if(!r.ok)throw Error(d.error);setProfile(d.profile||{});setDirty(false);setNotice('انحفظ. بيبيّن عند '+name+' أول ما يفتح الصفحة أو يحدّثها.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function save(){setBusy(true);setError('');setNotice('');const pending=draft.trim();const toSave=pending?{...profile,messages:[...(profile.messages||[]),{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:pending,at:new Date().toISOString()}].slice(-20)}:profile;try{const r=await fetchWithDeadline('/api/user-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:uid,profile:toSave})}),d:any=await r.json();if(!r.ok)throw Error(d.error);setProfile(d.profile||{});setDraft('');setDirty(false);setNotice('انحفظ. بيبيّن عند '+name+' أول ما يفتح الصفحة أو يحدّثها.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  return <section className="special-account" aria-busy={loading||busy}>
   <h4><Flower2 size={17} aria-hidden="true"/> حساب مميّز</h4>
   <p className="muted">ثيم خاص، اسم بيبيّن بالترحيب، ورسائل خاصة إلو هو بس.</p>
@@ -21,10 +21,10 @@ export default function SpecialAccountPanel({uid,name}:{uid:string;name:string})
     <button type="button" role="radio" aria-checked={!profile.theme} className={'special-theme'+(!profile.theme?' is-on':'')} onClick={()=>change({...profile,theme:undefined})}><span className="special-swatch is-none"><Palette size={16} aria-hidden="true"/></span><strong>ألوان المسجد</strong><small>متل الكل</small></button>
     {THEMES.map(t=><button key={t.id} type="button" role="radio" aria-checked={profile.theme===t.id} className={'special-theme'+(profile.theme===t.id?' is-on':'')} onClick={()=>change({...profile,theme:t.id})}><span className="special-swatch">{t.swatch.map(c=><i key={c} style={{background:c}}/>)}</span><strong>{t.name}</strong><small>{t.note}</small></button>)}
    </div>
-   <label className="field"><span>الاسم اللي بيبيّن بالترحيب (اختياري)</span><input value={profile.display_name||''} maxLength={60} placeholder={name.split(' ')[0]} onChange={e=>change({...profile,display_name:e.target.value})}/></label>
+   <label className="field"><span>الاسم اللي بيبيّن بالترحيب (اختياري، بيطلع متل ما بتكتبه بالضبط)</span><input value={profile.display_name||''} maxLength={60} placeholder={name.split(' ')[0]} onChange={e=>change({...profile,display_name:e.target.value})}/></label>
    <div className="special-notes"><span>رسائل خاصة إلو</span>
     {(profile.messages||[]).map(m=><div key={m.id} className="special-note"><p>{m.text}</p><button type="button" className="icon-btn" aria-label="احذف الرسالة" onClick={()=>change({...profile,messages:(profile.messages||[]).filter(x=>x.id!==m.id)})}><Trash2 size={15} aria-hidden="true"/></button></div>)}
-    <textarea value={draft} maxLength={600} rows={2} placeholder="اكتب رسالة بتبيّن عندو بالصفحة الرئيسية" onChange={e=>setDraft(e.target.value)}/>
+    <textarea value={draft} maxLength={600} rows={2} placeholder="اكتب رسالة بتبيّن عندو بالصفحة الرئيسية" onChange={e=>{setDraft(e.target.value);if(e.target.value.trim())setDirty(true)}}/>
     <button type="button" className="text-button" disabled={!draft.trim()} onClick={addNote}><Plus size={15} aria-hidden="true"/>زيد الرسالة</button>
    </div>
   </>}

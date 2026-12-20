@@ -805,3 +805,8 @@ html[data-theme=dark] .private-note strong{color:#E5C486}
 .special-notes .text-button{justify-self:start;display:inline-flex;gap:4px;align-items:center}
 .special-save{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .special-save>span{color:var(--muted);font-size:13px}
+/* Platform supervisors get the same bottom bar as teaching staff; the owner keeps the sidebar. */
+.platform-docked{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+.platform-docked>.sidebar,.platform-docked .topbar .mobile-only,.platform-docked .mobile-shade{display:none!important}
+.platform-docked .main-shell{margin-right:0!important}
+.platform-docked .content{width:min(1280px,100%);margin-inline:auto}
