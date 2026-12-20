@@ -828,3 +828,10 @@ html[data-theme=dark] .private-note strong{color:#E5C486}
 .person-promote,.person-delete{justify-self:start;display:inline-flex;gap:6px;align-items:center}
 .person-note{display:flex;gap:6px;align-items:center;font-size:13px}
 .person-delete{border-color:color-mix(in srgb,#b42318 40%,var(--line))}
+
+/* A per-account link button the owner sets */
+.private-link{justify-self:start;display:inline-flex;gap:8px;align-items:center;text-decoration:none;border-radius:999px}
+.special-link{display:grid;gap:6px}
+.special-link>span{font-weight:600;font-size:14px}
+.special-link>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.special-link .field{margin:0}
