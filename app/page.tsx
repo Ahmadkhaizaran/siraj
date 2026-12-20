@@ -4,12 +4,13 @@ import {fetchWithDeadline,setHomeWorkspace} from '../lib/client-request';
 import {ServiceProvider,ServiceBoundary,usePageAccess,useServiceSnapshot} from '../components/service-access';
 import { useState,useEffect,useRef,type FormEvent,type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
-import { LayoutDashboard,Users,BookOpen,UserRoundCog,ClipboardCheck,TrendingUp,Settings,Landmark,Plus,Search,ArrowUpLeft,ArrowLeft,LogOut,UserRound,Grid2X2,Mic,X,Check,CheckCheck,Clock,CalendarDays,Download,ShieldCheck,Sparkles,Eye,EyeOff,LoaderCircle,MoreHorizontal,GraduationCap,Upload,KeyRound,ArrowRight,CircleHelp,CheckCircle2,Copy,Trash2,Info,Trophy } from 'lucide-react';
+import { Library,LayoutDashboard,Users,BookOpen,UserRoundCog,ClipboardCheck,TrendingUp,Settings,Landmark,Plus,Search,ArrowUpLeft,ArrowLeft,LogOut,UserRound,Grid2X2,Mic,X,Check,CheckCheck,Clock,CalendarDays,Download,ShieldCheck,Sparkles,Eye,EyeOff,LoaderCircle,MoreHorizontal,GraduationCap,Upload,KeyRound,ArrowRight,CircleHelp,CheckCircle2,Copy,Trash2,Info,Trophy } from 'lucide-react';
 import PlatformNotice from '../components/platform-notice';
 import WhatsAppContact from '../components/whatsapp-contact';
 import CircleFormFields,{circleForm,circlePayload} from '../components/circle-form-fields';
 import StaffUpcoming from '../components/staff-upcoming';
 import SirajHomeHeader from '../components/siraj-home-header';
+import BinaaPage from '../components/binaa-page';
 import ThemeSwitcher from '../components/theme-switcher';
 
 import StudentLearning,{Credentials} from '../components/student-learning';
@@ -88,6 +89,7 @@ function PageContent(){
   ['my-circles','حلقاتي',BookOpen],
   ...(data?.features?.individual_recitation?[['individual-recitation','التسميع',Mic] as const]:[]),
   ['tools','الأدوات',Grid2X2],
+  ...(user?.profile?.books?[['binaa','البناء المنهجي',Library] as const]:[]),
  ] as const;
  const administrativeTools=['race','students','reports','team','support'];
  const toolPages=[...administrativeTools,'calendar','quran','about'];
@@ -187,6 +189,7 @@ function PageContent(){
     </section>}
   </IslamicTools>}
  {page==='individual-recitation'&&data.features?.individual_recitation&&<IndividualRecitation initialDay={recitationStart} mosques={data.mosques} ownerPreview={false} role={user!.role}/>}
+ {page==='binaa'&&user?.profile?.books&&<BinaaPage profile={user.profile}/>}
  {page==='race'&&<RanksBoard canManage={user?.role==='primary'}/>}
  {page==='support'&&['primary','supervisor'].includes(user!.role)&&<SupportChat user={user!}/>}
  {page==='overview'&&admin&&<><div className="page-heading"><div><span className="eyebrow">أهلًا {user!.name.split(' ')[0]}</span><h1>إدارة منصّة سِراج</h1><p>إدارة المساجد والمراكز والحسابات والصلاحيات، في مكان واحد.</p></div><div className="heading-actions"><button className="btn secondary" onClick={()=>navigate('team')}><UserRoundCog size={16}/>إدارة الحسابات</button><button className="btn primary" onClick={()=>open('mosque')}><Plus size={16}/>إضافة مسجد أو مركز</button></div></div><ServiceBoundary service="hadith"><HadithCard/></ServiceBoundary><div className="stats-grid">{[[Landmark,'المساجد والمراكز',data.mosques.length,'جهات تعليمية على سِراج','sage'],[Users,'حسابات الجهات',(data.accounts||[]).filter(a=>a.role!=='admin').length,'المشرفون والمدرّسون','sand'],[ShieldCheck,'الحسابات الفعّالة',(data.accounts||[]).filter(a=>a.role!=='admin'&&a.active).length,'حسابات جاهزة للاستخدام','blue'],[CalendarDays,'النشاطات المشتركة',community.feed?.events.length??'—','إعلانات متاحة للمستخدمين','rose']].map(([Icon,label,value,hint,color]:any)=><article className="stat-card" key={label}><div><span className="stat-label">{label}</span><span className={'stat-icon '+color}><Icon size={20}/></span></div><strong>{typeof value==='number'?number(value):value}</strong><small>{hint}</small></article>)}</div><div className="community-home-link"><span><CalendarDays size={18}/>تقويم مشترك لكل مستخدمي سِراج<small>النشاطات والمناسبات في جميع المساجد والمراكز.</small></span><button className="text-button" onClick={()=>navigate('calendar')}>عرض التقويم<ArrowLeft size={15}/></button></div><div className="panel-heading platform-section-heading"><div><h2>المساجد والمراكز وحساباتها</h2><p>عيّن مشرفًا أساسيًا لكل مسجد أو مركز ليتولّى فريقه وطلابه.</p></div></div><div className="cards-grid">{data.mosques.map(m=><article className="mosque-card" key={m.id}><div className="mosque-card-icon"><MosqueLogo name={m.name} customLogo={m.logo} size={36}/></div><h2>{m.name}</h2><p>{m.city||'الموقع غير محدّد'}</p><span className="badge neutral">{number((data.accounts||[]).filter(a=>a.mosque_id===m.id).length)} حساب</span><footer><button className="text-button" onClick={()=>{setMid(m.id);navigate('team');setAccountFilter(m.id)}}>حسابات الجهة<ArrowLeft size={14}/></button><button className="text-button" onClick={()=>{setMid(m.id);navigate('settings');setForm({})}}>إعدادات الجهة<Settings size={14}/></button></footer></article>)}</div></>}
