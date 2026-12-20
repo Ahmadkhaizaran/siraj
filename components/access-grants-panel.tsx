@@ -11,10 +11,10 @@ const ROLES:Record<string,string>={student:'طالب',teacher:'مدرّس',super
 const FILTERS=[['all','الكل'],['student','الطلاب'],['teacher','المدرّسون'],['supervisor','المشرفون'],['primary','المشرفون الأساسيون'],['platform_supervisor','فريق المنصّة']] as const;
 const normalize=(v:string)=>v.normalize('NFKC').replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim();
 /** Owner-only: pick any account and open or close a service for that one person. */
-export default function AccessGrantsPanel(){
+export default function AccessGrantsPanel({initialPerson}:{initialPerson?:string}={}){
  const confirmation=useConfirmation();
  const [accounts,setAccounts]=useState<Account[]>([]),[grants,setGrants]=useState<Grants>(emptyGrants),[controls,setControls]=useState<ServiceConfig>(emptyControls),[version,setVersion]=useState(''),[writes,setWrites]=useState(false);
- const [query,setQuery]=useState(''),[role,setRole]=useState('all'),[picked,setPicked]=useState('');
+ const [query,setQuery]=useState(''),[role,setRole]=useState('all'),[picked,setPicked]=useState(initialPerson||'');
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  async function load(){setLoading(true);setError('');try{const r=await fetchWithDeadline('/api/access-grants',{cache:'no-store'}),d:any=await r.json();if(!r.ok)throw Error(d.error);setAccounts(d.accounts);setGrants(d.grants);setControls(d.controls);setVersion(d.version);setWrites(!!d.writes);setDirty(false)}catch(e){setError((e as Error).message)}finally{setLoading(false)}}
  useEffect(()=>{load()},[]);

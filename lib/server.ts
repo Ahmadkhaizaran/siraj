@@ -267,6 +267,12 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   }
   if(path==='platform-users'&&['POST','PATCH'].includes(method)){
    if(!isOwner)fail(403,'إدارة فريق المنصّة من صلاحيات المدير فقط');
+   if(method==='POST'&&body.promote_id){
+    const target=await one("SELECT id,name,mosque_id FROM users WHERE id=? AND cancelled_at IS NULL AND role IN ('primary','supervisor','teacher')",text(body.promote_id,'الحساب',80));
+    if(!target)fail(404,'الحساب غير متاح للإضافة لفريق المنصّة');
+    await db.batch([q("UPDATE users SET role='platform_supervisor' WHERE id=?",target.id),q('DELETE FROM sessions WHERE user_id=?',target.id),audit(null,'أُضيف '+target.name+' إلى فريق المنصّة')]);
+    return json({ok:true});
+   }
    const automatic=method==='POST'&&(body.auto_credentials===true||!body.username||!body.password);
    const name=text(body.name,'الاسم'),phone=text(body.phone,'الهاتف',60,automatic);let login=automatic?'':username(body.username);
    if(/^srg-\d+$/.test(login))fail(400,'هذه الصيغة محجوزة للطلاب');

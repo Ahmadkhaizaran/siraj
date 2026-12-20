@@ -6,7 +6,7 @@ export const THEMES=[
 ] as const;
 export type ThemeId=typeof THEMES[number]['id'];
 export type ProfileMessage={id:string;text:string;at:string};
-export type UserProfile={theme?:ThemeId;display_name?:string;messages?:ProfileMessage[]};
+export type UserProfile={theme?:ThemeId;display_name?:string;email?:string;messages?:ProfileMessage[]};
 const THEME_IDS=new Set<string>(THEMES.map(t=>t.id));
 const clean=(v:unknown,max:number)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').trim().slice(0,max):'';
 export function parseProfile(raw?:string|null):UserProfile{
@@ -17,13 +17,14 @@ export function normalizeProfile(v:any):UserProfile{
  const out:UserProfile={};
  if(v&&THEME_IDS.has(v.theme))out.theme=v.theme;
  const name=clean(v?.display_name,60);if(name)out.display_name=name;
+ const email=clean(v?.email,120).toLowerCase();if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))out.email=email;
  if(Array.isArray(v?.messages)){
   const messages=v.messages.slice(0,20).map((m:any)=>({id:clean(m?.id,40)||Math.random().toString(36).slice(2,10),text:clean(m?.text,600),at:clean(m?.at,40)||new Date().toISOString()})).filter((m:ProfileMessage)=>m.text);
   if(messages.length)out.messages=messages;
  }
  return out;
 }
-export const emptyProfile=(p:UserProfile)=>!p.theme&&!p.display_name&&!p.messages?.length;
+export const emptyProfile=(p:UserProfile)=>!p.theme&&!p.display_name&&!p.email&&!p.messages?.length;
 /** Yasmina: jasmine petals (ivory), a soft yellow heart and leaf green. Text stays dark on light and cream on dark. */
 export const THEME_TOKENS:Record<ThemeId,Record<string,string>>={
  yasmina:{'--mosque-primary':'#3E6A4B','--mosque-hover':'#2E5139','--mosque-bright':'#F3DE8A','--mosque-glow':'#E6CF74','--mosque-soft':'#F4F0E2','--mosque-page':'#FCFAF3','--mosque-line':'#E7E0CB','--mosque-night':'#141A15','--mosque-surface':'#1B231D','--mosque-night-soft':'#233026','--mosque-night-line':'#33423A','--mosque-ink':'#22301F','--mosque-muted':'#55604F','--mosque-logo':'#3E6A4B'},

@@ -22,6 +22,7 @@ export default function SpecialAccountPanel({uid,name}:{uid:string;name:string})
     {THEMES.map(t=><button key={t.id} type="button" role="radio" aria-checked={profile.theme===t.id} className={'special-theme'+(profile.theme===t.id?' is-on':'')} onClick={()=>change({...profile,theme:t.id})}><span className="special-swatch">{t.swatch.map(c=><i key={c} style={{background:c}}/>)}</span><strong>{t.name}</strong><small>{t.note}</small></button>)}
    </div>
    <label className="field"><span>الاسم اللي بيبيّن بالترحيب (اختياري، بيطلع متل ما بتكتبه بالضبط)</span><input value={profile.display_name||''} maxLength={60} placeholder={name.split(' ')[0]} onChange={e=>change({...profile,display_name:e.target.value})}/></label>
+   <label className="field"><span>الإيميل (اختياري، بيشوفه صاحب المنصّة والشخص نفسه بس)</span><input type="email" dir="ltr" value={profile.email||''} maxLength={120} onChange={e=>change({...profile,email:e.target.value})}/></label>
    <div className="special-notes"><span>رسائل خاصة إلو</span>
     {(profile.messages||[]).map(m=><div key={m.id} className="special-note"><p>{m.text}</p><button type="button" className="icon-btn" aria-label="احذف الرسالة" onClick={()=>change({...profile,messages:(profile.messages||[]).filter(x=>x.id!==m.id)})}><Trash2 size={15} aria-hidden="true"/></button></div>)}
     <textarea value={draft} maxLength={600} rows={2} placeholder="اكتب رسالة بتبيّن عندو بالصفحة الرئيسية" onChange={e=>{setDraft(e.target.value);if(e.target.value.trim())setDirty(true)}}/>
