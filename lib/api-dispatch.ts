@@ -14,7 +14,7 @@ export async function dispatch(req:Request){
     // Vercel overwrites x-real-ip; never trust arbitrary client cf-connecting-ip.
     'x-siraj-client-ip':req.headers.get('x-real-ip')||'unknown',
   });
-  for(const name of ['cookie','content-type','origin']){
+  for(const name of ['cookie','content-type','origin','x-siraj-workspace']){
     const value=req.headers.get(name);if(value)headers.set(name,value);
   }
   const bodyLimit=new URL(req.url).pathname==='/api/circle-lesson-pdf'?4250000:450000;

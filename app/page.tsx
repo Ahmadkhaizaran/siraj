@@ -1,6 +1,6 @@
 'use client';
 import MosquePulse from '../components/mosque-pulse';
-import {fetchWithDeadline} from '../lib/client-request';
+import {fetchWithDeadline,setHomeWorkspace} from '../lib/client-request';
 import {ServiceProvider,ServiceBoundary,usePageAccess,useServiceSnapshot} from '../components/service-access';
 import { useState,useEffect,useRef,type FormEvent,type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
@@ -36,7 +36,7 @@ const SirajAssistant=dynamic(()=>import('../components/siraj-assistant'),{ssr:fa
 const StudentHome=dynamic(()=>import('../components/student-home'),{ssr:false});
 const RegistrationForms=dynamic(()=>import('../components/registration-forms'),{ssr:false});
 type Row=Record<string,any>;
-type Data={services?:import('../lib/service-controls').ServiceFlags;features?:{individual_recitation?:boolean};user:Row;mosques:Row[];mosque_id:string;circles:(Row&{id:string;name:string})[];students:Row[];attendance:Row[];progress:Row[];staff:Row[];accounts?:Row[];activity:Row[];date:string};
+type Data={services?:import('../lib/service-controls').ServiceFlags;features?:{individual_recitation?:boolean};user:Row;mosques:Row[];mosque_id:string;circles:(Row&{id:string;name:string})[];students:Row[];attendance:Row[];progress:Row[];staff:Row[];accounts?:Row[];activity:Row[];date:string;workspace?:'home'};
 const entityLabel=(kind?:string)=>ENTITY_KINDS[kind as EntityKind]||'مسجد';
 const ROLES:Row={admin:'مدير المنصّة',primary:'المشرف الأساسي',supervisor:'مشرف',teacher:'مدرّس',student:'طالب'};
 const staffRole=(account:Row)=>account.role==='teacher'
@@ -64,13 +64,14 @@ function PageContent(){
  const requestRef=useRef(0);
  const tell=(message:string)=>{setToast(message);window.setTimeout(()=>setToast(''),4500)};
  const load=async(mosque=mid,day=date)=>{const requestId=++requestRef.current;setReloading(true);try{const d=await api('data?date='+encodeURIComponent(day)+(mosque?'&mosque='+encodeURIComponent(mosque):''));if(requestId!==requestRef.current)return;setData(d);setMid(d.mosque_id||'');setError('');}catch(e){if(requestId===requestRef.current)setError((e as Error).message)}finally{if(requestId===requestRef.current)setReloading(false)}};
- useEffect(()=>{if(new URLSearchParams(location.search).get('view')==='calendar')setPage('calendar');const params=new URLSearchParams(location.hash.slice(1)),key=params.get('setup');if(key){setSetupKey(key);history.replaceState(null,'',location.pathname+location.search)}api('auth/status').then(s=>{if(s.user){setMode('app');load()}else setMode(!s.initialized&&key?'setup':'login')}).catch(e=>{setError(e.message);setMode('login')})},[]);
+ useEffect(()=>{if(new URLSearchParams(location.search).get('view')==='calendar')setPage('calendar');const params=new URLSearchParams(location.hash.slice(1)),key=params.get('setup');if(key){setSetupKey(key);history.replaceState(null,'',location.pathname+location.search)}api('auth/status').then(s=>{if(s.user){const home=s.user.role==='platform_supervisor'&&!!s.user.mosque_id&&sessionStorage.getItem('siraj-home')==='1';setHomeWorkspace(home);setMode('app');load(home?s.user.mosque_id:undefined)}else setMode(!s.initialized&&key?'setup':'login')}).catch(e=>{setError(e.message);setMode('login')})},[]);
  useEffect(()=>{if(mode==='app'&&data)load(mid,date)},[mid,date]);
  useEffect(()=>{setDraft({})},[data?.attendance,date]);
  useEffect(()=>{if(!pageAllowed(page))setPage('overview')},[page,pageAllowed]);
  useServiceSnapshot(data?.services);
  const user=data?.user;const admin=['admin','platform_supervisor'].includes(user?.role),manager=admin||user?.role==='primary',teacher=user?.role==='teacher';const mosque=data?.mosques.find(m=>m.id===mid)||(admin?undefined:data?.mosques[0]);
- useMosqueTheme(mosque?.name,mosque?.logo,mode==='app'&&!admin);
+ useMosqueTheme(mosque?.name,mosque?.logo,mode==='app'&&!admin,mode==='app'?user?.profile?.theme:null);
+ const switchWorkspace=(home:boolean)=>{setHomeWorkspace(home);try{home?sessionStorage.setItem('siraj-home','1'):sessionStorage.removeItem('siraj-home')}catch{}setPage('overview');load(home?user?.mosque_id||'':'')};
  setPrayerMosque(mosque?.name);
  const visibleAccounts=(admin?data?.accounts||[]:data?.staff||[]).filter(a=>!admin||!accountFilter||a.mosque_id===accountFilter);
  const activeStudents=data?.students.filter(s=>s.status==='active')||[];
@@ -161,13 +162,13 @@ function PageContent(){
   );
  }
  if(!data)return <main id="siraj-main" tabIndex={-1} className="loading"><LoaderCircle className="spin"/><p>{error||'جارٍ تحميل مساحتك...'}</p><button className="btn" onClick={()=>load()}>إعادة المحاولة</button><button className="text-button" onClick={logout}>العودة للدخول</button></main>;
- if(admin)return <PlatformHome data={data} reload={()=>load('')} onLogout={logout}/>;
+ if(admin)return <PlatformHome data={data} reload={()=>load('')} onLogout={logout} onMyMosque={user?.role==='platform_supervisor'&&user?.mosque_id?()=>switchWorkspace(true):undefined}/>;
  if(user?.role==='student')return <StudentHome data={data} onLogout={logout} community={community} onSeen={markCommunitySeen}/>;
  const circleSelect=<select aria-label="تصفية حسب الحلقة" value={circleFilter} onChange={e=>setCircleFilter(e.target.value)}><option value="">كل الحلقات</option>{data.circles.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>;
  const studentTable=<div className="table-wrap"><table><thead><tr><th>الطالب</th><th>الحلقة</th><th>المدرّس المسؤول</th><th>العمر</th><th>الحالة</th><th/></tr></thead><tbody>{filteredStudents.map((s,i)=><tr key={s.id}><td><button className="person" onClick={()=>open('profile',s)}><Avatar name={s.name} color={i}/><span><strong>{s.name}</strong>{!teacher&&<small className="student-code" dir="ltr">{s.student_code}</small>}</span></button></td><td>{s.circle_name||<span className="muted">غير مسند</span>}</td><td>{s.teacher_name||<span className="muted">بانتظار التوزيع</span>}</td><td>{s.age?number(s.age)+' سنة':'—'}</td><td><span className={'badge '+(s.status==='active'?'green':'neutral')}>{STATUS[s.status]}</span></td><td>{['primary','supervisor'].includes(user!.role)&&<StudentAccountRecovery student={s} mosqueId={mid}/>}{!teacher&&<button className="icon-btn" aria-label={'تعديل '+s.name} onClick={()=>open('student',s)}><MoreHorizontal size={20}/></button>}{manager&&<button className="icon-btn danger-text" aria-label={'إزالة ملف '+s.name} onClick={()=>setRemoval({type:'student',item:s})}><Trash2 size={16}/></button>}</td></tr>)}</tbody></table>{!filteredStudents.length&&<Empty icon={Users} title={search?'لم نعثر على نتائج':'مكانٌ ينتظر طلابك'} body={search?'جرّب اسم طالب أو حلقة أخرى.':'أضف أول طالب لبدء متابعة رحلته التعليمية.'} action={!search&&!teacher&&<button className="btn primary" onClick={()=>open('student')}><Plus size={16}/>إضافة طالب</button>}/>}</div>;
  return <div className="app-shell staff-shell" dir="rtl">
  <div className="main-shell">
- <SirajHomeHeader account={{name:user!.name,role:user!.role,staff_gender:user!.staff_gender}} mosque={mosque} page={page} isOverview={page==='overview'} feed={community.feed} notificationsEnabled={pageAllowed('calendar')} loading={community.loading} error={community.error} onHome={()=>navigate('overview')} onCalendar={()=>navigate('calendar')} onSeen={markCommunitySeen}/>
+ <SirajHomeHeader account={{name:user!.name,role:user!.role,staff_gender:user!.staff_gender,profile:user!.profile}} onPlatform={data.workspace==='home'?()=>switchWorkspace(false):undefined} mosque={mosque} page={page} isOverview={page==='overview'} feed={community.feed} notificationsEnabled={pageAllowed('calendar')} loading={community.loading} error={community.error} onHome={()=>navigate('overview')} onCalendar={()=>navigate('calendar')} onSeen={markCommunitySeen}/>
  <PlatformNotice role={user!.role} onOpen={()=>navigate('support')}/><main id="siraj-main" tabIndex={-1} className="content">{page==='overview'&&<MosquePulse data={data} role={user!.role} onOpen={p=>navigate(p as any)}/>}{page==='overview'&&<StaffUpcoming mosqueId={mid} userId={user!.id} circles={data.circles} recitationEnabled={Boolean(data.features?.individual_recitation)&&pageAllowed('individual-recitation')} circlesEnabled={pageAllowed('my-circles')} onRecitation={day=>navigate('individual-recitation',day)} onCircles={()=>navigate('my-circles')}/>}{groupCircles&&circlePages.includes(page)&&<nav className="platform-section-tabs" aria-label="أقسام الحلقات">{circlePages.filter(pageAllowed).map(key=><button type="button" key={key} className={'btn '+(page===key?'primary':'secondary')} aria-current={page===key?'page':undefined} onClick={()=>navigate(key)}>{nav.find(item=>item[0]===key)?.[1]}</button>)}</nav>}{error&&<div className="error app-error" role="alert">{error}<button onClick={()=>load()}>إعادة المحاولة</button></div>}
  {administrativeTools.includes(page)&&<button type="button" className="text-button staff-tools-back" onClick={()=>navigate('tools')}><ArrowRight size={17}/>العودة إلى الأدوات</button>}
  {(page==='tools'||page==='quran'||page==='calendar'||(page as string)==='about')&&

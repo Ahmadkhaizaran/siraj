@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {KeyRound,Search,Save,RefreshCw,Sparkles,Ban,UserRound,X} from 'lucide-react';
 import {fetchWithDeadline} from '../lib/client-request';
 import useConfirmation from './use-confirmation';
+import SpecialAccountPanel from './special-account-panel';
 import {SERVICES,enabled,emptyControls,type Service,type ServiceConfig} from '../lib/service-controls';
 import {emptyGrants,grantState,setGrant,type GrantState,type Grants} from '../lib/access-grants';
 type Account={id:string;name:string;role:string;mosque_id:string|null;mosque_name?:string|null};
@@ -41,6 +42,7 @@ export default function AccessGrantsPanel(){
      <header><span className="avatar">{person.name.trim().charAt(0)}</span><div><h3>{person.name}</h3><p>{ROLES[person.role]||person.role}{person.mosque_name?' · '+person.mosque_name:''}</p></div>{count(person.id)>0&&<button type="button" className="text-button danger-text" onClick={async()=>{if(await confirmation.ask('شيل كل الاستثناءات عن '+person.name+'؟ برجع متل غيرو.')){setDirty(true);setGrants(g=>{const users={...g.users};delete users[person.id];return {users}})}}}><X size={15}/>رجّعو متل الكل</button>}</header>
      <ul className="access-services">{SERVICES.map(([key,label])=>{const st=grantState(grants,person.id,key),b=base(person,key),now=st==='on'?true:st==='off'?false:b;return <li key={key} className={'is-'+st}><div><strong>{label}</strong><small>{st==='on'&&!b?<><Sparkles size={13}/> تجربة مبكرة: مفتوحة إلو بس</>:st==='off'&&b?<><Ban size={13}/> مسكّرة عنو بس</>:now?'متاحة إلو متل غيرو':'مطفاية عند الكل'}</small></div><div className="access-seg" role="radiogroup" aria-label={label}>{([['default','متل الكل'],['on','افتحها إلو'],['off','سكّرها عنو']] as [GrantState,string][]).map(([s,l])=><button key={s} type="button" role="radio" aria-checked={st===s} className={st===s?'is-on':''} onClick={()=>change(key,s)}>{l}</button>)}</div></li>})}</ul>
      <p className="muted">هيدا بيفتح أو بيسكّر الخدمة بس. شغلات متل إنو المدرّس يعدّل ملفات الطلاب لسّا ماشية حسب نوع الحساب.</p>
+     <SpecialAccountPanel uid={person.id} name={person.name}/>
     </>}
    </div>
   </div>

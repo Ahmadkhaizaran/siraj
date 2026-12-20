@@ -759,3 +759,49 @@ html[data-theme="dark"] .rank-up-notice .btn.secondary{color:var(--ink)}
 .islamic-tools>.page-heading{margin:0;padding:0}
 .islamic-tools>.page-heading h1{margin:0}
 .islamic-tools>.staff-administration{margin-top:10px}
+
+/* ===== Personal theme: «ياسمينة» (jasmine). Applies only to accounts the owner gave it. ===== */
+html[data-user-theme=yasmina]{--gold:#D9B443;--ink:#22301F;--muted:#55604F}
+html[data-user-theme=yasmina]:not([data-theme=dark]) body{background:radial-gradient(circle at 100% 0,#FFFDF5 0,transparent 42%),var(--bg)}
+html[data-user-theme=yasmina]:not([data-theme=dark]) :is(.panel,.stat-card,.tool-card,.siraj-home-header,.modal){border-color:#E7E0CB;box-shadow:0 1px 0 #EFE9D6,0 10px 26px -20px rgba(62,106,75,.35)}
+html[data-user-theme=yasmina] :is(.siraj-home-header-overview,.student-home>.siraj-home-header-overview){background:linear-gradient(160deg,#FFFDF7 40%,#F6F1DF);border-radius:22px}
+html[data-user-theme=yasmina] .siraj-home-header-overview::before{content:'';background:url('/brand/jasmine-corner.svg') left top/contain no-repeat;width:150px;height:106px;opacity:.95}
+html[data-user-theme=yasmina] .siraj-header-welcome h1{color:var(--mosque-primary)}
+html[data-user-theme=yasmina] :is(.btn.primary){border-radius:999px}
+html[data-user-theme=yasmina] :is(.badge.green,.student-tabs button.active,.sidebar nav button.active){background:#EEF3E6;color:#2E5139}
+html[data-user-theme=yasmina][data-theme=dark]{--ink:#F1EBDC;--muted:#C9C2B1;--gold:#E6CF74}
+html[data-user-theme=yasmina][data-theme=dark] :is(.siraj-home-header-overview,.student-home>.siraj-home-header-overview){background:linear-gradient(160deg,#1B231D 40%,#222D24)}
+html[data-user-theme=yasmina][data-theme=dark] .siraj-header-welcome h1{color:#F3DE8A}
+html[data-user-theme=yasmina][data-theme=dark] .siraj-home-header-overview::before{opacity:.5}
+/* Private notes from the platform owner */
+.private-notes{display:grid;gap:8px;margin-block-start:10px}
+.private-note{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--gold,#E5C486) 14%,var(--white));border:1px solid color-mix(in srgb,var(--gold,#E5C486) 40%,var(--line))}
+.private-note>svg{color:var(--green);margin-top:3px}
+.private-note strong{display:block;font-size:13px;color:var(--green)}
+.private-note p{margin:2px 0 0;color:var(--ink);font-size:15px;line-height:1.6;white-space:pre-line}
+html[data-theme=dark] .private-note{background:color-mix(in srgb,var(--gold,#E5C486) 10%,var(--white));color:#F1EBDC}
+html[data-theme=dark] .private-note p{color:#F1EBDC}
+html[data-theme=dark] .private-note strong{color:#E5C486}
+/* Workspace switches for a platform supervisor with a home mosque */
+.my-mosque-switch{margin-block-end:12px}
+.siraj-header-platform{min-height:36px;padding:6px 12px;font-size:13px;gap:6px}
+@media(max-width:560px){.siraj-header-platform span{display:none}}
+/* Owner: special account editor */
+.special-account{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:10px}
+.special-account h4{display:flex;align-items:center;gap:6px;margin:0;font-size:16px;color:var(--green)}
+.special-account>.muted{margin:0}
+.special-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.special-theme{display:grid;gap:4px;text-align:start;padding:10px;border-radius:14px;border:1.5px solid var(--line);background:var(--white);color:var(--ink);cursor:pointer}
+.special-theme small{color:var(--muted);font-size:12px;line-height:1.5}
+.special-theme.is-on{border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent)}
+.special-swatch{display:flex;gap:4px;height:22px;align-items:center}
+.special-swatch i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}
+.special-swatch.is-none{color:var(--muted)}
+.special-notes{display:grid;gap:6px}
+.special-notes>span{font-weight:600;font-size:14px}
+.special-note{display:flex;gap:8px;align-items:start;padding:8px 10px;border-radius:12px;background:var(--sage);border:1px solid var(--line)}
+.special-note p{margin:0;flex:1;white-space:pre-line;color:var(--ink)}
+.special-notes textarea{width:100%;border-radius:12px;padding:8px 10px;border:1px solid var(--line);background:var(--white);color:var(--ink);font:inherit}
+.special-notes .text-button{justify-self:start;display:inline-flex;gap:4px;align-items:center}
+.special-save{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.special-save>span{color:var(--muted);font-size:13px}

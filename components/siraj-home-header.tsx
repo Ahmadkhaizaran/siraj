@@ -1,28 +1,46 @@
 'use client';
 
 import {useEffect,useId,useRef,useState} from 'react';
-import {Bell,X} from 'lucide-react';
+import {Bell,X,LayoutDashboard,Flower2} from 'lucide-react';
+import type {UserProfile} from '../lib/user-profile';
 import {CommunityNotices,useCommunityFeed} from './community-calendar';
 import MosqueLogo from './mosque-logo';
 import ThemeSwitcher from './theme-switcher';
 
 type Feed=ReturnType<typeof useCommunityFeed>['feed'];
-type Account={name:string;role:string;staff_gender?:'female'|'male'};
+type Account={name:string;role:string;staff_gender?:'female'|'male';profile?:UserProfile};
 type Institution={name?:string;logo?:string|null};
 
+const SEEN_KEY='siraj-notes-seen';
+/** Private notes the platform owner wrote for this one person. Dismissing hides a note on this device only. */
+function PrivateNotes({account}:{account:Account}){
+ const notes=account.profile?.messages||[];
+ const [seen,setSeen]=useState<string[]>([]);
+ useEffect(()=>{try{setSeen(JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'))}catch{}},[]);
+ const shown=notes.filter(n=>!seen.includes(n.id)).slice(-3);
+ if(!shown.length)return null;
+ const hide=(id:string)=>{const next=[...seen,id].slice(-60);setSeen(next);try{localStorage.setItem(SEEN_KEY,JSON.stringify(next))}catch{}};
+ return <div className="private-notes">{shown.map(n=><section key={n.id} className="private-note" aria-label="رسالة خاصة إلك">
+  <Flower2 size={18} aria-hidden="true"/><div><strong>رسالة خاصة إلك</strong><p>{n.text}</p></div>
+  <button type="button" className="icon-btn" aria-label="إخفاء الرسالة" onClick={()=>hide(n.id)}><X size={16} aria-hidden="true"/></button>
+ </section>)}</div>;
+}
+
 function Welcome({account}:{account:Account}){
+ const special=account.profile?.display_name;
  const firstName=account.name.trim().split(/\s+/)[0];
  const feminine=account.staff_gender==='female';
  const teacher=account.role==='teacher';
  const title=teacher?(feminine?'أستاذة ':account.staff_gender==='male'?'أستاذ ':''):'';
  const line=account.role==='student'?'بارك الله في حفظك.':teacher?'بارك الله في تعليمك.':'بارك الله في جهودك.';
  return <div className="siraj-header-welcome">
-  <h1>{account.role==='student'?'مرحبًا يا ':'أهلًا '}{title}{firstName}</h1>
+  <h1>{account.role==='student'?'مرحبًا يا ':'أهلًا '}{special||<>{title}{firstName}</>}</h1>
   <p>{line}</p>
  </div>;
 }
 
-export default function SirajHomeHeader({account,mosque,isOverview,page,feed,notificationsEnabled,loading,error,onHome,onCalendar,onSeen}:{
+export default function SirajHomeHeader({account,mosque,isOverview,page,feed,notificationsEnabled,loading,error,onHome,onCalendar,onSeen,onPlatform}:{
+ onPlatform?:()=>void;
  account:Account;
  mosque?:Institution;
  isOverview:boolean;
@@ -57,6 +75,7 @@ export default function SirajHomeHeader({account,mosque,isOverview,page,feed,not
     <span>{mosque?.name?<strong className="siraj-header-mosque-name">{mosque.name}</strong>:<strong className="siraj-word">سِراج</strong>}</span>
    </button>
    <div className="siraj-header-actions">
+    {onPlatform&&<button type="button" className="btn secondary siraj-header-platform" onClick={onPlatform}><LayoutDashboard size={16} aria-hidden="true"/><span>إدارة المنصّة</span></button>}
     <ThemeSwitcher compact/>
     {notificationsEnabled&&<div className="siraj-header-notifications">
      <button ref={bell} type="button" className="icon-btn siraj-header-bell" aria-label={count?'الإشعارات، '+count+' غير مقروءة':'الإشعارات'} aria-expanded={open} aria-controls={open?panelId:undefined} onClick={()=>setOpen(value=>!value)}>
@@ -73,5 +92,6 @@ export default function SirajHomeHeader({account,mosque,isOverview,page,feed,not
    </div>
   </div>
   {isOverview&&<Welcome account={account}/>}
+  {isOverview&&<PrivateNotes account={account}/>}
  </header>;
 }
