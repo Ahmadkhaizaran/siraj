@@ -7,7 +7,7 @@ export const THEMES=[
 export type ThemeId=typeof THEMES[number]['id'];
 export type ProfileMessage={id:string;text:string;at:string};
 export type ProfileLink={label:string;url:string};
-export type UserProfile={theme?:ThemeId;display_name?:string;email?:string;link?:ProfileLink;messages?:ProfileMessage[]};
+export type UserProfile={theme?:ThemeId;display_name?:string;email?:string;link?:ProfileLink;books?:boolean;messages?:ProfileMessage[]};
 /** Only plain https addresses, so a button can never run script or open an app. */
 export function safeLink(url:unknown):string{if(typeof url!=='string')return '';try{const u=new URL(url.trim());return u.protocol==='https:'&&!u.username&&!u.password?u.toString():''}catch{return ''}}
 const THEME_IDS=new Set<string>(THEMES.map(t=>t.id));
@@ -22,13 +22,14 @@ export function normalizeProfile(v:any):UserProfile{
  const name=clean(v?.display_name,60);if(name)out.display_name=name;
  const email=clean(v?.email,120).toLowerCase();if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))out.email=email;
  const linkUrl=safeLink(v?.link?.url),linkLabel=clean(v?.link?.label,40);if(linkUrl)out.link={label:linkLabel||'افتح الرابط',url:linkUrl};
+ if(v?.books===true)out.books=true;
  if(Array.isArray(v?.messages)){
   const messages=v.messages.slice(0,20).map((m:any)=>({id:clean(m?.id,40)||Math.random().toString(36).slice(2,10),text:clean(m?.text,600),at:clean(m?.at,40)||new Date().toISOString()})).filter((m:ProfileMessage)=>m.text);
   if(messages.length)out.messages=messages;
  }
  return out;
 }
-export const emptyProfile=(p:UserProfile)=>!p.theme&&!p.display_name&&!p.email&&!p.link&&!p.messages?.length;
+export const emptyProfile=(p:UserProfile)=>!p.theme&&!p.display_name&&!p.email&&!p.link&&!p.books&&!p.messages?.length;
 /** Yasmina: jasmine petals (ivory), a soft yellow heart and leaf green. Text stays dark on light and cream on dark. */
 export const THEME_TOKENS:Record<ThemeId,Record<string,string>>={
  yasmina:{'--mosque-primary':'#3E6A4B','--mosque-hover':'#2E5139','--mosque-bright':'#F3DE8A','--mosque-glow':'#E6CF74','--mosque-soft':'#F4F0E2','--mosque-page':'#FCFAF3','--mosque-line':'#E7E0CB','--mosque-night':'#141A15','--mosque-surface':'#1B231D','--mosque-night-soft':'#233026','--mosque-night-line':'#33423A','--mosque-ink':'#22301F','--mosque-muted':'#55604F','--mosque-logo':'#3E6A4B'},
