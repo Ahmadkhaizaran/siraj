@@ -9,6 +9,7 @@ import {supervisionReport} from './supervision-report';
 import {beirutStart,individualRecitation} from './individual-recitation';
 import {circleTimetable,registrationForms} from './mosque-records';
 import {masjidiLinks} from './masjidi-links';
+import {studentInvites,joinWithInvite} from './student-invites';
 import {sealStudentPassword,openStudentPassword,readablePassword} from './credential-vault';
 import {circleSession} from './circle-sessions';
 import { defaultRuntime, type SirajRuntime } from './server-runtime';
@@ -159,6 +160,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const t=await newSession(u.id,u.mosque_id||undefined);return json({ok:true},200,{'Set-Cookie':sessionCookie(req,t,issuedSessionAge)});
   }
   if(path==='auth/logout'&&method==='POST'){const t=cookieToken(req);if(t)await q('DELETE FROM sessions WHERE token_hash=?',await digest(t)).run();return json({ok:true},200,{'Set-Cookie':sessionCookie(req,'',0)});}
+  if(path==='join')return await joinWithInvite({req,body,method,fail,json,one,q,db,throttle,digest,id,now,beirutDay,hashPassword,pepper,sealStudentPassword,studentPassword});
   const u=await current();if(!u)fail(401,'يرجى تسجيل الدخول');
   const user=u!;
   if(user.role==='platform_supervisor'&&user.mosque_id&&req.headers.get('x-siraj-workspace')==='home'){(user as Row).platform_role='platform_supervisor';(user as Row).role='primary'}
@@ -240,6 +242,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   if(path==='masjidi-links')return await masjidiLinks({user,body,method,fail,json,mosqueExists,rows,one,q,db,audit,text});
   if(path==='circle-timetable')return await circleTimetable({user,body,params,method,fail,json,scope,mosqueExists,circleAccess,one,q,audit});
   if(path==='registration-forms')return await registrationForms({user,body,params,method,fail,json,scope,mosqueExists,rows,q,audit,id});
+  if(path==='student-invites')return await studentInvites({user,body,params,method,fail,json,scope,mosqueExists,rows,one,q,audit,throttle,token,digest});
   if(path==='student-credentials'&&['GET','POST'].includes(method)){
    if(!isOwner)fail(403,'حسابات طلاب جميع الجهات من صلاحيات صاحب المنصّة فقط');
    if(method==='GET')return json({accounts:await rows("SELECT u.id,u.student_id,u.username,s.name,s.contact_mode,m.name AS mosque_name,m.id AS mosque_id,CASE WHEN v.key IS NULL THEN 0 ELSE 1 END AS recoverable FROM users u JOIN students s ON s.id=u.student_id JOIN mosques m ON m.id=u.mosque_id LEFT JOIN settings v ON v.key='student-credential:'||u.student_id WHERE u.role='student' AND u.cancelled_at IS NULL AND s.status!='deleted' AND m.cancelled_at IS NULL ORDER BY m.name,s.name")});

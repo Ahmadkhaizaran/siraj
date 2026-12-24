@@ -8,8 +8,8 @@ type Saved={id:string;kind:Kind;values:Record<string,string>;created_at:string;u
 async function request(path:string,body?:any){const r=await fetchWithDeadline('/api/'+path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const d:any=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'تعذّر الطلب'),{status:r.status});return d}
 const stampText=(iso:string)=>{try{return new Intl.DateTimeFormat('ar-LB',{timeZone:'Asia/Beirut',day:'numeric',month:'long',year:'numeric'}).format(new Date(iso))}catch{return ''}};
 
-type Field={key:string;label:string;type?:'text'|'date'|'tel'|'textarea'|'choice'|'multi';options?:string[];wide?:boolean};
-type Section={title:string;fields:Field[];note?:string};
+export type Field={key:string;label:string;type?:'text'|'date'|'tel'|'email'|'latin'|'textarea'|'choice'|'multi';options?:string[];wide?:boolean};
+export type Section={title:string;fields:Field[];note?:string};
 
 const NATIONALITY=['لبنانية','فلسطينية','سورية'];
 const STUDY=['شرعي','أكاديمي'];
@@ -17,7 +17,7 @@ const YESNO=['نعم','لا'];
 const TAJWEED=['التيسير','التحفة','الجزرية','غير ذلك'];
 
 export const STUDENT_FORM:Section[]=[
- {title:'المعلومات الشخصية',fields:[{key:'name',label:'الاسم الثلاثي',wide:true},{key:'birth',label:'تاريخ الولادة',type:'date'},{key:'nationality',label:'الجنسية',type:'choice',options:NATIONALITY},{key:'address',label:'العنوان',wide:true},{key:'phone',label:'رقم الهاتف',type:'tel'}]},
+ {title:'المعلومات الشخصية',fields:[{key:'name',label:'الاسم الثلاثي',wide:true},{key:'english_name',label:'الاسم بالأحرف الإنكليزية',type:'latin'},{key:'birth',label:'تاريخ الولادة',type:'date'},{key:'nationality',label:'الجنسية',type:'choice',options:NATIONALITY},{key:'address',label:'العنوان',wide:true},{key:'phone',label:'رقم الهاتف',type:'tel'},{key:'email',label:'الإيميل',type:'email'}]},
  {title:'الدراسة',fields:[{key:'study_kind',label:'نوع الدراسة',type:'choice',options:STUDY},{key:'level',label:'الصف أو المستوى'},{key:'school',label:'اسم المدرسة أو الجامعة',wide:true}]},
  {title:'المراكز القرآنية',fields:[{key:'joined',label:'هل انتسب سابقًا لمركز قرآني؟',type:'choice',options:YESNO},{key:'centre',label:'اسم المركز'},{key:'reciter',label:'اسم المُقرئ'},{key:'memorised',label:'مقدار الحفظ'},{key:'tajweed_level',label:'مستوى التجويد',type:'choice',options:TAJWEED}]},
  {title:'دورات ومهارات',fields:[{key:'courses',label:'دورات أخرى خضعها',type:'textarea',wide:true},{key:'skills',label:'المهارات والهوايات',type:'textarea',wide:true}]},
@@ -36,7 +36,7 @@ export const TEACHER_FORM:Section[]=[
  {title:'لجنة الاختبار',note:'يعبّيها الفاحص بعد اختبار التلاوة.',fields:[{key:'test_result',label:'نتيجة اختبار التلاوة'},{key:'examiner',label:'اسم الفاحص'},{key:'examiner_notes',label:'ملاحظات الفاحص',type:'textarea',wide:true}]},
 ];
 
-function FieldInput({field,value,onChange}:{field:Field;value:string;onChange:(v:string)=>void}){
+export function FieldInput({field,value,onChange,required=false}:{field:Field;value:string;onChange:(v:string)=>void;required?:boolean}){
  const id='f-'+field.key;
  if(field.type==='choice'||field.type==='multi'){
   const picked=value?value.split('،'):[];
@@ -46,8 +46,8 @@ function FieldInput({field,value,onChange}:{field:Field;value:string;onChange:(v
   };
   return <fieldset className={'form-field form-choice'+(field.wide?' is-wide':'')}><legend>{field.label}</legend><div className="choice-pills">{field.options!.map(o=><button type="button" key={o} className={'choice-pill'+(picked.includes(o)?' is-on':'')} aria-pressed={picked.includes(o)} onClick={()=>toggle(o)}>{o}</button>)}</div></fieldset>;
  }
- return <label className={'form-field'+(field.wide||field.type==='textarea'?' is-wide':'')} htmlFor={id}><span>{field.label}</span>
-  {field.type==='textarea'?<textarea id={id} rows={3} value={value} onChange={e=>onChange(e.target.value)}/>:<input id={id} type={field.type||'text'} dir={field.type==='tel'?'ltr':undefined} value={value} onChange={e=>onChange(e.target.value)}/>}
+ return <label className={'form-field'+(field.wide||field.type==='textarea'?' is-wide':'')} htmlFor={id}><span>{field.label}{required&&<b className="req" aria-hidden="true"> *</b>}</span>
+  {field.type==='textarea'?<textarea id={id} rows={3} value={value} onChange={e=>onChange(e.target.value)}/>:<input id={id} type={field.type==='latin'?'text':field.type||'text'} required={required} dir={['tel','email','latin'].includes(field.type||'')?'ltr':undefined} inputMode={field.type==='tel'?'tel':field.type==='email'?'email':undefined} autoComplete={field.type==='email'?'email':field.type==='tel'?'tel':undefined} value={value} onChange={e=>onChange(e.target.value)}/>}
  </label>;
 }
 

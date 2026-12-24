@@ -871,3 +871,17 @@ html[data-theme=dark] .private-note strong{color:#E5C486}
 .binaa-site strong{flex:1}
 .binaa-site:hover{background:var(--green-dark)}
 html[data-theme=dark] .binaa-site{color:#F1EBDC}
+
+/* Student self-registration link (supervisor panel + public /join page) */
+.invite-box{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in oklab,var(--green) 6%,var(--white))}
+.invite-url{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:.85rem;background:var(--white);color:var(--ink)}
+.req{color:#c2410c;font-weight:700}
+.student-join>main{max-width:860px}
+.student-join .registration-sheet{margin-bottom:24px}
+.join-message{justify-items:start;text-align:start}
+.join-message h2{margin:4px 0}
+.join-login{display:grid;gap:10px;width:100%}
+.join-login>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.join-login span{color:var(--muted);font-size:.85rem;min-width:80px}
+.join-login strong{font-size:1.15rem;letter-spacing:.04em;flex:1}
+@media print{.student-join>header{display:none}}
