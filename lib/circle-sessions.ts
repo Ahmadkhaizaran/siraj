@@ -136,7 +136,7 @@ export async function circleSession(ctx:Row){
  for(const input of body.records){
   const sid=text(input.student_id,'الطالب',80);if(seen.has(sid))fail(400,'الطالب مكرر');seen.add(sid);
   if(!await one("SELECT s.id FROM students s WHERE s.id=? AND s.mosque_id=? AND s.status!='deleted' AND ((s.status='active' AND "+member+") OR EXISTS (SELECT 1 FROM circle_records cr WHERE cr.student_id=s.id AND cr.session_id=?))",sid,mid,cid,cid,sessionId))fail(403,'الطالب غير مسجل في هذه الحلقة');
-  if(individual&&await one('SELECT student_id FROM circle_records WHERE session_id=? AND student_id=?',sessionId,sid))fail(409,'تم حفظ تقييم هذا الطالب لهذا اللقاء مسبقًا');
+  // Same-day updates are allowed: the session revision check above stops two devices overwriting each other, and every write below is an upsert, so points are replaced, never added twice.
   if(individual&&!input.status)input.status='absent';
   if(!['present','late','absent','excused'].includes(input.status))fail(400,'حدّد حالة الحضور');
   if(input.status==='excused'&&!String(input.notes||'').trim())fail(400,'أضف سبب الاعتذار للطالب');
@@ -160,7 +160,7 @@ export async function circleSession(ctx:Row){
  if(individual)statements.push(q('INSERT INTO settings (key,value) SELECT ?,? WHERE '+gate+' ON CONFLICT(key) DO NOTHING','circle-individual:'+sessionId,'1',sessionId,token));
  for(const r of records){
   for(const m of r.memoryUpdates){required.push(statements.length);statements.push(memoryStatement(q,r.sid,m,user.id,stamp,gate,[sessionId,token]))}
-  if(r.memoryUpdates.length)statements.push(q('INSERT INTO settings (key,value) SELECT ?,? WHERE '+gate,'circle-memory:'+sessionId+':'+r.sid,JSON.stringify(r.memoryUpdates),sessionId,token));
+  if(r.memoryUpdates.length){const memoryKey='circle-memory:'+sessionId+':'+r.sid,earlier=await one('SELECT value FROM settings WHERE key=?',memoryKey);let kept:Row[]=[];try{kept=JSON.parse(earlier?.value||'[]').filter((m:Row)=>!r.memoryUpdates.some((u:Row)=>u.surah===m.surah))}catch{}statements.push(q('INSERT INTO settings (key,value) SELECT ?,? WHERE '+gate+' ON CONFLICT(key) DO UPDATE SET value=excluded.value',memoryKey,JSON.stringify([...kept,...r.memoryUpdates]),sessionId,token));}
   const marks=MARKS.map(([key])=>r.values[key]??null);
   statements.push(q('INSERT INTO circle_records (session_id,student_id,status,attendance,quran,religion,conduct,activity,tajweed,points,notes,updated_by,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE '+gate+' ON CONFLICT(session_id,student_id) DO UPDATE SET status=excluded.status,attendance=excluded.attendance,quran=excluded.quran,religion=excluded.religion,conduct=excluded.conduct,activity=excluded.activity,tajweed=excluded.tajweed,points=excluded.points,notes=excluded.notes,updated_by=excluded.updated_by,updated_at=excluded.updated_at',sessionId,r.sid,r.status,...marks,r.points,r.notes,user.id,stamp,sessionId,token));
   statements.push(q('INSERT INTO motivational_scores (student_id,day,meeting,attendance,quran,religion,conduct,activity,tajweed,points,notes,revision,updated_by,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,1,?,? WHERE '+gate+' ON CONFLICT(student_id,day,meeting) DO UPDATE SET attendance=excluded.attendance,quran=excluded.quran,religion=excluded.religion,conduct=excluded.conduct,activity=excluded.activity,tajweed=excluded.tajweed,points=excluded.points,notes=excluded.notes,revision=motivational_scores.revision+1,updated_by=excluded.updated_by,updated_at=excluded.updated_at',r.sid,day,r.meeting,...marks,r.points,r.notes,user.id,stamp,sessionId,token));

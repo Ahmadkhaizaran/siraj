@@ -36,7 +36,7 @@ export function currentAndNext(segments:Segment[],now:number){
  return {sorted,current,next};
 }
 
-export default function DailyTimetable({mosqueId,circles,role}:{mosqueId:string;circles:Row[];role:string}){
+export default function DailyTimetable({mosqueId,circles,role,hideEmpty=false}:{mosqueId:string;circles:Row[];role:string;hideEmpty?:boolean}){
  const list=circles.filter(c=>c&&c.id);
  const [circle,setCircle]=useState<string>(list[0]?.id||'');
  const [segments,setSegments]=useState<Segment[]>([]);
@@ -75,6 +75,7 @@ export default function DailyTimetable({mosqueId,circles,role}:{mosqueId:string;
   finally{setSaving(false)}
  }
  if(!list.length)return null;
+ if(hideEmpty&&!sorted.length&&!editing)return null;
  const progress=current?Math.min(100,Math.max(0,(now-mins(current.start))/Math.max(1,mins(current.end)-mins(current.start))*100)):0;
  const left=current?mins(current.end)-now:next?mins(next.start)-now:0;
  return <section className="panel daily-timetable" aria-label="برنامج الحلقة اليومي">

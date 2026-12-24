@@ -885,3 +885,12 @@ html[data-theme=dark] .binaa-site{color:#F1EBDC}
 .join-login span{color:var(--muted);font-size:.85rem;min-width:80px}
 .join-login strong{font-size:1.15rem;letter-spacing:.04em;flex:1}
 @media print{.student-join>header{display:none}}
+/* Ring: tap a seat, then choose present / late / absent */
+.circle-seat.is-picked span{transform:scale(1.12);box-shadow:0 0 0 3px var(--siraj-gold,#ddc48a),0 6px 14px -6px rgba(0,0,0,.4)}
+.circle-ring-choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 auto 12px;padding:10px 12px;border-radius:14px;background:color-mix(in oklab,var(--green) 7%,transparent);max-width:420px}
+.circle-ring-choice>strong{flex-basis:100%;text-align:center;font-size:14px}
+.circle-ring-choice>div{display:flex;gap:8px}
+.circle-ring-choice .btn{min-width:76px}
+.circle-ring-choice .btn.secondary.is-absent{color:#a8432f;border-color:color-mix(in oklab,#a8432f 45%,transparent)}
+.circle-ring-choice .btn.primary.is-absent{background:#a8432f;border-color:#a8432f}
+.circle-ring-choice .btn.primary.is-late{background:#c99a3b;border-color:#c99a3b}
