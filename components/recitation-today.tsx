@@ -1,6 +1,6 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {Clock,AlertCircle,Users,CalendarCheck,ChevronLeft,X,MessageCircle} from 'lucide-react';
+import {Clock,AlertCircle,Users,CalendarCheck,ChevronLeft,X,MessageCircle,BellRing} from 'lucide-react';
 import {addDays,hijriLabel} from '../lib/islamic-calendar';
 import {whatsappLink} from '../lib/whatsapp';
 type Row=Record<string,any>;
@@ -34,9 +34,12 @@ export default function RecitationToday({data,today,role,onOpen}:{data:Row;today
   const lastDay=done[0]?.day,since=lastDay?Math.round((Date.parse(today)-Date.parse(lastDay))/86400000):null;
   return {planned,held,excused,absent,rate:planned?Math.round(held/planned*100):null,since,done:done.slice(0,5),slots:own}};
  const nextFor=(sid:string)=>{let best:{slot:Row;day:string}|null=null;for(const sl of slots.filter(x=>x.student_id===sid)){for(let i=0;i<7;i++){const d=addDays(today,i);if(wd(d)!==sl.weekday||(sl.starts_on&&sl.starts_on>d))continue;if(d===today&&sl.minute+(sl.duration??30)<=now)continue;if(!best||d+String(sl.minute).padStart(4,'0')<best.day+String(best.slot.minute).padStart(4,'0'))best={slot:sl,day:d};break}}return best};
+ const upcoming=useMemo(()=>{const out:{slot:Row;day:string}[]=[];for(const sl of slots){if(!active(sl.student_id))continue;for(let i=0;i<7;i++){const d=addDays(today,i);if(wd(d)!==sl.weekday||(sl.starts_on&&sl.starts_on>d))continue;if(d===today&&sl.minute+(sl.duration??30)<=now)continue;out.push({slot:sl,day:d})}}return out.sort((a,b)=>(a.day+String(a.slot.minute).padStart(4,'0')).localeCompare(b.day+String(b.slot.minute).padStart(4,'0')))},[data,today,now]);
+ const soon=upcoming.find(u=>u.day===today&&u.slot.minute>now&&u.slot.minute-now<=30&&replies[u.slot.id+':'+today]?.status!=='excused');
  const open=file?stats(file):null,student=students.find(s=>s.id===file),wa=whatsappLink(student?.contact);
  return <section className="rt-today" aria-label="يومي في التسميع الفردي">
   <header className="rt-head"><div><span className="eyebrow">{manager?'لمحة اليوم':'يومي'}</span><h2>{shortDate(today)}</h2><small>{hijriLabel(today)}</small></div></header>
+  {soon&&<button type="button" className="rt-soon" role="status" onClick={()=>setFile(soon.slot.student_id)}><BellRing size={18} aria-hidden="true"/><span>بعد {ar(soon.slot.minute-now)} دقيقة: موعد <strong>{name(soon.slot.student_id)}</strong></span><ChevronLeft size={18} aria-hidden="true"/></button>}
   {mine.length>0&&<div className="rt-students"><h3>طلابي</h3><div className="student-tiles">{mine.map(id=><button type="button" key={id} className={'student-tile'+(file===id?' is-on':'')} onClick={()=>setFile(f=>f===id?'':id)}><strong>{name(id)}</strong><small>{nextFor(id)?shortDate(nextFor(id)!.day)+' · '+clock(nextFor(id)!.slot.minute):'لا موعد قادم'}</small></button>)}</div></div>}
   {open&&<article className="panel rt-file" aria-label={'ملف '+name(file)}>
    <header><div><h3>{name(file)}</h3>{student?.student_number&&<bdi className="badge neutral">SRG-{student.student_number}</bdi>}</div><button type="button" className="icon-btn" onClick={()=>setFile('')} aria-label="إغلاق الملف"><X size={18}/></button></header>
@@ -57,6 +60,7 @@ export default function RecitationToday({data,today,role,onOpen}:{data:Row;today
    <div><CalendarCheck size={18} aria-hidden="true"/><strong>{ar(week.reduce((a,d)=>a+d.done,0))}<small>/{ar(week.reduce((a,d)=>a+d.count,0))}</small></strong><small>قُيّمت هذا الأسبوع</small></div>
    <div className={missed.length?'is-warn':''}><AlertCircle size={18} aria-hidden="true"/><strong>{ar(missed.length)}</strong><small>بلا تقييم</small></div>
   </div>
+  {upcoming.length>0&&<div className="rt-upcoming"><h3>مواعيد هالأسبوع</h3><ul>{upcoming.slice(0,12).map(({slot,day})=>{const r=replies[slot.id+':'+day]?.status;return <li key={slot.id+day}><button type="button" onClick={()=>setFile(slot.student_id)}><strong>{name(slot.student_id)}</strong><small>{day===today?'اليوم':shortDate(day)} · {clock(slot.minute)}</small><em className={r==='confirmed'?'is-ok':r==='excused'?'is-off':''}>{r==='confirmed'?'أكّد':r==='excused'?'معتذر':'لم يؤكّد'}</em></button></li>})}</ul>{upcoming.length>12&&<small className="muted">و{ar(upcoming.length-12)} غيرها.</small>}</div>}
   <nav className="rt-week" aria-label="أيام هذا الأسبوع">{week.map(d=><button type="button" key={d.day} className={(d.day===today?'is-today ':'')+(d.count?'':'is-empty')} onClick={()=>onOpen(d.day)}><small>{d.label}</small><strong>{ar(Number(d.day.slice(8)))}</strong><span className="rt-dots" aria-label={ar(d.count)+' لقاء'}>{Array.from({length:Math.min(d.count,5)}).map((_,i)=><i key={i} className={i<d.done?'on':''}/>)}</span></button>)}</nav>
   {missed.length>0&&<div className="rt-missed"><h3>فاتت دون تقييم <small>آخر سبعة أيام</small></h3><ul>{missed.slice(0,6).map(({slot,day})=><li key={slot.id+day}><div><strong>{name(slot.student_id)}</strong><small>{day===today?'اليوم':shortDate(day)} · {clock(slot.minute)}</small></div><button type="button" className="btn primary" onClick={()=>onOpen(day,slot.id)}>قيّم الآن</button></li>)}</ul>{missed.length>6&&<small className="muted">و{ar(missed.length-6)} غيرها.</small>}</div>}
  </section>;

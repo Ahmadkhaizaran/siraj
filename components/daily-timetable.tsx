@@ -3,9 +3,10 @@ import {useEffect,useMemo,useState} from 'react';
 import {Clock3,Pencil,Plus,Trash2,X} from 'lucide-react';
 import {arabicDigits} from '../lib/prayer-race';
 import {fetchWithDeadline} from '../lib/client-request';
+import {normalizeMarkInput} from '../lib/mark-input';
 
 type Row=Record<string,any>;
-export type Segment={id:string;label:string;start:string;end:string;tone:string};
+export type Segment={id:string;label:string;start:string;end:string;tone:string;optional?:boolean};
 
 /** Presets the main supervisor picks from; each gets its own colour. */
 export const SEGMENT_PRESETS:[string,string][]=[['قرآن','emerald'],['تجويد','teal'],['سيرة','amber'],['حديث','indigo'],['فقه','violet'],['استراحة','rose'],['نشاط','sky']];
@@ -99,7 +100,7 @@ export default function DailyTimetable({mosqueId,circles,role,hideEmpty=false}:{
     {next&&<><span>{clock(next.start)} – {clock(next.end)}</span>{!current&&<em>بتبلّش بعد {arabicDigits(left)} دقيقة</em>}</>}
    </div>
   </div>}
-  {!!sorted.length&&!editing&&<ol className="timetable-strip">{sorted.map(s=><li key={s.id} className={'tone-'+s.tone+(s===current?' is-current':mins(s.end)<=now?' is-past':'')}><b>{s.label}</b><span>{clock(s.start)}</span></li>)}</ol>}
+  {!!sorted.length&&!editing&&<ol className="timetable-strip">{sorted.map(s=><li key={s.id} className={'tone-'+s.tone+(s===current?' is-current':mins(s.end)<=now?' is-past':'')}><b>{s.label}</b><span>{clock(s.start)}</span>{s.optional&&<small className="timetable-optional">اختيارية</small>}</li>)}</ol>}
   {editing&&(status==='ready'||status==='device')&&<TimetableEditor segments={sorted} onChange={save}/>}
   {!!deviceCopy.length&&<div className="timetable-move"><p>في جدول لهالحلقة محفوظ على هالجهاز من فترة التجربة ({arabicDigits(deviceCopy.length)} حصص).</p><button type="button" className="btn secondary" disabled={saving} onClick={()=>save(deviceCopy)}>انقله للكل</button></div>}
   {error&&<p className="error" role="alert">{error}</p>}
@@ -109,29 +110,47 @@ export default function DailyTimetable({mosqueId,circles,role,hideEmpty=false}:{
  </section>;
 }
 
-function TimetableEditor({segments,onChange}:{segments:Segment[];onChange:(s:Segment[])=>void}){
+export function TimetableEditor({segments,onChange}:{segments:Segment[];onChange:(s:Segment[])=>void}){
  const last=segments[segments.length-1];
  const [label,setLabel]=useState('قرآن'),[custom,setCustom]=useState('');
  const [start,setStart]=useState(last?.end||'16:00'),[end,setEnd]=useState('');
- const [error,setError]=useState('');
+ const [error,setError]=useState(''),[optional,setOptional]=useState(false);
  function add(){
   const name=(label==='أخرى'?custom.trim():label);
   if(!name)return setError('اكتب اسم الحصة');
-  if(!start||!end||mins(end)<=mins(start))return setError('وقت النهاية لازم يكون بعد البداية');
+  if(!start||!end)return setError('اكتب الساعة والدقيقة للبداية والنهاية');
+  if(mins(end)<=mins(start))return setError('وقت النهاية لازم يكون بعد البداية');
   if(segments.some(s=>mins(start)<mins(s.end)&&mins(s.start)<mins(end)))return setError('هالوقت متداخل مع حصة تانية');
   setError('');
-  onChange([...segments,{id:Math.random().toString(36).slice(2),label:name,start,end,tone:toneFor(name)}]);
+  onChange([...segments,{id:Math.random().toString(36).slice(2),label:name,start,end,tone:toneFor(name),...(optional?{optional:true}:{})}]);setOptional(false);
   setStart(end);setEnd('');
  }
  return <div className="timetable-editor">
-  <ul>{segments.map(s=><li key={s.id} className={'tone-'+s.tone}><b>{s.label}</b><span>{clock(s.start)} – {clock(s.end)}</span><button type="button" className="icon-btn" aria-label={'احذف '+s.label} onClick={()=>onChange(segments.filter(x=>x.id!==s.id))}><Trash2 size={16}/></button></li>)}</ul>
+  <ul>{segments.map(s=><li key={s.id} className={'tone-'+s.tone}><b>{s.label}</b><span>{clock(s.start)} – {clock(s.end)}{s.optional?' · اختيارية':''}</span><button type="button" className="icon-btn" aria-label={'احذف '+s.label} onClick={()=>onChange(segments.filter(x=>x.id!==s.id))}><Trash2 size={16}/></button></li>)}</ul>
   <div className="timetable-add">
    <label className="field"><span>الحصة</span><select value={label} onChange={e=>setLabel(e.target.value)}>{SEGMENT_PRESETS.map(([l])=><option key={l}>{l}</option>)}<option>أخرى</option></select></label>
    {label==='أخرى'&&<label className="field"><span>اسمها</span><input maxLength={30} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}
-   <label className="field"><span>من</span><input type="time" value={start} onChange={e=>setStart(e.target.value)}/></label>
-   <label className="field"><span>لـ</span><input type="time" value={end} onChange={e=>setEnd(e.target.value)}/></label>
+   <TimeField label="من" value={start} onChange={setStart}/>
+   <TimeField label="لـ" value={end} onChange={setEnd}/>
+   <label className="timetable-optional-toggle"><input type="checkbox" checked={optional} onChange={e=>setOptional(e.target.checked)}/>حصة اختيارية</label>
    <button type="button" className="btn primary" onClick={add}><Plus size={16}/> زيد الحصة</button>
   </div>
   {error&&<p className="error" role="alert">{error}</p>}
  </div>;
+}
+
+/** Time typed as numbers only: hour (1-12), minutes, and AM/PM. No clock dial. Saves as HH:MM. Arabic or Latin digits. */
+export function TimeField({label,value,onChange}:{label:string;value:string;onChange:(v:string)=>void}){
+ const parse=(v:string)=>{if(!/^\d{2}:\d{2}$/.test(v))return {h:'',m:'',pm:true};const [H,M]=v.split(':').map(Number);return {h:String(H%12||12),m:String(M).padStart(2,'0'),pm:H>=12}};
+ const init=parse(value);
+ const [h,setH]=useState(init.h),[m,setM]=useState(init.m),[pm,setPm]=useState(init.pm);
+ useEffect(()=>{const p=parse(value);const cur=build(h,m,pm);if(value!==cur){setH(p.h);setM(p.m);setPm(p.pm)}},[value]);
+ function build(hh:string,mm:string,isPm:boolean){const H=Number(hh),M=Number(mm===''?'0':mm);if(!hh||!Number.isInteger(H)||H<1||H>12||!Number.isInteger(M)||M<0||M>59)return '';const h24=(H%12)+(isPm?12:0);return String(h24).padStart(2,'0')+':'+String(M).padStart(2,'0')}
+ function update(hh:string,mm:string,isPm:boolean){setH(hh);setM(mm);setPm(isPm);onChange(build(hh,mm,isPm))}
+ return <fieldset className="time-field"><legend>{label}</legend><div>
+  <input type="text" inputMode="numeric" maxLength={2} aria-label={label+': الساعة'} placeholder="الساعة" value={h} onChange={e=>{const v=normalizeMarkInput(e.target.value);if(/^\d{0,2}$/.test(v))update(v,m,pm)}}/>
+  <span aria-hidden="true">:</span>
+  <input type="text" inputMode="numeric" maxLength={2} aria-label={label+': الدقيقة'} placeholder="٠٠" value={m} onChange={e=>{const v=e.target.value.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));if(/^\d{0,2}$/.test(v))update(h,v,pm)}}/>
+  <select aria-label={label+': صباحًا أو مساءً'} value={pm?'pm':'am'} onChange={e=>update(h,m,e.target.value==='pm')}><option value="am">ص</option><option value="pm">م</option></select>
+ </div></fieldset>;
 }

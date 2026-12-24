@@ -7,7 +7,7 @@ import {parseInitialMemory,type InitialMemory} from './initial-memory';
 import {studentCertificates} from './student-certificates';
 import {supervisionReport} from './supervision-report';
 import {beirutStart,individualRecitation} from './individual-recitation';
-import {circleTimetable,registrationForms} from './mosque-records';
+import {circleTimetable,phaseTimetable,registrationForms} from './mosque-records';
 import {masjidiLinks} from './masjidi-links';
 import {studentInvites,joinWithInvite} from './student-invites';
 import {sealStudentPassword,openStudentPassword,readablePassword} from './credential-vault';
@@ -240,6 +240,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   if(path==='supervision-report')return await supervisionReport({user,params,method,scope,mosqueExists,rows,one,date,beirutDay,services,fail,json});
   if(path==='individual-recitation')return await individualRecitation({db,user,body,params,method,fail,json,mosqueExists,text});
   if(path==='masjidi-links')return await masjidiLinks({user,body,method,fail,json,mosqueExists,rows,one,q,db,audit,text});
+  if(path==='timetable-phases')return await phaseTimetable({user,body,params,method,fail,json,scope,mosqueExists,one,q,audit});
   if(path==='circle-timetable')return await circleTimetable({user,body,params,method,fail,json,scope,mosqueExists,circleAccess,one,q,audit});
   if(path==='registration-forms')return await registrationForms({user,body,params,method,fail,json,scope,mosqueExists,rows,q,audit,id});
   if(path==='student-invites')return await studentInvites({user,body,params,method,fail,json,scope,mosqueExists,rows,one,q,audit,throttle,token,digest});
