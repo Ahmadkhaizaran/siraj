@@ -133,9 +133,11 @@ export async function circleSession(ctx:Row){
  if(individual&&(!Array.isArray(body.records)||body.records.length!==1))fail(400,'احفظ طالبًا واحدًا في كل طلب');
  if((session?.revision||0)!==body.revision)fail(409,'تغيّر اللقاء؛ حدّث سجله قبل الحفظ');
  if(!Array.isArray(body.records)||!body.records.length||body.records.length>500)fail(400,'سجّل حالة طالب واحد على الأقل');
+ const ownStudent=(await one('SELECT value FROM settings WHERE key=?','staff-student:'+user.id))?.value||null;
  const seen=new Set<string>(),records:Row[]=[];
  for(const input of body.records){
   const sid=text(input.student_id,'الطالب',80);if(seen.has(sid))fail(400,'الطالب مكرر');seen.add(sid);
+  if(ownStudent&&sid===ownStudent)fail(403,'ما فيك تقيّم حالك بالحلقة. أستاذ الحلقة أو المشرف بيقيّمك.');
   if(!await one("SELECT s.id FROM students s WHERE s.id=? AND s.mosque_id=? AND s.status!='deleted' AND ((s.status='active' AND "+member+") OR EXISTS (SELECT 1 FROM circle_records cr WHERE cr.student_id=s.id AND cr.session_id=?))",sid,mid,cid,cid,sessionId))fail(403,'الطالب غير مسجل في هذه الحلقة');
   // Same-day updates are allowed: the session revision check above stops two devices overwriting each other, and every write below is an upsert, so points are replaced, never added twice.
   if(individual&&!input.status)input.status='absent';

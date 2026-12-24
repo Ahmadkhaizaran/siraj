@@ -12,6 +12,7 @@ import {masjidiLinks} from './masjidi-links';
 import {studentInvites,joinWithInvite} from './student-invites';
 import {sealStudentPassword,openStudentPassword,readablePassword} from './credential-vault';
 import {circleSession} from './circle-sessions';
+import {staffStudent} from './staff-student';
 import { defaultRuntime, type SirajRuntime } from './server-runtime';
 import { digest, equal, hashPassword, verifyPassword, token } from './auth-crypto';
 import { communityFeed } from './community-server';
@@ -238,6 +239,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   }
   if(path==='student-certificates')return await studentCertificates({user,method,body,params,scope,studentAccess,mosqueExists,rows,one,q,fail,json,audit});
   if(path==='supervision-report')return await supervisionReport({user,params,method,scope,mosqueExists,rows,one,date,beirutDay,services,fail,json});
+  if(path==='staff-student')return await staffStudent({user,body,params,method,fail,json,scope,mosqueExists,rows,one,q,db,audit,id,now,beirutDay});
   if(path==='individual-recitation')return await individualRecitation({db,user,body,params,method,fail,json,mosqueExists,text});
   if(path==='masjidi-links')return await masjidiLinks({user,body,method,fail,json,mosqueExists,rows,one,q,db,audit,text});
   if(path==='timetable-phases')return await phaseTimetable({user,body,params,method,fail,json,scope,mosqueExists,one,q,audit});

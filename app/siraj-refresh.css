@@ -991,3 +991,11 @@ button.race-row{cursor:pointer}
 .race-file .mark-chips{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 @media (max-width:480px){.race-row{grid-template-columns:auto minmax(0,1fr) auto}.race-row .rank-badge{grid-column:2;grid-row:2;justify-self:start}.race-points{grid-column:3;grid-row:1}}
 .study-switch{margin-bottom:14px}
+/* Staff who also study */
+.staff-student-on{border-color:color-mix(in oklab,var(--green) 45%,transparent)}
+.my-student-card{padding:16px;margin-bottom:16px}
+.my-student-card header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.my-student-card h3{margin:0}.my-student-card h4{margin:12px 0 6px;font-size:14px}
+.my-student-card small{color:var(--muted)}
+.my-student-next,.my-student-rated{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.my-student-next li,.my-student-rated li{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:color-mix(in oklab,var(--green) 6%,transparent)}

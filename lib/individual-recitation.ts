@@ -54,6 +54,9 @@ export async function individualRecitation(ctx:any){
  const stored=await q('SELECT value FROM settings WHERE key=?',key).first();
  const state:any=stored?JSON.parse(stored.value):{slots:[],responses:{},evaluations:{},reminders:{}};state.reminders=state.reminders||{};
  const canEvaluate=(slot:Slot)=>!studentAccess&&(user.role==='admin'||user.role==='primary'||slot.teacher_id===user.id);
+ // A staff member can also be a student; nobody rates or teaches himself.
+ const ownStudent=studentAccess?null:(await q('SELECT value FROM settings WHERE key=?','staff-student:'+user.id).first())?.value||null;
+ const notSelf=(slot:Slot)=>{if(ownStudent&&slot.student_id===ownStudent)fail(403,'ما فيك تقيّم حالك. أستاذك هو اللي بيقيّمك.')};
  if(method==='GET'&&params.has('slot')){
   const slot=state.slots.find((item:Slot)=>item.id===params.get('slot')) as Slot|undefined;
   if(!slot||!canEvaluate(slot))return fail(404,'موعد التقييم غير متاح');
@@ -86,6 +89,7 @@ export async function individualRecitation(ctx:any){
   if(studentAccess)fail(403,'تقييم التسميع من صلاحيات المعلم أو الإدارة');
   const slot=state.slots.find((s:Slot)=>s.id===body.id);if(!slot)fail(404,'الموعد غير موجود');
   if(!canEvaluate(slot))fail(403,'هذا اللقاء ليس ضمن صلاحياتك');
+  notSelf(slot);
   if(body.student_id!==undefined&&body.student_id!==slot.student_id)fail(409,'تغيّر الطالب المسند إلى الموعد. حدّث الجدول.');
   if(!students.some((student:any)=>student.id===slot.student_id))fail(404,'ملف الطالب غير متاح');
   const day=text(body.day,'التاريخ',10);
@@ -109,6 +113,7 @@ export async function individualRecitation(ctx:any){
   if(studentAccess)fail(403,'تسجيل الغياب من صلاحيات المعلم أو الإدارة');
   const slot=state.slots.find((s:Slot)=>s.id===body.id);if(!slot)fail(404,'الموعد غير موجود');
   if(!canEvaluate(slot))fail(403,'هذا اللقاء ليس ضمن صلاحياتك');
+  notSelf(slot);
   const day=text(body.day,'التاريخ',10);
   if(!canEvaluateRecitation(day,slot,user.role))fail(400,'يمكن تسجيل الغياب بعد بدء موعد اللقاء');
   const k=slot.id+':'+day,current=state.evaluations?.[k];
@@ -132,6 +137,7 @@ export async function individualRecitation(ctx:any){
   if(body.id&&!state.slots.some((s:Slot)=>s.id===slot.id))fail(404,'الموعد غير موجود');
   if(!students.some((s:any)=>s.id===slot.student_id)||!teachers.some((t:any)=>t.id===slot.teacher_id))fail(400,'اختر طالبًا ومعلّمًا من الجهة نفسها');
   if(!teachers.find((t:any)=>t.id===slot.teacher_id)?.phone)fail(400,'أضف رقم هاتف المعلّم إلى حسابه أولًا');
+  if((await q('SELECT value FROM settings WHERE key=?','staff-student:'+slot.teacher_id).first())?.value===slot.student_id)fail(400,'المعلّم ما بيقدر يسمّع لحاله. اختار أستاذ تاني.');
   try{validateSlot(slot,state.slots)}catch(e){fail(409,(e as Error).message)}
   if(state.slots.length>=500&&!body.id)fail(400,'بلغت الحد الأقصى للمواعيد');
   state.slots=[...state.slots.filter((s:Slot)=>s.id!==slot.id),slot];
