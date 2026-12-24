@@ -34,7 +34,7 @@ export function MyStudentCard({mosqueId}:{mosqueId:string}){
  useEffect(()=>{let live=true;api('staff-student?me=1&mosque='+encodeURIComponent(mosqueId)).then(v=>{if(live)setD(v)}).catch(()=>{});return()=>{live=false}},[mosqueId]);
  if(!d?.student)return null;
  const today=beirutDay();
- const next=(d.slots||[]).map((s:Row)=>({slot:s,day:nextRecitationDay(s)})).sort((a:Row,b:Row)=>(a.day+String(a.slot.minute).padStart(4,'0')).localeCompare(b.day+String(b.slot.minute).padStart(4,'0')));
+ const next=(d.slots||[]).map((s:Row)=>({slot:s,day:nextRecitationDay(s as any)})).sort((a:Row,b:Row)=>(a.day+String(a.slot.minute).padStart(4,'0')).localeCompare(b.day+String(b.slot.minute).padStart(4,'0')));
  const rated=Object.entries(d.evaluations||{}).map(([k,e])=>({day:k.slice(-10),e:e as Row})).filter(x=>x.day<=today).sort((a,b)=>b.day.localeCompare(a.day)).slice(0,5);
  return <section className="panel my-student-card" aria-label="تسميعي كطالب">
   <header><GraduationCap size={20}/><div><h3>تسميعي كطالب</h3><small>{d.student.circle_name||'التسميع الفردي'}</small></div></header>
