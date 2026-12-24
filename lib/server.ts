@@ -345,6 +345,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const stamp=action==='cancel'?now():null;
    if(kind==='account'){
     const target=await one('SELECT * FROM users WHERE id=?',targetId);
+    if(target?.role==='admin')fail(403,'حساب صاحب المنصّة ما بينحذف أبداً');
     if(!target||target.id===user.id||!['primary','supervisor','teacher',...(isOwner?['platform_supervisor']:[])].includes(target.role))fail(403,'لا يمكنك إلغاء هذا الحساب');
     if(!isOwner&&target.mosque_id!==user.mosque_id)fail(403,'يمكنك حذف حسابات فريق جهتك فقط');
     if(!isOwner&&!['supervisor','teacher'].includes(target.role))fail(403,'حساب المشرف الأساسي ما بينحذف إلا من إدارة المنصّة');
