@@ -28,7 +28,6 @@ import WhatsAppContact from './whatsapp-contact';
 import CircleFormFields,{circleForm,circlePayload} from './circle-form-fields';
 import MosqueLogo from './mosque-logo';
 import HadithCard from './hadith-card';
-import OwnerFajr from './owner-fajr';
 import OwnerPulse from './owner-pulse';
 import IslamicTools from './islamic-tools';
 import SupportChat from './support-chat';
@@ -81,7 +80,7 @@ export default function PlatformHome({data,reload,onLogout,onMyMosque}:{data:Row
  {page==='binaa'&&data.user.profile?.books&&<BinaaPage profile={data.user.profile}/>}{owner&&page==='access'&&<AccessGrantsPanel key={accessFor} initialPerson={accessFor}/>}
  {page==='race'&&<RanksBoard/>}
  {owner&&page==='store-preview'&&<><p className="info-strip">متجر النور مطفى عند كل الطلاب، وبيبيّن هون إلك بس. بعد ما تقرّر الهدايا وطريقة التسليم، بتشغّله من «لوحة التحكم» بعد الإطلاق.</p><NourStore uid={data.user.id}/></>}
- {page==='overview'&&<><ServiceBoundary service="hadith"><HadithCard/></ServiceBoundary>{data.user.role==='admin'&&<OwnerFajr/>}<OwnerPulse name={data.user.name} mosques={data.mosques} accounts={accounts} onEnter={enter}/>{owner&&pageAllowed('calendar')&&<div className="community-home-link"><span><CalendarDays size={18}/>نشاطات المساجد والمراكز في مكان واحد</span><button className="text-button" onClick={()=>go('calendar')}>عرض التقويم</button></div>}<div className="panel-heading"><h2>اختر جهة لمراجعة وضعها</h2></div>{directory()}<RanksBoard compact onOpen={()=>go('race')}/></>}
+ {page==='overview'&&<><ServiceBoundary service="hadith"><HadithCard/></ServiceBoundary><OwnerPulse name={data.user.name} mosques={data.mosques} accounts={accounts} onEnter={enter}/>{owner&&pageAllowed('calendar')&&<div className="community-home-link"><span><CalendarDays size={18}/>نشاطات المساجد والمراكز في مكان واحد</span><button className="text-button" onClick={()=>go('calendar')}>عرض التقويم</button></div>}<div className="panel-heading"><h2>اختر جهة لمراجعة وضعها</h2></div>{directory()}<RanksBoard compact onOpen={()=>go('race')}/></>}
  {page==='institutions'&&<>{directory()}<details className="panel" style={{padding:20,marginTop:20}}><summary>الجهات الملغاة ({data.cancelled_mosques?.length||0})</summary>{(data.cancelled_mosques||[]).map((m:Row)=><div className="toolbar" key={m.id}><strong>{m.name}</strong><button className="btn secondary" onClick={()=>{setError('');setRemoval({kind:'mosque',item:m,action:'restore'})}}>إعادة الجهة</button></div>)}</details></>}
  {page==='team'&&<details className="panel" style={{padding:20,marginBottom:20}}><summary>الحسابات الملغاة ({data.cancelled_accounts?.length||0})</summary>{(data.cancelled_accounts||[]).map((a:Row)=><div className="toolbar" key={a.id}><span>{a.name} · {a.mosque_name} · بيضل {Math.max(1,30-Math.floor((Date.now()-new Date(a.cancelled_at).getTime())/864e5))} يوم</span><button className="btn secondary" onClick={()=>{setError('');setRemoval({kind:'account',item:a,action:'restore'})}}>إعادة الحساب</button></div>)}</details>}
 

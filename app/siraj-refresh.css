@@ -1011,3 +1011,8 @@ button.race-row{cursor:pointer}
 .halaqat-group{margin-top:18px}
 .halaqat-group>h2{font-size:1.05rem;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}
 .halaqat-group>h2 small{font-weight:400;opacity:.7}
+/* Light/dark fixes: ياسمينة active tabs and badges, status colours readable on dark */
+html[data-user-theme=yasmina][data-theme=dark] :is(.badge.green,.student-tabs button.active,.sidebar nav button.active){background:#26352A;color:#F3DE8A}
+html[data-user-theme=yasmina][data-theme=dark] :is(.panel,.stat-card,.tool-card,.modal){border-color:var(--line)}
+html[data-theme=dark] .rt-upcoming li em.is-ok{color:#8fc79a}html[data-theme=dark] .rt-upcoming li em.is-off{color:#f0a796}
+html[data-theme=dark] .circle-ring-choice .btn.secondary.is-absent{color:#f0a796}

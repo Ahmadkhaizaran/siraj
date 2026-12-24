@@ -1,5 +1,6 @@
 'use client';
 import {useEffect} from 'react';
+import {useTheme} from 'next-themes';
 import {officialMosqueLogo} from '../lib/mosque-branding';
 import {logoColor,paletteTokens} from '../lib/mosque-palette';
 import {THEME_TOKENS,type ThemeId} from '../lib/user-profile';
@@ -8,6 +9,9 @@ const cache=new Map<string,string>();
 export default function useMosqueTheme(name?:string,customLogo?:string|null,enabled=true,personal?:string|null){
  const theme=personal&&personal in THEME_TOKENS?personal as ThemeId:null;
  const src=theme?null:enabled?(customLogo||officialMosqueLogo(name)):null;
+ const {theme:mode,setTheme}=useTheme();
+ // A personal theme starts light (ياسمينة is a white theme). Done once per theme, so the account can still pick dark or automatic afterwards.
+ useEffect(()=>{if(!theme||mode===undefined)return;try{const key='siraj-theme-personal-start:'+theme;if(localStorage.getItem(key))return;localStorage.setItem(key,'1');if(mode!=='dark')setTheme('light')}catch{}},[theme,mode,setTheme]);
  useEffect(()=>{
   const root=document.documentElement;let live=true;
   const clear=()=>{delete root.dataset.mosqueTheme;delete root.dataset.userTheme;for(const key of Object.keys(paletteTokens('#174e42')))root.style.removeProperty(key)};
