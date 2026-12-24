@@ -324,15 +324,18 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    return json(unread);
   }
   if(path==='administration/cancel'&&method==='POST'){
-   if(!isAdmin&&user.role!=='primary')fail(403,'حذف الحسابات من صلاحيات المشرف الأساسي أو مدير المنصّة');
-   if(!isAdmin&&(body.kind!=='account'||body.action!=='cancel'))fail(403,'يمكنك حذف حسابات فريق جهتك فقط');
+   // Deleting accounts: the platform owner, or the main supervisor of the mosque itself (not a platform supervisor acting inside a mosque).
+   const realPrimary=user.role==='primary'&&!(user as Row).platform_role;
+   if(body.kind==='mosque'){if(!isAdmin)fail(403,'حذف الجهات من صلاحيات إدارة المنصّة')}
+   else{if(!isOwner&&!realPrimary)fail(403,'حذف الحسابات من صلاحيات المشرف الأساسي للجهة بس');if(!isOwner&&body.action!=='cancel')fail(403,'يمكنك حذف حسابات فريق جهتك فقط')}
    const targetId=text(body.id,'العنصر',80),kind=body.kind,action=body.action;
    if(!['account','mosque'].includes(kind)||!['cancel','restore'].includes(action))fail(400,'عملية غير صالحة');
    const stamp=action==='cancel'?now():null;
    if(kind==='account'){
     const target=await one('SELECT * FROM users WHERE id=?',targetId);
     if(!target||target.id===user.id||!['primary','supervisor','teacher',...(isOwner?['platform_supervisor']:[])].includes(target.role))fail(403,'لا يمكنك إلغاء هذا الحساب');
-    if(!isAdmin&&target.mosque_id!==user.mosque_id)fail(403,'يمكنك حذف حسابات فريق جهتك فقط');
+    if(!isOwner&&target.mosque_id!==user.mosque_id)fail(403,'يمكنك حذف حسابات فريق جهتك فقط');
+    if(!isOwner&&!['supervisor','teacher'].includes(target.role))fail(403,'حساب المشرف الأساسي ما بينحذف إلا من إدارة المنصّة');
     if(target.mosque_id)await mosqueExists(target.mosque_id);
     await db.batch([q('UPDATE users SET cancelled_at=? WHERE id=?',stamp,targetId),q('DELETE FROM sessions WHERE user_id=?',targetId),audit(target.mosque_id,(stamp?'أُلغي حساب ':'أُعيد حساب ')+target.name)]);
    }else{
@@ -498,6 +501,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
     return json({ok:true,id:uid,...(automatic?{credentials:{username:login,password:secret}}:{})},201);
    }
    const target=await one('SELECT * FROM users WHERE id=? AND mosque_id=? AND cancelled_at IS NULL',text(body.id,'الحساب',80),mid);
+   if(target&&target.role==='primary'&&target.id!==user.id&&!isOwner&&!(user.role==='primary'&&!(user as Row).platform_role))fail(403,'تعديل حساب المشرف الأساسي من صلاحيات إدارة المنصّة أو المشرف الأساسي للجهة');
    if(!target||['admin','platform_supervisor','student'].includes(target.role))fail(403,'لا يمكنك تعديل هذا الحساب');
    if(target.id===user.id)fail(400,'يمكن تغيير كلمة سرك من إعدادات حسابك');
    const active=body.active===0?0:1;
