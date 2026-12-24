@@ -160,7 +160,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const t=await newSession(u.id,u.mosque_id||undefined);return json({ok:true},200,{'Set-Cookie':sessionCookie(req,t,issuedSessionAge)});
   }
   if(path==='auth/logout'&&method==='POST'){const t=cookieToken(req);if(t)await q('DELETE FROM sessions WHERE token_hash=?',await digest(t)).run();return json({ok:true},200,{'Set-Cookie':sessionCookie(req,'',0)});}
-  if(path==='join')return await joinWithInvite({req,body,method,fail,json,one,q,db,throttle,digest,id,now,beirutDay,hashPassword,pepper,sealStudentPassword,studentPassword});
+  if(path==='join')return await joinWithInvite({req,body,method,fail,json,one,q,db,throttle,digest,id,now,beirutDay,hashPassword,pepper,sealStudentPassword,studentPassword,readablePassword});
   const u=await current();if(!u)fail(401,'يرجى تسجيل الدخول');
   const user=u!;
   if(user.role==='platform_supervisor'&&user.mosque_id&&req.headers.get('x-siraj-workspace')==='home'){(user as Row).platform_role='platform_supervisor';(user as Row).role='primary'}

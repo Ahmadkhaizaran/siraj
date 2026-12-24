@@ -8,32 +8,36 @@ type Saved={id:string;kind:Kind;values:Record<string,string>;created_at:string;u
 async function request(path:string,body?:any){const r=await fetchWithDeadline('/api/'+path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const d:any=await r.json();if(!r.ok)throw Object.assign(Error(d.error||'تعذّر الطلب'),{status:r.status});return d}
 const stampText=(iso:string)=>{try{return new Intl.DateTimeFormat('ar-LB',{timeZone:'Asia/Beirut',day:'numeric',month:'long',year:'numeric'}).format(new Date(iso))}catch{return ''}};
 
-export type Field={key:string;label:string;type?:'text'|'date'|'tel'|'email'|'latin'|'textarea'|'choice'|'multi';options?:string[];wide?:boolean};
-export type Section={title:string;fields:Field[];note?:string};
+export type Field={key:string;label:string;type?:'text'|'date'|'tel'|'email'|'latin'|'textarea'|'choice'|'multi';options?:string[];wide?:boolean;showIf?:{key:string;in:string[]}};
+export type Section={title:string;fields:Field[];note?:string;internal?:boolean};
+/** A follow-up field only shows once the answer it depends on is picked. */
+export const fieldShown=(f:Field,values:Record<string,string>)=>!f.showIf||f.showIf.in.some(v=>(values[f.showIf!.key]||'').split('،').includes(v));
 
 const NATIONALITY=['لبنانية','فلسطينية','سورية'];
-const STUDY=['شرعي','أكاديمي'];
+const STUDY=['شرعية','أكاديمية'];
 const YESNO=['نعم','لا'];
-const TAJWEED=['التيسير','التحفة','الجزرية','غير ذلك'];
+const TAJWEED=['تيسير الأحكام','تحفة الأطفال','المقدمة الجزرية','غير ذلك'];
 
+// Same questions and order as Ahmad's student registration PDF (Dec 24), plus English name and email for the account.
 export const STUDENT_FORM:Section[]=[
- {title:'المعلومات الشخصية',fields:[{key:'name',label:'الاسم الثلاثي',wide:true},{key:'english_name',label:'الاسم بالأحرف الإنكليزية',type:'latin'},{key:'birth',label:'تاريخ الولادة',type:'date'},{key:'nationality',label:'الجنسية',type:'choice',options:NATIONALITY},{key:'address',label:'العنوان',wide:true},{key:'phone',label:'رقم الهاتف',type:'tel'},{key:'email',label:'الإيميل',type:'email'}]},
- {title:'الدراسة',fields:[{key:'study_kind',label:'نوع الدراسة',type:'choice',options:STUDY},{key:'level',label:'الصف أو المستوى'},{key:'school',label:'اسم المدرسة أو الجامعة',wide:true}]},
- {title:'المراكز القرآنية',fields:[{key:'joined',label:'هل انتسب سابقًا لمركز قرآني؟',type:'choice',options:YESNO},{key:'centre',label:'اسم المركز'},{key:'reciter',label:'اسم المُقرئ'},{key:'memorised',label:'مقدار الحفظ'},{key:'tajweed_level',label:'مستوى التجويد',type:'choice',options:TAJWEED}]},
- {title:'دورات ومهارات',fields:[{key:'courses',label:'دورات أخرى خضعها',type:'textarea',wide:true},{key:'skills',label:'المهارات والهوايات',type:'textarea',wide:true}]},
- {title:'المتابِع في البيت',fields:[{key:'follower',label:'مين بيتابع الطالب؟',type:'choice',options:['الأب','الأم','غير ذلك']},{key:'follower_name',label:'الاسم'},{key:'follower_education',label:'المستوى التعليمي'},{key:'follower_knows',label:'هل يتقن التجويد؟',type:'choice',options:YESNO},{key:'follower_studies',label:'هل يدرس التجويد حاليًا؟',type:'choice',options:YESNO},{key:'follower_centre',label:'المركز'},{key:'follower_reciter',label:'المُقرئ'},{key:'follower_level',label:'المستوى'}]},
- {title:'التواصل',fields:[{key:'contact_mode',label:'التواصل يكون مع',type:'choice',options:['الطالب','الأهل']},{key:'emergency',label:'رقم للطوارئ',type:'tel'},{key:'father_work',label:'مكان عمل الأب',wide:true}]},
+ {title:'المعلومات الشخصية',fields:[{key:'name',label:'الاسم الثلاثي',wide:true},{key:'english_name',label:'الاسم بالأحرف الإنكليزية',type:'latin'},{key:'birth',label:'تاريخ الولادة',type:'date'},{key:'nationality',label:'الجنسية',type:'choice',options:NATIONALITY},{key:'address',label:'عنوان السكن',wide:true},{key:'phone',label:'رقم الهاتف',type:'tel'},{key:'email',label:'الإيميل',type:'email'}]},
+ {title:'المعلومات الدراسية',fields:[{key:'study_kind',label:'نوع الدراسة',type:'choice',options:STUDY},{key:'level',label:'المستوى التعليمي'},{key:'school',label:'اسم المدرسة أو الجامعة (الاختصاص)',wide:true}]},
+ {title:'الالتحاق بالمراكز',fields:[{key:'joined',label:'هل التحق بأحد المراكز؟',type:'choice',options:YESNO},{key:'centre',label:'اسم المركز',showIf:{key:'joined',in:['نعم']}},{key:'reciter',label:'اسم المقرئ أو المقرئة',showIf:{key:'joined',in:['نعم']}},{key:'memorised',label:'مقدار الحفظ'},{key:'studied_tajweed',label:'هل درس أحكام التجويد سابقًا؟',type:'choice',options:YESNO},{key:'tajweed_level',label:'شو المستوى اللي درسه؟',type:'choice',options:TAJWEED,showIf:{key:'studied_tajweed',in:['نعم']}},{key:'tajweed_other',label:'مستوى تاني',showIf:{key:'tajweed_level',in:['غير ذلك']}}]},
+ {title:'الدورات الأخرى',fields:[{key:'courses_any',label:'هل بيتابع دورات أخرى؟',type:'choice',options:YESNO},{key:'courses',label:'نوع الدورة',showIf:{key:'courses_any',in:['نعم']}},{key:'courses_centre',label:'اسم المركز',showIf:{key:'courses_any',in:['نعم']}}]},
+ {title:'المهارات',fields:[{key:'skills',label:'شو المهارات اللي عنده؟',type:'textarea',wide:true}]},
+ {title:'المتابعة',fields:[{key:'follower',label:'مين رح يتابعه بعد التسجيل؟',type:'choice',options:['الأب','الأم','غير ذلك']},{key:'follower_other',label:'مين؟',showIf:{key:'follower',in:['غير ذلك']}},{key:'follower_name',label:'اسم المتابع'},{key:'follower_education',label:'المستوى التعليمي للمتابع'},{key:'follower_knows',label:'هل بيعرف المتابع أحكام التجويد؟',type:'choice',options:YESNO},{key:'follower_studies',label:'هل بيدرس المتابع التجويد بأحد المراكز؟',type:'choice',options:YESNO},{key:'follower_centre',label:'اسم المركز',showIf:{key:'follower_studies',in:['نعم']}},{key:'follower_reciter',label:'اسم المقرئ أو المقرئة',showIf:{key:'follower_studies',in:['نعم']}},{key:'follower_level',label:'شو المستوى اللي درسه المتابع بالتجويد؟',type:'choice',options:TAJWEED},{key:'follower_level_other',label:'مستوى تاني',showIf:{key:'follower_level',in:['غير ذلك']}}]},
+ {title:'التواصل',fields:[{key:'contact_mode',label:'التواصل بيكون مع',type:'choice',options:['الطالب','الأهل']},{key:'emergency',label:'رقم بديل للأهل للطوارئ',type:'tel'},{key:'father_work',label:'مكان عمل الوالد',wide:true}]},
 ];
 
+// Same questions and order as Ahmad's teacher recruitment PDF (Dec 24), plus English name, email and form of address for the account.
 export const TEACHER_FORM:Section[]=[
- {title:'المعلومات الشخصية',fields:[{key:'name',label:'الاسم الثلاثي',wide:true},{key:'birth',label:'تاريخ الولادة',type:'date'},{key:'nationality',label:'الجنسية',type:'choice',options:[...NATIONALITY,'غير ذلك']},{key:'address',label:'العنوان',wide:true},{key:'phone',label:'رقم الهاتف',type:'tel'}]},
- {title:'الدراسة',fields:[{key:'study_kind',label:'نوع الدراسة',type:'choice',options:STUDY},{key:'level',label:'المستوى أو الاختصاص'},{key:'school',label:'الجامعة أو المعهد',wide:true}]},
- {title:'القرآن والتجويد',fields:[{key:'centre',label:'المركز اللي تعلّمت فيه التجويد'},{key:'reciter',label:'اسم المُقرئ'},{key:'memorised',label:'مقدار الحفظ'},{key:'ijaza_from',label:'الإجازة: من مين؟'},{key:'ijaza_where',label:'الإجازة: وين؟'}]},
- {title:'المتون',fields:[{key:'taysir',label:'التيسير: المقدار'},{key:'tuhfa',label:'التحفة: إجازة؟',type:'choice',options:YESNO},{key:'tuhfa_from',label:'التحفة: من مين؟'},{key:'jazariyya',label:'الجزرية: إجازة؟',type:'choice',options:YESNO},{key:'jazariyya_from',label:'الجزرية: من مين؟'},{key:'other_course',label:'دورة أخرى'},{key:'other_teacher',label:'مع مين؟'}]},
- {title:'الدورات',fields:[{key:'courses_done',label:'دورات خضعتها',type:'textarea',wide:true},{key:'courses_now',label:'دورات حاليًا',type:'textarea',wide:true}]},
- {title:'التدريس',fields:[{key:'experience',label:'هل عندك خبرة بالتدريس؟',type:'choice',options:YESNO},{key:'where',label:'وين درّستِ؟',wide:true},{key:'preferred_ages',label:'الأعمار المفضّلة'},{key:'mode',label:'نوع التدريس',type:'multi',options:['حلقات','فردي']},{key:'ages_experience',label:'أعمار عندك خبرة معهم'},{key:'satisfaction',label:'تقييمك لتجربتك',type:'choice',options:['راضية','غير راضية']}]},
- {title:'المهارات',fields:[{key:'skills',label:'المهارات',type:'textarea',wide:true}]},
- {title:'لجنة الاختبار',note:'يعبّيها الفاحص بعد اختبار التلاوة.',fields:[{key:'test_result',label:'نتيجة اختبار التلاوة'},{key:'examiner',label:'اسم الفاحص'},{key:'examiner_notes',label:'ملاحظات الفاحص',type:'textarea',wide:true}]},
+ {title:'المعلومات الشخصية',fields:[{key:'name',label:'الاسم الثلاثي',wide:true},{key:'english_name',label:'الاسم بالأحرف الإنكليزية',type:'latin'},{key:'gender',label:'المخاطبة',type:'choice',options:['معلّمة','معلّم']},{key:'birth',label:'تاريخ الولادة',type:'date'},{key:'nationality',label:'الجنسية',type:'choice',options:[...NATIONALITY,'أخرى']},{key:'nationality_other',label:'شو الجنسية؟',showIf:{key:'nationality',in:['أخرى']}},{key:'address',label:'عنوان السكن',wide:true},{key:'phone',label:'رقم الهاتف',type:'tel'},{key:'email',label:'الإيميل',type:'email'}]},
+ {title:'المعلومات الدراسية',fields:[{key:'study_kind',label:'نوع الدراسة',type:'choice',options:STUDY},{key:'level',label:'المستوى التعليمي'},{key:'school',label:'اسم المدرسة أو الجامعة (الاختصاص)',wide:true}]},
+ {title:'الالتحاق بالمراكز',fields:[{key:'centre',label:'المركز اللي درست فيه التجويد'},{key:'reciter',label:'اسم المقرئ أو المقرئة'},{key:'memorised',label:'مقدار الحفظ'},{key:'has_ijaza',label:'هل معك إجازة؟',type:'choice',options:YESNO},{key:'ijaza_from',label:'على إيد مين أُجزت؟',showIf:{key:'has_ijaza',in:['نعم']}},{key:'ijaza_where',label:'بأي مركز أُجزت؟',showIf:{key:'has_ijaza',in:['نعم']}}]},
+ {title:'الدورات',fields:[{key:'courses_any',label:'هل بتتابع دورات بأحد المراكز؟',type:'choice',options:YESNO},{key:'courses_done',label:'شو الدورات اللي أخدتها؟',type:'textarea',wide:true},{key:'courses_now',label:'شو الدورات اللي عم تتابعها هلّق؟',type:'textarea',wide:true,showIf:{key:'courses_any',in:['نعم']}}]},
+ {title:'آلية التدريس',fields:[{key:'experience',label:'مدة الخبرة بالتدريس'},{key:'where',label:'وين درّست قبل؟',wide:true},{key:'preferred_ages',label:'الأعمار اللي بتفضّل تدرّسها'},{key:'mode',label:'آلية التدريس',type:'multi',options:['حلقات','فردي']}]},
+ {title:'المهارات',fields:[{key:'skills',label:'شو المهارات اللي بتفيد منها الطالبات؟',type:'textarea',wide:true}]},
+ {title:'اختبار التلاوة',internal:true,note:'بتعبّيه المختبِرة بعد اختبار التلاوة.',fields:[{key:'test_result',label:'نتيجة اختبار التلاوة'},{key:'examiner_notes',label:'ملاحظات المختبِرة',type:'textarea',wide:true}]},
 ];
 
 export function FieldInput({field,value,onChange,required=false}:{field:Field;value:string;onChange:(v:string)=>void;required?:boolean}){
