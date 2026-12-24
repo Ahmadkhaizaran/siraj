@@ -1004,3 +1004,4 @@ button.race-row{cursor:pointer}
 .my-student-form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:10px 0}
 .my-student-form select{min-width:140px}
 .my-student-form .field{margin:0;max-width:120px}
+.self-join{margin-bottom:12px;width:100%}
