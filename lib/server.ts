@@ -166,6 +166,18 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   const user=u!;
   if(user.role==='platform_supervisor'&&user.mosque_id&&req.headers.get('x-siraj-workspace')==='home'){(user as Row).platform_role='platform_supervisor';(user as Row).role='primary'}
 
+  // Deleted team accounts can be restored for 30 days. After that the account is anonymised, not erased, so halaqat and ratings history stays.
+  const RESTORE_DAYS=30,restoreCutoff=new Date(Date.now()-RESTORE_DAYS*864e5).toISOString();
+  const purgeExpiredAccounts=async()=>{
+   const last=await one('SELECT value FROM settings WHERE key=?','account-purge:last');
+   if(last&&Date.now()-Number(last.value)<36e5)return;
+   await q("INSERT INTO settings (key,value) VALUES ('account-purge:last',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",String(Date.now())).run();
+   const expired=await rows("SELECT id FROM users WHERE cancelled_at IS NOT NULL AND cancelled_at<? AND role IN ('primary','supervisor','teacher','platform_supervisor') AND username NOT LIKE 'deleted-%'",restoreCutoff);
+   for(const a of expired){const aid=String(a.id);await db.batch([
+    q("UPDATE users SET name='حساب محذوف',english_name='',username=?,password_hash='!',phone='',active=0 WHERE id=? AND cancelled_at IS NOT NULL",'deleted-'+aid,aid),
+    q('DELETE FROM sessions WHERE user_id=?',aid),
+    q('DELETE FROM settings WHERE key IN (?,?,?,?)','staff-credential:'+aid,'staff-recovery:'+aid,'staff-gender:'+aid,'user-profile:'+aid)]);}
+  };
   const isOwner=user.role==='admin',isAdmin=['admin','platform_supervisor'].includes(user.role),manager=isAdmin||user.role==='primary',isTeacher=user.role==='teacher',isStudent=user.role==='student';
   const controlRow=await one('SELECT value FROM settings WHERE key=?',CONTROL_KEY);
   const controls:ServiceConfig=controlRow?JSON.parse(controlRow.value):emptyControls();
@@ -327,7 +339,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    // Deleting accounts: the platform owner, or the main supervisor of the mosque itself (not a platform supervisor acting inside a mosque).
    const realPrimary=user.role==='primary'&&!(user as Row).platform_role;
    if(body.kind==='mosque'){if(!isAdmin)fail(403,'حذف الجهات من صلاحيات إدارة المنصّة')}
-   else{if(!isOwner&&!realPrimary)fail(403,'حذف الحسابات من صلاحيات المشرف الأساسي للجهة بس');if(!isOwner&&body.action!=='cancel')fail(403,'يمكنك حذف حسابات فريق جهتك فقط')}
+   else if(!isOwner&&!realPrimary)fail(403,'حذف الحسابات من صلاحيات المشرف الأساسي للجهة بس');
    const targetId=text(body.id,'العنصر',80),kind=body.kind,action=body.action;
    if(!['account','mosque'].includes(kind)||!['cancel','restore'].includes(action))fail(400,'عملية غير صالحة');
    const stamp=action==='cancel'?now():null;
@@ -336,6 +348,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
     if(!target||target.id===user.id||!['primary','supervisor','teacher',...(isOwner?['platform_supervisor']:[])].includes(target.role))fail(403,'لا يمكنك إلغاء هذا الحساب');
     if(!isOwner&&target.mosque_id!==user.mosque_id)fail(403,'يمكنك حذف حسابات فريق جهتك فقط');
     if(!isOwner&&!['supervisor','teacher'].includes(target.role))fail(403,'حساب المشرف الأساسي ما بينحذف إلا من إدارة المنصّة');
+    if(action==='restore'&&(!target.cancelled_at||String(target.username).startsWith('deleted-')||String(target.cancelled_at)<restoreCutoff))fail(410,'مرقت الـ٣٠ يوم، وما بقى فينا نرجّع هالحساب');
     if(target.mosque_id)await mosqueExists(target.mosque_id);
     await db.batch([q('UPDATE users SET cancelled_at=? WHERE id=?',stamp,targetId),q('DELETE FROM sessions WHERE user_id=?',targetId),audit(target.mosque_id,(stamp?'أُلغي حساب ':'أُعيد حساب ')+target.name)]);
    }else{
@@ -409,6 +422,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    await db.batch([q("INSERT INTO calendar_events (id,source_id,mosque_id,mosque_name,title,description,lecturer,kind,starts_on,ends_on,weekdays,time_label,source_url,status,content_hash,published_at,updated_at) VALUES (?,NULL,?,?,?,?,?,?,?,NULL,'',?,NULL,'active',?,?,?)",eid,mid,mosque.name,title,description,lecturer,kind,day,time,await digest(JSON.stringify({title,day,description,lecturer,time})),stamp,stamp),audit(mid,'نُشر نشاط «'+title+'» في التقويم المشترك')]);return json({ok:true,id:eid},201);
   }
   if((path==='data'||path==='export')&&method==='GET'){
+   try{await purgeExpiredAccounts()}catch(e){console.error('account purge failed',e)}
    const mosques=isAdmin?await rows('SELECT * FROM mosques WHERE cancelled_at IS NULL ORDER BY created_at'):await rows('SELECT * FROM mosques WHERE id=?',user.mosque_id);
    const requested=params.get('mosque');
    const mid=isAdmin?(requested?scope(requested):null):scope(requested||user.mosque_id);if(mid)await mosqueExists(mid);
@@ -417,7 +431,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    if(isAdmin){
     const accounts=await rows("SELECT u.id,u.name,u.english_name,u.username,u.role,u.phone,u.active,u.mosque_id,u.created_at,(SELECT value FROM settings WHERE key='staff-gender:'||u.id) AS staff_gender,m.name AS mosque_name FROM users u LEFT JOIN mosques m ON m.id=u.mosque_id WHERE u.role!='student' AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR m.cancelled_at IS NULL) ORDER BY u.created_at,u.id");
     const cancelled_mosques=await rows('SELECT id,name,kind,cancelled_at FROM mosques WHERE cancelled_at IS NOT NULL ORDER BY cancelled_at DESC');
-    const cancelled_accounts=await rows("SELECT u.id,u.name,u.role,u.mosque_id,m.name AS mosque_name,u.cancelled_at FROM users u JOIN mosques m ON m.id=u.mosque_id WHERE u.cancelled_at IS NOT NULL AND m.cancelled_at IS NULL AND u.role!='student' ORDER BY u.cancelled_at DESC");
+    const cancelled_accounts=await rows("SELECT u.id,u.name,u.role,u.mosque_id,m.name AS mosque_name,u.cancelled_at FROM users u JOIN mosques m ON m.id=u.mosque_id WHERE u.cancelled_at IS NOT NULL AND u.cancelled_at>=? AND u.username NOT LIKE 'deleted-%' AND m.cancelled_at IS NULL AND u.role!='student' ORDER BY u.cancelled_at DESC",restoreCutoff);
     return json({services,user,mosques,cancelled_mosques,cancelled_accounts,mosque_id:mid,accounts,circles:[],students:[],attendance:[],progress:[],staff:[],activity:[],date:day});
    }
    if(!mid)fail(400,'اختر المسجد أو المركز');
@@ -446,9 +460,10 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    att.push(...circleAttendance);
    const ps=await rows("SELECT p.*,s.name AS student_name,u.name AS teacher_name FROM progress p JOIN students s ON s.id=p.student_id LEFT JOIN users u ON u.id=p.created_by WHERE p.mosque_id=? AND s.status!='deleted'"+(isTeacher?" AND p.student_id IN (SELECT s.id FROM students s JOIN circles c ON c.id=s.circle_id WHERE s.mosque_id=? AND c.teacher_id=? AND c.status='active')":'')+' ORDER BY p.day DESC,p.created_at DESC'+(all?'':' LIMIT 150'),...vargs);
    const staff=isTeacher?[]:await rows("SELECT u.id,u.name,u.english_name,u.username,u.role,u.phone,u.student_id,u.active,u.mosque_id,u.created_at,(SELECT value FROM settings WHERE key='staff-gender:'||u.id) AS staff_gender FROM users u WHERE u.mosque_id=? AND cancelled_at IS NULL AND role NOT IN ('student','platform_supervisor') ORDER BY created_at",mid);
+   const cancelledStaff=user.role==='primary'&&!(user as Row).platform_role&&path==='data'?await rows("SELECT id,name,role,cancelled_at FROM users WHERE mosque_id=? AND cancelled_at IS NOT NULL AND cancelled_at>=? AND role IN ('supervisor','teacher') AND username NOT LIKE 'deleted-%' ORDER BY cancelled_at DESC",mid,restoreCutoff):[];
    const act:Row[]=[]; // Staff membership and administrative activity are never exposed to institution users.
    const individualEnabled=['primary','supervisor','teacher'].includes(user.role);
-   return json({services,features:{individual_recitation:individualEnabled},...((user as Row).platform_role?{workspace:'home'}:{}),user,mosques,mosque_id:mid,circles:services.circles===false?[]:cs,students:services.students===false?[]:ss,attendance:services.reports===false?[]:att,progress:services.learning===false||services.reports===false?[]:ps,staff:services.team===false?[]:staff,activity:act,date:day,exported_at:all?now():undefined});
+   return json({services,features:{individual_recitation:individualEnabled},...((user as Row).platform_role?{workspace:'home'}:{}),user,mosques,mosque_id:mid,circles:services.circles===false?[]:cs,students:services.students===false?[]:ss,attendance:services.reports===false?[]:att,progress:services.learning===false||services.reports===false?[]:ps,staff:services.team===false?[]:staff,cancelled_staff:cancelledStaff,activity:act,date:day,exported_at:all?now():undefined});
   }
   if(path==='auth/password'&&method==='POST'){
    const old=loginPassword(body.current_password),next=password(body.new_password);
