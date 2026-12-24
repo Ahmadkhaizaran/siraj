@@ -27,12 +27,12 @@ export default function RecitationToday({data,today,role,onOpen}:{data:Row;today
  const weekStart=addDays(today,-wd(today));
  const week=DAYS.map((label,i)=>{const day=addDays(weekStart,i),list=slots.filter(s=>s.weekday===i&&(!s.starts_on||s.starts_on<=day)&&active(s.student_id));return {label,day,count:list.length,done:list.filter(s=>evals[s.id+':'+day]).length}});
  const mine=[...new Set(slots.filter(s=>active(s.student_id)).map(s=>s.student_id))];
- const stats=(sid:string)=>{const own=slots.filter(s=>s.student_id===sid),from=addDays(today,-30);let planned=0,held=0,excused=0;const done:{day:string;e:Row}[]=[];
-  for(const s of own){for(const d of sessions(s,from,addDays(today,1))){if(d===today&&s.minute>now)continue;const k=s.id+':'+d;if(replies[k]?.status==='excused'){excused++;continue}planned++;if(evals[k])held++}
+ const stats=(sid:string)=>{const own=slots.filter(s=>s.student_id===sid),from=addDays(today,-30);let planned=0,held=0,excused=0,absent=0;const done:{day:string;e:Row}[]=[];
+  for(const s of own){for(const d of sessions(s,from,addDays(today,1))){if(d===today&&s.minute>now)continue;const k=s.id+':'+d;if(replies[k]?.status==='excused'){excused++;continue}planned++;if(evals[k]&&!evals[k].no_show)held++;else if(evals[k]?.no_show)absent++}
    for(const [k,e] of Object.entries(evals))if(k.startsWith(s.id+':'))done.push({day:k.slice(s.id.length+1),e:e as Row})}
   done.sort((a,b)=>b.day.localeCompare(a.day));
   const lastDay=done[0]?.day,since=lastDay?Math.round((Date.parse(today)-Date.parse(lastDay))/86400000):null;
-  return {planned,held,excused,rate:planned?Math.round(held/planned*100):null,since,done:done.slice(0,5),slots:own}};
+  return {planned,held,excused,absent,rate:planned?Math.round(held/planned*100):null,since,done:done.slice(0,5),slots:own}};
  const open=file?stats(file):null,student=students.find(s=>s.id===file),wa=whatsappLink(student?.contact);
  return <section className="rt-today" aria-label="يومي في التسميع الفردي">
   <header className="rt-head"><div><span className="eyebrow">{manager?'لمحة اليوم':'يومي'}</span><h2>{shortDate(today)}</h2><small>{hijriLabel(today)}</small></div></header>
@@ -51,9 +51,9 @@ export default function RecitationToday({data,today,role,onOpen}:{data:Row;today
   {mine.length>0&&<div className="rt-students"><h3>ملفات الطلاب</h3><div className="rt-chips">{mine.map(id=><button type="button" key={id} className={file===id?'is-on':''} onClick={()=>setFile(f=>f===id?'':id)}>{name(id)}</button>)}</div></div>}
   {open&&<article className="panel rt-file" aria-label={'ملف '+name(file)}>
    <header><div><h3>{name(file)}</h3>{student?.student_number&&<bdi className="badge neutral">SRG-{student.student_number}</bdi>}</div><button type="button" className="icon-btn" onClick={()=>setFile('')} aria-label="إغلاق الملف"><X size={18}/></button></header>
-   <div className="rt-file-stats"><div><strong>{open.rate==null?'—':ar(open.rate)+'٪'}</strong><small>الالتزام آخر ٣٠ يومًا</small></div><div><strong>{open.since==null?'—':ar(open.since)}</strong><small>{open.since==null?'لم يُقيَّم بعد':'يوم منذ آخر لقاء'}</small></div><div><strong>{ar(open.excused)}</strong><small>اعتذار</small></div></div>
+   <div className="rt-file-stats"><div><strong>{open.rate==null?'—':ar(open.rate)+'٪'}</strong><small>الالتزام آخر ٣٠ يومًا</small></div><div><strong>{open.since==null?'—':ar(open.since)}</strong><small>{open.since==null?'لم يُقيَّم بعد':'يوم منذ آخر لقاء'}</small></div><div><strong>{ar(open.excused)}</strong><small>اعتذار</small></div><div><strong>{ar(open.absent)}</strong><small>غياب</small></div></div>
    <p className="rt-file-slots">{open.slots.map(s=>DAYS[s.weekday]+' '+clock(s.minute)).join(' · ')}</p>
-   {open.done.length?<ol className="rt-file-sessions">{open.done.map(({day,e})=>{const avg=average(e);return <li key={day}><span>{shortDate(day)}</span><strong>{e.recited||'لم يُذكر ما سُمّع'}</strong>{avg!=null&&<em>{ar(Math.round(avg*10)/10)} / ٥</em>}{e.approved&&<small>معتمد</small>}</li>})}</ol>:<p className="muted">لا تقييمات مسجّلة بعد.</p>}
+   {open.done.length?<ol className="rt-file-sessions">{open.done.map(({day,e})=>{const avg=average(e);return <li key={day}><span>{shortDate(day)}</span><strong>{e.no_show?(e.confirmed?'أكّد الحضور ولم يحضر':'لم يحضر'):e.recited||'لم يُذكر ما سُمّع'}</strong>{avg!=null&&<em>{ar(Math.round(avg*10)/10)} / ٥</em>}{e.approved&&<small>معتمد</small>}</li>})}</ol>:<p className="muted">لا تقييمات مسجّلة بعد.</p>}
    {wa&&<a className="btn secondary" target="_blank" rel="noopener noreferrer" href={wa}><MessageCircle size={16}/>تواصل على واتساب</a>}
   </article>}
  </section>;

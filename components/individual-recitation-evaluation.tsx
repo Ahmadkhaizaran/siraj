@@ -45,13 +45,13 @@ export default function IndividualRecitationEvaluation({mosque,slot,studentId,st
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   if(locked||busy||!baseline||memoryError||!Object.keys(scores).length)return;
-  if(approve&&!window.confirm('بعد الاعتماد بيتقفل التقييم وما بيعود المعلّم يقدر يعدّله. متأكد؟'))return;
+  if(approve&&!window.confirm('بعد الاعتماد النهائي لا يمكن للمعلّم تعديل التقييم، ويصبح التعديل من صلاحيات الإدارة. هل تريد المتابعة؟'))return;
   if(await onSave({scores,notes,recited,best_surah:bestSurah||null,memory_updates:memoryDiff(baseline,memory),approve}))onClose();
  }
 
  return <form className="recitation-score-form modal-form" onSubmit={submit}>
   <h4>تقييم {student}</h4>
-  {previous?.approved&&<p className="info-strip approved-strip" role="status">🔒 هذا التقييم معتمد ومقفل.{canUnlock?' بصفتك من الإدارة تقدر تعدّله.':' تعديله صار عند الإدارة.'}</p>}
+  {previous?.approved&&<p className="info-strip approved-strip" role="status">🔒 هذا التقييم معتمد نهائيًا.{canUnlock?' يمكنك تعديله بصفتك من الإدارة.':' تعديله من صلاحيات الإدارة.'}</p>}
   <fieldset className="eval-fieldset" disabled={locked}>
   <div className="form-row">{axes.map(([key,label])=><label className="field" key={key}><span>{label}</span>
    <select disabled={busy} value={scores[key]??(key==='memorization'?scores.retention:undefined)??''} onChange={e=>changeScore(key,e.target.value)}>
@@ -66,8 +66,8 @@ export default function IndividualRecitationEvaluation({mosque,slot,studentId,st
   {memoryError&&<p role="status">{memoryError}</p>}
   </fieldset>
   <div className="staff-account-actions">
-   {!locked&&<><button className="btn secondary" type="submit" onClick={()=>setApprove(false)} disabled={busy||!baseline||!!memoryError||!Object.keys(scores).length}>حفظ (بيضل قابل للتعديل)</button>
-   <button className="btn primary" type="submit" onClick={()=>setApprove(true)} disabled={busy||!baseline||!!memoryError||!Object.keys(scores).length}>اعتماد وقفل</button></>}
+   {!locked&&<><button className="btn primary" type="submit" onClick={()=>setApprove(false)} disabled={busy||!baseline||!!memoryError||!Object.keys(scores).length}>حفظ مع إمكانية التعديل</button>
+   <button className="btn secondary" type="submit" onClick={()=>setApprove(true)} disabled={busy||!baseline||!!memoryError||!Object.keys(scores).length}>اعتماد نهائي</button></>}
    <button className="btn secondary" type="button" disabled={busy} onClick={onClose}>إلغاء</button>
   </div>
  </form>;

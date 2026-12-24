@@ -894,3 +894,5 @@ html[data-theme=dark] .binaa-site{color:#F1EBDC}
 .circle-ring-choice .btn.secondary.is-absent{color:#a8432f;border-color:color-mix(in oklab,#a8432f 45%,transparent)}
 .circle-ring-choice .btn.primary.is-absent{background:#a8432f;border-color:#a8432f}
 .circle-ring-choice .btn.primary.is-late{background:#c99a3b;border-color:#c99a3b}
+.recitation-eval-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.recitation-noshow{display:flex;gap:8px;align-items:center}

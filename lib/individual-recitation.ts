@@ -90,7 +90,7 @@ export async function individualRecitation(ctx:any){
   if(!students.some((student:any)=>student.id===slot.student_id))fail(404,'ملف الطالب غير متاح');
   const day=text(body.day,'التاريخ',10);
   if(!canEvaluateRecitation(day,slot,user.role))fail(400,'التقييم متاح في يوم اللقاء أو بعده؛ ويبدأ للمعلم عند حلول وقت الموعد');
-  if(state.evaluations?.[slot.id+':'+day]?.approved&&user.role==='teacher')fail(409,'اعتُمد هذا التقييم وأُقفل. تعديله صار عند الإدارة.');
+  if(state.evaluations?.[slot.id+':'+day]?.approved&&user.role==='teacher')fail(409,'اعتُمد هذا التقييم نهائيًا، وتعديله من صلاحيات الإدارة.');
   const axes=['memorization','retention','tajweed','performance'];
   const scores:Record<string,number>={};
   for(const axis of axes){const value=body.scores?.[axis];if(value===undefined||value===null||value==='')continue;const n=Number(value);if(!Number.isInteger(n)||n<0||n>5)fail(400,'علامة كل محور يجب أن تكون بين صفر وخمسة');scores[axis]=n}
@@ -104,6 +104,21 @@ export async function individualRecitation(ctx:any){
   state.evaluations=state.evaluations||{};
   const evaluationKey=slot.id+':'+day;
   state.evaluations[evaluationKey]={scores,notes,recited,best_surah:bestSurah===undefined?state.evaluations[evaluationKey]?.best_surah:bestSurah,teacher_id:user.id,approved:body.approve===true,approved_at:body.approve===true?new Date().toISOString():undefined,updated_at:new Date().toISOString()};
+ }else if(body.action==='no_show'||body.action==='undo_no_show'){
+  // The student confirmed (or not) but did not come: the session leaves "no rating yet" and counts as an absence. Reversible.
+  if(studentAccess)fail(403,'تسجيل الغياب من صلاحيات المعلم أو الإدارة');
+  const slot=state.slots.find((s:Slot)=>s.id===body.id);if(!slot)fail(404,'الموعد غير موجود');
+  if(!canEvaluate(slot))fail(403,'هذا اللقاء ليس ضمن صلاحياتك');
+  const day=text(body.day,'التاريخ',10);
+  if(!canEvaluateRecitation(day,slot,user.role))fail(400,'يمكن تسجيل الغياب بعد بدء موعد اللقاء');
+  const k=slot.id+':'+day,current=state.evaluations?.[k];
+  state.evaluations=state.evaluations||{};
+  if(body.action==='undo_no_show'){if(!current?.no_show)fail(409,'لا يوجد غياب مسجّل لهذا اللقاء');delete state.evaluations[k];}
+  else{
+   if(current&&!current.no_show)fail(409,'هذا اللقاء مقيَّم. عدّل التقييم بدل تسجيل الغياب.');
+   if(state.responses[k]?.status==='excused')fail(409,'اعتذر الطالب عن هذا اللقاء');
+   state.evaluations[k]={no_show:true,confirmed:state.responses[k]?.status==='confirmed',scores:{},notes:text(body.notes||'','الملاحظات',500,false),teacher_id:user.id,updated_at:new Date().toISOString()};
+  }
  }else if(body.action==='save'){
   if(studentAccess||user.role==='teacher')fail(403,'لا يمكنك تعديل المواعيد');
   const slot:Slot={id:body.id?text(body.id,'الموعد',80):crypto.randomUUID(),student_id:text(body.student_id,'الطالب',80),teacher_id:text(body.teacher_id,'المعلّم',80),weekday:Number(body.weekday),minute:Number(body.minute),duration:body.duration==null?30:Number(body.duration)};
