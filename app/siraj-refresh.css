@@ -1005,3 +1005,9 @@ button.race-row{cursor:pointer}
 .my-student-form select{min-width:140px}
 .my-student-form .field{margin:0;max-width:120px}
 .self-join{margin-bottom:12px;width:100%}
+/* حلقاتي: two big buttons, then halaqat grouped by teacher */
+.study-hub-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.study-hub-grid .tool-card{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer}
+.halaqat-group{margin-top:18px}
+.halaqat-group>h2{font-size:1.05rem;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}
+.halaqat-group>h2 small{font-weight:400;opacity:.7}
