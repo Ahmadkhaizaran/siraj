@@ -125,7 +125,10 @@ export async function individualRecitation(ctx:any){
    state.evaluations[k]={no_show:true,confirmed:state.responses[k]?.status==='confirmed',scores:{},notes:text(body.notes||'','الملاحظات',500,false),teacher_id:user.id,updated_at:new Date().toISOString()};
   }
  }else if(body.action==='save'){
-  if(studentAccess||user.role==='teacher')fail(403,'لا يمكنك تعديل المواعيد');
+  // A staff member books his own recitation as a student (self:true): only for his own student record, never with himself as teacher.
+  const selfBooking=body.self===true&&!!ownStudent&&body.student_id===ownStudent&&(!body.id||state.slots.some((x:Slot)=>x.id===body.id&&x.student_id===ownStudent));
+  if(body.self===true&&!selfBooking)fail(403,'فيك تحجز موعد لحالك بس');
+  if(studentAccess||(user.role==='teacher'&&!selfBooking))fail(403,'لا يمكنك تعديل المواعيد');
   const slot:Slot={id:body.id?text(body.id,'الموعد',80):crypto.randomUUID(),student_id:text(body.student_id,'الطالب',80),teacher_id:text(body.teacher_id,'المعلّم',80),weekday:Number(body.weekday),minute:Number(body.minute),duration:body.duration==null?30:Number(body.duration)};
   const selectedDay=body.day===undefined?undefined:text(body.day,'تاريخ أول لقاء',10);
   if(selectedDay&&!matchesRecitationDay(selectedDay,slot))fail(400,'التاريخ لا يطابق يوم الموعد');
@@ -144,7 +147,9 @@ export async function individualRecitation(ctx:any){
   // Keep historical confirmations when a recurring weekly appointment is edited.
   if(body.id)for(const bucket of [state.responses,state.reminders])for(const k of Object.keys(bucket))if(k.startsWith(slot.id+':')&&k.slice(slot.id.length+1)>=beirutDay())delete bucket[k];
  }else if(body.action==='delete'){
-  if(studentAccess||user.role==='teacher')fail(403,'لا يمكنك حذف المواعيد');
+  const selfCancel=body.self===true&&!!ownStudent&&state.slots.some((x:Slot)=>x.id===body.id&&x.student_id===ownStudent);
+  if(body.self===true&&!selfCancel)fail(403,'فيك تلغي موعدك بس');
+  if(studentAccess||(user.role==='teacher'&&!selfCancel))fail(403,'لا يمكنك حذف المواعيد');
   const sid=text(body.id,'الموعد',80);state.slots=state.slots.filter((s:Slot)=>s.id!==sid);
   for(const bucket of [state.responses,state.reminders])for(const k of Object.keys(bucket))if(k.startsWith(sid+':'))delete bucket[k];
  }else if(body.action==='remind'){

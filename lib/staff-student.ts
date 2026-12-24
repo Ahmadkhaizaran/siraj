@@ -25,7 +25,36 @@ export async function staffStudent(ctx:Row){
   const slots=(state.slots||[]).filter((s:Row)=>s.student_id===sid).map((s:Row)=>({...s,teacher_name:teachers.find((t:Row)=>t.id===s.teacher_id)?.name||'المعلّم'}));
   const mine=(o:Row)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>slots.some((s:Row)=>k.startsWith(s.id+':'))));
   const circles=await rows("SELECT cs.day,c.name AS circle_name,cr.status,cr.points,cr.score_max FROM circle_records cr JOIN circle_sessions cs ON cs.id=cr.session_id JOIN circles c ON c.id=cs.circle_id WHERE cr.student_id=? ORDER BY cs.day DESC LIMIT 10",sid);
-  return json({student,slots,evaluations:mine(state.evaluations),responses:mine(state.responses),circles,today:beirutDay()});
+  const open=await rows("SELECT c.id,c.name,u.name AS teacher_name,c.teacher_id,EXISTS (SELECT 1 FROM circle_enrollments ce WHERE ce.circle_id=c.id AND ce.student_id=?) OR c.id=(SELECT circle_id FROM students WHERE id=?) AS joined FROM circles c LEFT JOIN users u ON u.id=c.teacher_id WHERE c.mosque_id=? AND c.status='active' ORDER BY c.name",sid,sid,mid);
+  const staff=(await rows("SELECT id,name,phone FROM users WHERE mosque_id=? AND active=1 AND cancelled_at IS NULL AND role IN ('primary','supervisor','teacher') AND id!=? ORDER BY name",mid,user.id)).map((t:Row)=>({id:t.id,name:t.name,has_phone:!!t.phone}));
+  return json({student,slots,evaluations:mine(state.evaluations),responses:mine(state.responses),circles,halaqat:open.map((c:Row)=>({id:c.id,name:c.name,teacher_name:c.teacher_name,mine:c.teacher_id===user.id,joined:!!Number(c.joined)||c.joined===true})),teachers:staff,today:beirutDay()});
+ }
+ if(method==='POST'&&['self_link','join_circle','leave_circle'].includes(body.action)){
+  if(body.action==='self_link'){
+   const own=await ownStudentId(one,user.id);
+   if(own&&await one("SELECT id FROM students WHERE id=? AND mosque_id=? AND status!='deleted'",own,mid))return json({ok:true,student_id:own});
+   const me=await one('SELECT id,name,english_name,phone FROM users WHERE id=?',user.id);
+   const sid=id(),stamp=now();
+   await db.batch([
+    q("INSERT INTO students (id,mosque_id,circle_id,name,age,contact,notes,status,english_name,nationality,quran_level,joined_on,contact_mode,created_at) VALUES (?,?,NULL,?,NULL,?,?,'active',?,'','',?,'student',?)",sid,mid,me.name,me.phone||'','من فريق التعليم، ويسمّع كطالب',me.english_name||'',beirutDay(),stamp),
+    q('INSERT INTO student_codes (student_id) VALUES (?)',sid),
+    q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-student:'+user.id,sid),
+    q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','student-of-staff:'+sid,user.id),
+    audit(mid,'سجّل '+me.name+' حاله كطالب')
+   ]);
+   return json({ok:true,student_id:sid},201);
+  }
+  const sid=await ownStudentId(one,user.id);if(!sid)fail(400,'سجّل حالك كطالب أول');
+  const cid=String(body.circle_id||'');
+  const circle=await one("SELECT id,name,teacher_id FROM circles WHERE id=? AND mosque_id=? AND status='active'",cid,mid);if(!circle)fail(404,'الحلقة مش موجودة');
+  if(body.action==='join_circle'){
+   if(circle.teacher_id===user.id)fail(400,'هيدي حلقتك إنت. اختار حلقة عند أستاذ تاني.');
+   await db.batch([q('INSERT OR IGNORE INTO circle_enrollments (circle_id,student_id,created_at) VALUES (?,?,?)',cid,sid,now()),q('UPDATE students SET circle_id=? WHERE id=? AND mosque_id=? AND circle_id IS NULL',cid,sid,mid),audit(mid,'انضمّ '+user.name+' كطالب لحلقة '+circle.name)]);
+   return json({ok:true});
+  }
+  const fallback="(SELECT ce.circle_id FROM circle_enrollments ce WHERE ce.student_id=? AND ce.circle_id!=? LIMIT 1)";
+  await db.batch([q('DELETE FROM circle_enrollments WHERE circle_id=? AND student_id=?',cid,sid),q('UPDATE students SET circle_id='+fallback+' WHERE id=? AND circle_id=?',sid,cid,sid,cid),audit(mid,'طلع '+user.name+' كطالب من حلقة '+circle.name)]);
+  return json({ok:true});
  }
  if(user.role!=='primary')fail(403,'ربط فريق التعليم كطلاب من صلاحيات المشرف الأساسي');
  if(get){
