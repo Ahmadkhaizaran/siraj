@@ -896,3 +896,20 @@ html[data-theme=dark] .binaa-site{color:#F1EBDC}
 .circle-ring-choice .btn.primary.is-late{background:#c99a3b;border-color:#c99a3b}
 .recitation-eval-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .recitation-noshow{display:flex;gap:8px;align-items:center}
+/* Halaqa: students as tiles; a tile opens that student's own page */
+.student-tiles-panel{padding:16px;margin-bottom:16px}
+.student-tiles-panel h3{margin:0 0 2px}
+.student-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.student-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid var(--line,rgba(0,0,0,.08));background:var(--surface,#fff);cursor:pointer;font:inherit;color:var(--ink);position:relative}
+.student-tile:hover{border-color:color-mix(in oklab,var(--green) 40%,transparent)}
+.student-tile strong{font-size:15px;line-height:1.35}
+.student-tile small{color:var(--muted);font-size:12px}
+.student-tile-dot{position:absolute;inset-inline-end:12px;top:14px;width:10px;height:10px;border-radius:50%;background:#b9b3a6}
+.student-tile.is-present .student-tile-dot{background:#415f35}.student-tile.is-late .student-tile-dot{background:#c99a3b}.student-tile.is-absent .student-tile-dot{background:#a8432f}.student-tile.is-excused .student-tile-dot{background:#8fa0b8}
+.student-file-back{margin-bottom:12px}
+.student-file-history{padding:16px;margin-top:16px}
+.mk-performance{--mk:#0ea5e9}
+.rt-students .student-tile.is-on{border-color:var(--green);box-shadow:0 0 0 2px color-mix(in oklab,var(--green) 25%,transparent)}
+.rt-file-next{margin:6px 0}
+.rt-all>summary{cursor:pointer;font-weight:700;padding:12px 16px}
+.rt-all[open]>summary{border-bottom:1px solid var(--line,rgba(0,0,0,.08));margin-bottom:12px}
