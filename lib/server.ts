@@ -714,6 +714,8 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const encounters=await rows("SELECT cs.day,c.name AS circle_name,cr.status FROM circle_records cr JOIN circle_sessions cs ON cs.id=cr.session_id JOIN circles c ON c.id=cs.circle_id WHERE cr.student_id=? AND c.mosque_id=? ORDER BY cs.day DESC,c.name LIMIT 30",sid,mid);
    return json({circles:services.circles===false?[]:circles,encounters:services.circles===false?[]:encounters,memory:memory.map(m=>({...m,ranges:JSON.parse(m.ranges)})),assessments:evaluations});
   }
+  // Memorised parts change only inside a recitation: the halaqa session on its day or an individual recitation rating, by the teacher of that session. No edits from the student's file.
+  if(['memorization','memorization-batch'].includes(path)&&method==='POST')fail(403,'تعديل المحفوظ بيصير من لقاء التسميع بس، من أستاذ الطالب بيوم التسميع');
   if(path==='memorization-batch'&&method==='POST'){
    if(!['primary','supervisor','teacher'].includes(user.role))fail(403,'تحديث الحفظ من صلاحيات فريق الجهة');
    const mid=scope(body.mosque_id),sid=text(body.student_id,'الطالب',80);await studentAccess(sid,mid);await mosqueExists(mid);

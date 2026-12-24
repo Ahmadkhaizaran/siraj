@@ -86,15 +86,17 @@ function PageContent(){
  const groupCircles=['primary','supervisor'].includes(user?.role);
  const staffTabs=[
   ['overview','نظرة عامة',LayoutDashboard],
-  ['settings','حسابي',UserRound],
   ['my-circles','حلقاتي',BookOpen],
-  ...(data?.features?.individual_recitation?[['individual-recitation','التسميع',Mic] as const]:[]),
+  ['students','الطلاب',Users],
+  ...(user?.role!=='teacher'?[['team','فريق التعليم',UserRoundCog] as const]:[]),
   ['tools','الأدوات',Grid2X2],
+  ['settings','حسابي',UserRound],
   ...(user?.profile?.books?[['binaa','البناء المنهجي',Library] as const]:[]),
  ] as const;
- const administrativeTools=['race','students','reports','team','support'];
+ const administrativeTools=['race','reports','support'];
  const toolPages=[...administrativeTools,'calendar','quran','about'];
- const currentTab=circlePages.includes(page)?'my-circles':toolPages.includes(page)?'tools':page;
+ const currentTab=circlePages.includes(page)||page==='individual-recitation'?'my-circles':toolPages.includes(page)?'tools':page;
+ const studyTabs=data?.features?.individual_recitation&&!admin?<nav className="platform-section-tabs study-switch" aria-label="حلقاتي والتسميع الفردي"><button type="button" className={'btn '+(page!=='individual-recitation'?'primary':'secondary')} onClick={()=>navigate('my-circles')}><BookOpen size={16}/>الحلقات</button><button type="button" className={'btn '+(page==='individual-recitation'?'primary':'secondary')} onClick={()=>navigate('individual-recitation')}><Mic size={16}/>التسميع الفردي</button></nav>:null;
  const navigate=(requested:string,recitationDay?:string)=>{
   if(requested==='about'){
    setPage('about' as any);setToolsVisit(n=>n+1);window.scrollTo({top:0,behavior:'instant'});
@@ -189,6 +191,7 @@ function PageContent(){
      </div>
     </section>}
   </IslamicTools>}
+ {['my-circles','circles','individual-recitation'].includes(page)&&studyTabs}
  {page==='individual-recitation'&&data.features?.individual_recitation&&<IndividualRecitation initialDay={recitationStart} mosques={data.mosques} ownerPreview={false} role={user!.role}/>}
  {page==='binaa'&&user?.profile?.books&&<BinaaPage profile={user.profile}/>}
  {page==='race'&&<RanksBoard canManage={user?.role==='primary'}/>}

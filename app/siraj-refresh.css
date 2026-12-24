@@ -976,3 +976,18 @@ html[data-theme=dark] .binaa-site{color:#F1EBDC}
 .learning-fold>summary{cursor:pointer;font-weight:700;font-size:14px}
 .learning-fold[open]>summary{margin-bottom:10px}
 .learning-compact .quran-summary{margin-bottom:4px}
+/* سباق الاجتهاد: one student per row, tap to open their rank and marks underneath */
+.race-list{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.race-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line,rgba(0,0,0,.08));background:var(--surface,#fff);font:inherit;color:var(--ink);text-align:start}
+button.race-row{cursor:pointer}
+.race-list li.is-open .race-row{border-color:var(--green)}
+.race-place{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:color-mix(in oklab,var(--siraj-gold,#ddc48a) 30%,transparent)}
+.race-name{display:flex;flex-direction:column;min-width:0}
+.race-name strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.race-name small{color:var(--muted);font-size:12px}
+.race-points{font-size:15px;white-space:nowrap}
+.race-points small{font-weight:400;color:var(--muted);font-size:11px}
+.race-file{padding:10px 4px 4px}
+.race-file .mark-chips{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+@media (max-width:480px){.race-row{grid-template-columns:auto minmax(0,1fr) auto}.race-row .rank-badge{grid-column:2;grid-row:2;justify-self:start}.race-points{grid-column:3;grid-row:1}}
+.study-switch{margin-bottom:14px}
