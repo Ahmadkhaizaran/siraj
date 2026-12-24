@@ -943,3 +943,36 @@ html[data-theme=dark] .binaa-site{color:#F1EBDC}
 .encounter-details[open]>summary{padding-inline:4px}
 .encounter-details>p.muted{margin:0 4px 12px}
 .encounter-details .panel{box-shadow:none}
+/* Phone: students and teaching team as short rows instead of wide tables */
+@media (max-width:640px){
+ .list-students thead,.list-team thead{display:none}
+ .list-students,.list-team{width:100%}
+ .list-students tbody,.list-team tbody{display:block}
+ .list-students tr,.list-team tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:10px 14px;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}
+ .list-students td,.list-team td{padding:0;border:0;min-width:0}
+ .list-students .avatar,.list-team .avatar{width:32px;height:32px;font-size:12px}
+ .list-students .person,.list-team .person{gap:8px}
+ .list-students td:nth-child(1){grid-column:1;grid-row:1}
+ .list-students td:nth-child(2){grid-column:1;grid-row:2;font-size:12px;color:var(--muted)}
+ .list-students td:nth-child(3),.list-students td:nth-child(4){display:none}
+ .list-students td:nth-child(5){grid-column:2;grid-row:1;justify-self:end}
+ .list-students td:nth-child(6){grid-column:2;grid-row:2;display:flex;justify-content:flex-end;gap:2px}
+ .list-team .col-user,.list-team .col-mosque,.list-team .col-circles{display:none}
+ .list-team td:first-child{grid-column:1;grid-row:1}
+ .list-team .col-role{grid-column:1;grid-row:2}
+ .list-team .col-status{grid-column:2;grid-row:1;justify-self:end}
+ .list-team .col-actions{grid-column:1 / -1;grid-row:3}
+ .list-team .staff-account-actions{display:flex;flex-wrap:wrap;gap:6px}
+ .list-team .staff-account-actions .btn{min-height:32px;font-size:12px;padding:4px 10px}
+ .modal:has(.student-profile){width:100%;max-height:calc(100dvh - 16px)}
+ .student-profile{padding:16px}
+}
+/* Short student file: what they memorised, the rest folded */
+.memorized-chips{list-style:none;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px}
+.memorized-chips li{padding:5px 10px;border-radius:999px;background:color-mix(in oklab,var(--green) 9%,transparent);font-size:13px}
+.memorized-chips li.is-full{background:color-mix(in oklab,var(--green) 20%,transparent);font-weight:600}
+.memorized-chips small{color:var(--muted)}
+.learning-fold{border-top:1px solid var(--line,rgba(0,0,0,.08));padding:10px 0}
+.learning-fold>summary{cursor:pointer;font-weight:700;font-size:14px}
+.learning-fold[open]>summary{margin-bottom:10px}
+.learning-compact .quran-summary{margin-bottom:4px}
