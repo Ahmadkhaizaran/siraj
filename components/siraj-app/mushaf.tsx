@@ -5,7 +5,7 @@ import {SURAHS,JUZ_STARTS,juzFor} from '../../lib/quran';
 import {beirutToday,dailyTarget,markReading,type MeState} from '../../lib/siraj-me';
 import {ar,StarNumber,Segmented,Sheet} from './shared';
 import {fx} from './feedback';
-import {RECITERS,DEFAULT_RECITER,audioSrc,keptCount,useDownload,RecitationsSheet,reciterName} from './recitations';
+import {RECITERS,DEFAULT_RECITER,audioSrc,keptCount,useDownload,reciterName} from './recitations';
 
 type Ayah={number:number;text:string;juz:number};
 type Mushaf={surahs:{id:number;name:string;count:number;ayahs:Ayah[]}[]};
@@ -13,15 +13,14 @@ let mushafCache:Promise<Mushaf>|null=null;
 const loadMushaf=():Promise<Mushaf>=>{if(!mushafCache)mushafCache=fetch('/quran/hafs.json').then(r=>{if(!r.ok)throw Error('تعذّر تحميل المصحف');return r.json() as Promise<Mushaf>}).catch(e=>{mushafCache=null;throw e});return mushafCache!};
 const indic=(n:number)=>new Intl.NumberFormat('ar-EG').format(n);
 
-export function MushafTab({me,update,openReader}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void;openReader:(surah:number,ayah?:number)=>void}){
- const [view,setView]=useState<'surah'|'juz'>('surah'),[q,setQ]=useState(''),[recite,setRecite]=useState(false);
+export function MushafTab({me,openRecitations,openReader}:{me:MeState;openRecitations:()=>void;openReader:(surah:number,ayah?:number)=>void}){
+ const [view,setView]=useState<'surah'|'juz'>('surah'),[q,setQ]=useState('');
  const today=beirutToday(),read=me.days[today]?.ayahs||0,target=dailyTarget(me.plan);
  const pos=SURAHS[me.pos.surah-1];
  const list=SURAHS.filter(s=>!q||s.name.includes(q.trim())||String(s.id)===q.trim());
  return <div className="sj-page">
   <header className="sj-top"><div><h1>المصحف</h1><p className="sj-date">رواية حفص عن عاصم</p></div>
-   <button type="button" className="sj-chip-btn" onClick={()=>setRecite(true)}><Headphones size={17}/><span>التلاوات</span></button></header>
-  {recite&&<RecitationsSheet value={me.reciter||DEFAULT_RECITER} onPick={id=>update(st=>({...st,reciter:id}))} onClose={()=>setRecite(false)}/>}
+   <button type="button" className="sj-chip-btn" onClick={openRecitations}><Headphones size={17}/><span>التلاوات</span></button></header>
   <button type="button" className="sj-hero sj-continue" onClick={()=>openReader(me.pos.surah,me.pos.ayah)}>
    <span className="sj-hero-rays" aria-hidden="true"/>
    <div className="sj-hero-head"><span>{me.khatmaAyahs?'تابع من حيث وقفت':'ابدأ القراءة'}</span><small>الجزء {ar(juzFor(me.pos.surah,me.pos.ayah))}</small></div>

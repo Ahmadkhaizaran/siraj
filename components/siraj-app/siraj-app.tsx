@@ -4,6 +4,7 @@ import {House,BookOpen,Sprout,UserRound} from 'lucide-react';
 import {useMe,beirutToday,FARD,type DayLog} from '../../lib/siraj-me';
 import {Today} from './today';
 import {MushafTab,Reader} from './mushaf';
+import {RecitationsSheet,DEFAULT_RECITER} from './recitations';
 import {WorshipTab} from './worship';
 import {AccountTab} from './account';
 import {AdhkarSheet,TasbeehSheet,QiblaSheet} from './sheets';
@@ -13,7 +14,7 @@ import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 import {fx,type Fx} from './feedback';
 
 type Tab='today'|'mushaf'|'worship'|'me';
-type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|null;
+type Open={kind:'reader'|{kind:'recite'};surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|null;
 const TABS:[Tab,string,any][]=[['today','اليوم',House],['mushaf','المصحف',BookOpen],['worship','عباداتي',Sprout],['me','حسابي',UserRound]];
 
 export default function SirajApp(){
@@ -40,7 +41,7 @@ export default function SirajApp(){
   <span className="sj-bg" aria-hidden="true"/>
   <main className="sj-shell" id="siraj-main">
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat}/>}
-   {tab==='mushaf'&&<MushafTab me={me} update={update} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
+   {tab==='mushaf'&&<MushafTab me={me} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
    {tab==='worship'&&<WorshipTab me={me} update={update} updateDay={updateDay}/>}
    {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')}/>}
   </main>
@@ -51,6 +52,7 @@ export default function SirajApp(){
    {TABS.slice(2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
   </nav>
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}
+  {open?.kind==='recite'&&<RecitationsSheet value={me.reciter||DEFAULT_RECITER} onPick={id=>update(st=>({...st,reciter:id}))} onClose={()=>setOpen(null)}/>}
   {open?.kind==='adhkar'&&<AdhkarSheet start={open.cat} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
   {open?.kind==='tasbeeh'&&<TasbeehSheet me={me} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
   {open?.kind==='qibla'&&(()=>{const c=CITIES.find(x=>x.id===me.city)||CITIES[0],here=me.city==='here'&&me.coords;return <QiblaSheet lat={here?me.coords!.lat:c.lat} lng={here?me.coords!.lng:c.lng} place={here?'موقعك':c.name} onClose={()=>setOpen(null)}/>})()}
