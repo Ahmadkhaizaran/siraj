@@ -423,8 +423,8 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 @keyframes sj-dhikr-pop{0%{box-shadow:0 0 0 0 rgba(229,196,134,.0),var(--glass-shadow)}25%{transform:scale(1.02);box-shadow:0 0 0 4px rgba(229,196,134,.65),0 0 34px 4px rgba(229,196,134,.45)}100%{transform:none;box-shadow:var(--glass-shadow)}}
 .sj-dhikr.pop .sj-count{animation:sj-count-pop .6s cubic-bezier(.2,1.4,.3,1)}
 @keyframes sj-count-pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
-.sj-done{animation:sj-rise .6s cubic-bezier(.2,.9,.2,1) both}
-@keyframes sj-rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.sj-done{animation:sj-done-rise .6s cubic-bezier(.2,.9,.2,1) both}
+@keyframes sj-done-rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 .sj-done-seal{position:relative;z-index:1;width:64px;height:64px;display:grid;place-items:center;border-radius:20px;background:rgba(229,196,134,.16);border:1px solid rgba(229,196,134,.4);animation:sj-seal 2.4s ease-in-out infinite}
 @keyframes sj-seal{0%,100%{box-shadow:0 0 0 0 rgba(229,196,134,.35)}50%{box-shadow:0 0 0 10px rgba(229,196,134,0)}}
 .sj-done h2,.sj-done p,.sj-done blockquote,.sj-done .sj-hero-btn{position:relative;z-index:1}
