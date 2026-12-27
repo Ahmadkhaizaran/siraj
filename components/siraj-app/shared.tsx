@@ -1,0 +1,65 @@
+'use client';
+import {useEffect,useState,type ReactNode} from 'react';
+import {X} from 'lucide-react';
+import {CITIES,computePrayers,type CalcPrayer} from '../../lib/prayer-calc';
+import {beirutToday,type MeState} from '../../lib/siraj-me';
+import {addDays} from '../../lib/islamic-calendar';
+
+export type Row=Record<string,any>;
+export type AppUser={id:string;name:string;role:string;mosque_id?:string|null}|null;
+export const ar=(n:number)=>new Intl.NumberFormat('ar-LB').format(n);
+export const to12=(t:string)=>{const m=/^(\d{1,2}):(\d{2})/.exec(t);if(!m)return t;const h=Number(m[1]);return `${h%12||12}:${m[2]} ${h<12?'ص':'م'}`};
+export const gregLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
+export const hijriShort=(day:string)=>new Intl.DateTimeFormat('ar-LB-u-ca-islamic-umalqura',{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(day+'T12:00:00Z'));
+export const wait=(minutes:number)=>{if(minutes<1)return 'هلّق';const h=Math.floor(minutes/60),m=minutes%60;if(!h)return `بعد ${ar(m)} دقيقة`;return `بعد ${h===1?'ساعة':h===2?'ساعتين':ar(h)+' ساعات'}${m?` و${ar(m)} دقيقة`:''}`};
+
+/** The Siraj lamp (book + flame), drawn from the identity kit. */
+export function SirajMark({size=28,light=false}:{size?:number;light?:boolean}){
+ const page=light?'#FAF8F2':'#104D40';
+ return <svg width={size} height={size*1.02} viewBox="0 0 100 102" aria-hidden="true">
+  <path d="M0 43C20 46 38 56 46.5 75V102C36 95 24 91 14 89Q0 86 0 69V64C14 66 26 72 36 81C30 69 18 63 9 59C3 56 0 51 0 43Z" fill={page}/>
+  <g transform="translate(100 0) scale(-1 1)"><path d="M0 43C20 46 38 56 46.5 75V102C36 95 24 91 14 89Q0 86 0 69V64C14 66 26 72 36 81C30 69 18 63 9 59C3 56 0 51 0 43Z" fill={page}/></g>
+  <path d="M56 0C55 16 72 23 72 39C72 51 60 60 51 66C52 54 44 52 44 43C44 34 51 29 52 20C47 30 31 38 39 56C9 32 46 17 56 0Z" fill="#E5C486"/>
+ </svg>;
+}
+/** Eight-point star (Rub el Hizb) that frames surah and juz numbers. */
+export function StarNumber({n}:{n:number}){
+ return <span className="sj-star" aria-hidden="true"><svg viewBox="0 0 40 40"><g fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="9" y="9" width="22" height="22" rx="2"/><rect x="9" y="9" width="22" height="22" rx="2" transform="rotate(45 20 20)"/></g></svg><b>{ar(n)}</b></span>;
+}
+export function Ring({value,max,size=64,stroke=6,children}:{value:number;max:number;size?:number;stroke?:number;children?:ReactNode}){
+ const r=(size-stroke)/2,c=2*Math.PI*r,p=max?Math.min(1,value/max):0;
+ return <span className="sj-ring" style={{width:size,height:size}}><svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}><circle cx={size/2} cy={size/2} r={r} className="sj-ring-track" strokeWidth={stroke} fill="none"/><circle cx={size/2} cy={size/2} r={r} className="sj-ring-fill" strokeWidth={stroke} fill="none" strokeDasharray={c} strokeDashoffset={c*(1-p)} strokeLinecap="round" transform={`rotate(-90 ${size/2} ${size/2})`}/></svg><span>{children}</span></span>;
+}
+export function Segmented<T extends string>({value,options,onChange,label}:{value:T;options:[T,string][];onChange:(v:T)=>void;label:string}){
+ return <div className="sj-seg" role="tablist" aria-label={label}>{options.map(([k,t])=><button key={k} type="button" role="tab" aria-selected={value===k} className={value===k?'on':''} onClick={()=>onChange(k)}>{t}</button>)}</div>;
+}
+export function Sheet({title,onClose,children,full=false,tools}:{title:string;onClose:()=>void;children:ReactNode;full?:boolean;tools?:ReactNode}){
+ useEffect(()=>{const fn=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',fn);document.documentElement.classList.add('sj-locked');return()=>{document.removeEventListener('keydown',fn);document.documentElement.classList.remove('sj-locked')}},[onClose]);
+ return <div className="sj-sheet-wrap" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
+  <section className={'sj-sheet '+(full?'full':'')} role="dialog" aria-modal="true" aria-label={title}>
+   {!full&&<span className="sj-grabber" aria-hidden="true"/>}
+   <header><button type="button" className="sj-icon" aria-label="إغلاق" onClick={onClose}><X size={20}/></button><h2>{title}</h2><div className="sj-sheet-tools">{tools}</div></header>
+   <div className="sj-sheet-body">{children}</div>
+  </section>
+ </div>;
+}
+
+export type DayPrayers={prayers:CalcPrayer[];source:string;approx:boolean;tomorrowFajr:CalcPrayer};
+/** Prayer times: the mosque's published times for signed-in accounts, else computed for the chosen place. */
+export function usePrayers(me:MeState|null,user:AppUser):DayPrayers|null{
+ const [remote,setRemote]=useState<{prayers:CalcPrayer[];source:string}|null>(null);
+ const today=beirutToday();
+ useEffect(()=>{if(!user)return;let live=true;
+  fetch('/api/prayer-times',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+   const s=d?.schedule;if(!live||!s?.prayers?.length)return;
+   setRemote({prayers:s.prayers.map((p:Row)=>({key:p.key,name:p.name,time:to12(p.time),at:p.at})),source:s.mosque?'توقيت '+s.mosque:'توقيت مسجدك'});
+  }).catch(()=>{});return()=>{live=false}},[user?.id]);
+ if(!me)return null;
+ const city=CITIES.find(c=>c.id===me.city)||CITIES[0];
+ const lat=me.city==='here'&&me.coords?me.coords.lat:city.lat,lng=me.city==='here'&&me.coords?me.coords.lng:city.lng;
+ const placeName=me.city==='here'&&me.coords?'موقعك':city.name;
+ const computed=computePrayers(today,lat,lng),tomorrowFajr=computePrayers(addDays(today,1),lat,lng)[0];
+ if(remote)return {prayers:remote.prayers,source:remote.source,approx:false,tomorrowFajr};
+ return {prayers:computed,source:'توقيت '+placeName+' · تقريبي',approx:true,tomorrowFajr};
+}
+export function useNow(step=30000){const [now,setNow]=useState(()=>Date.now());useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),step);return()=>clearInterval(t)},[step]);return now}
