@@ -411,3 +411,4 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-session-noshow svg{color:#B4582E}
 .sj-session-summary{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:6px}
 .sj-session-summary li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:var(--chip);font-size:13.5px}
+.sj-session-map .quran-map-editor-heading,.sj-session-map h4{display:none}
