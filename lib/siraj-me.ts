@@ -73,8 +73,7 @@ export function markReading(s:MeState,day:string,surah:number,ayah:number):MeSta
 export const SUNNAH:[string,string,string][]=[
  ['fajr_before','سنّة الفجر','ركعتان قبل الفجر'],
  ['duha','الضحى','بعد الشروق بربع ساعة'],
- ['dhuhr_before','قبلية الظهر','أربع ركعات'],
- ['dhuhr_after','بعدية الظهر','ركعتان'],
+ ['dhuhr','سنّة الظهر','أربع ركعات'],
  ['maghrib_after','بعدية المغرب','ركعتان'],
  ['isha_after','بعدية العشاء','ركعتان'],
  ['witr','الوتر','ركعة أو أكثر'],

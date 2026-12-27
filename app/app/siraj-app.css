@@ -228,6 +228,8 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-legend i.m1{background:var(--cedar)}.sj-legend i.m2{background:var(--gold)}
 .sj-grid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px}
 .sj-grid thead th:first-child{width:52px}
+.sj-grid tr,.sj-grid tr:hover{background:none}
+.sj-grid th,.sj-grid td{border:0;background:transparent}
 .sj-grid th{font-size:11px;color:var(--faint);font-weight:600;padding:0}
 .sj-grid thead th span,.sj-grid thead th b{display:block;line-height:1.3}
 .sj-grid thead th b{font-family:'DM Sans',sans-serif;font-size:13px;color:var(--soft)}

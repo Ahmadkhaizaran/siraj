@@ -7,7 +7,7 @@ import {SirajMark,type AppUser} from './shared';
 
 const ROLE:Record<string,string>={student:'طالب',teacher:'معلّم',supervisor:'مشرف',primary:'المشرف الأساسي',admin:'مدير المنصّة',platform_supervisor:'مشرف المنصّة'};
 export function AccountTab({me,user,update,reset,openQibla}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;reset:()=>void;openQibla:()=>void}){
- const [locating,setLocating]=useState(''),[name,setName]=useState(me.name||'');
+ const [locating,setLocating]=useState(''),[name,setName]=useState(me.name||''),[sure,setSure]=useState(false);
  const locate=()=>{if(!navigator.geolocation){setLocating('جهازك ما بيدعم تحديد الموقع');return}setLocating('عم نحدّد موقعك…');
   navigator.geolocation.getCurrentPosition(p=>{update(s=>({...s,city:'here',coords:{lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)}}));setLocating('')},()=>setLocating('ما قدرنا نحدّد موقعك. اختار مدينة.'),{timeout:12000,maximumAge:3600000})};
  const display=user?.name||me.name||'';
@@ -27,7 +27,7 @@ export function AccountTab({me,user,update,reset,openQibla}:{me:MeState;user:App
    <p className="sj-hint">{locating||'المواقيت محسوبة على الجهاز وتقريبية. لما تدخل بحساب مسجدك بتطلعلك مواقيت مسجدك.'}</p>
   </section>}
   <button type="button" className="sj-glass sj-card sj-join" onClick={openQibla}><span className="sj-join-icon"><Compass size={20}/></span><span><b>اتجاه القبلة</b><small>بالبوصلة أو بالخريطة</small></span><ChevronLeft size={18}/></button>
-  <button type="button" className="sj-btn danger wide" onClick={()=>{if(window.confirm('تمسح سجلّ صلواتك وورْدك وصيامك من هالجهاز؟ ما بيرجع.'))reset()}}><Trash2 size={16}/>امسح سجلّي من هالجهاز</button>
+  <button type="button" className="sj-btn danger wide" onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);reset()}}><Trash2 size={16}/>{sure?'متأكد؟ كبوس كمان مرّة، ما بيرجع':'امسح سجلّي من هالجهاز'}</button>
   <p className="sj-source">سِراج · نسخة تجريبية</p>
  </div>;
 }

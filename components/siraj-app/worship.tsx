@@ -66,7 +66,7 @@ function Fasting({me,updateDay}:{me:MeState;updateDay:(day:string,fn:(d:DayLog)=
   <div className="sj-duo"><div className="sj-glass sj-stat gold"><strong>{ar(fasted)}</strong><span>أيام صمتها بآخر ٣٠ يوم</span></div><button type="button" className={'sj-glass sj-stat '+(me.days[today]?.fast?'on':'')} onClick={()=>updateDay(today,d=>({...d,fast:!d.fast}))}><strong>{me.days[today]?.fast?'✓':'○'}</strong><span>{me.days[today]?.fast?'صايم اليوم':'سجّل صيام اليوم'}</span></button></div>
   <section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>أيام قادمة يُستحبّ صيامها</h3></div>
-   <ul className="sj-list">{ahead.map(d=><li key={d.day}><div><span className="sj-date-chip"><b>{ar(dayNum(d.day))}</b><small>{weekday(d.day)}</small></span><span><b>{d.forbidden||d.tags.map(t=>t.label).join(' · ')}</b><small>{hijriShort(d.day)}</small></span></div></li>)}</ul>
+   <ul className="sj-list">{ahead.map(d=><li key={d.day}><div><span className="sj-date-chip"><b>{ar(dayNum(d.day))}</b><small>{weekday(d.day)}</small></span><span><b>{d.forbidden||'صيام '+d.tags.map(t=>t.label).join(' · ')}</b><small>{hijriShort(d.day)}</small></span></div></li>)}</ul>
   </section>
   <section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>آخر ١٤ يوم</h3></div>
@@ -77,8 +77,9 @@ function Fasting({me,updateDay}:{me:MeState;updateDay:(day:string,fn:(d:DayLog)=
 
 const PLANS:[number,string][]=[[10,'١٠ أيام'],[15,'١٥ يوم'],[30,'شهر'],[60,'شهرين'],[120,'٤ أشهر']];
 function Khatma({me,update}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void}){
- const pct=Math.round(me.khatmaAyahs/TOTAL_AYAHS*100),target=dailyTarget(me.plan);
+ const raw=me.khatmaAyahs/TOTAL_AYAHS*100,pct=raw>0&&raw<10?Math.round(raw*10)/10:Math.round(raw),target=dailyTarget(me.plan);
  const left=TOTAL_AYAHS-me.khatmaAyahs,daysLeft=Math.ceil(left/target);
+ const [sure,setSure]=useState(false);
  return <>
   <section className="sj-glass sj-card sj-khatma">
    <Ring value={me.khatmaAyahs} max={TOTAL_AYAHS} size={150} stroke={12}><b>{ar(pct)}٪</b><small>من الختمة</small></Ring>
@@ -87,7 +88,7 @@ function Khatma({me,update}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void})
   <section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>ختمة كل</h3><span className="sj-pill">{ar(target)} آية باليوم</span></div>
    <div className="sj-chips">{PLANS.map(([d,t])=><button key={d} type="button" className={me.plan===d?'on':''} onClick={()=>update(s=>({...s,plan:d}))}>{t}</button>)}</div>
-   {me.khatmaAyahs>0&&<button type="button" className="sj-btn ghost wide" onClick={()=>{if(window.confirm('تبدأ ختمة جديدة من الفاتحة؟'))update(s=>({...s,khatmaAyahs:0,khatmaStart:beirutToday(),pos:{surah:1,ayah:1}}))}}><RotateCcw size={16}/>ابدأ ختمة جديدة</button>}
+   {me.khatmaAyahs>0&&<button type="button" className={'sj-btn wide '+(sure?'danger':'ghost')} onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);update(s=>({...s,khatmaAyahs:0,khatmaStart:beirutToday(),pos:{surah:1,ayah:1}}))}}><RotateCcw size={16}/>{sure?'متأكد؟ كبوس كمان مرّة لتبدأ من الفاتحة':'ابدأ ختمة جديدة'}</button>}
   </section>
  </>;
 }
