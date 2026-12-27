@@ -11,6 +11,7 @@ let mushafCache:Promise<Mushaf>|null=null;
 const loadMushaf=():Promise<Mushaf>=>{if(!mushafCache)mushafCache=fetch('/quran/hafs.json').then(r=>{if(!r.ok)throw Error('تعذّر تحميل المصحف');return r.json() as Promise<Mushaf>}).catch(e=>{mushafCache=null;throw e});return mushafCache!};
 /** Recitations are played per ayah from EveryAyah in the reader's browser; nothing is stored by Siraj. */
 const RECITERS:[string,string][]=[['Husary_128kbps','الحصري'],['Minshawy_Murattal_128kbps','المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط'],['Alafasy_128kbps','العفاسي']];
+const indic=(n:number)=>new Intl.NumberFormat('ar-EG').format(n);
 const audioUrl=(r:string,s:number,a:number)=>`https://everyayah.com/data/${r}/${String(s).padStart(3,'0')}${String(a).padStart(3,'0')}.mp3`;
 
 export function MushafTab({me,openReader}:{me:MeState;openReader:(surah:number,ayah?:number)=>void}){
@@ -66,7 +67,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
     {current!==1&&current!==9&&<p className="sj-basmala">{data!.surahs[0].ayahs[0].text}</p>}
     <p className="sj-ayahs" style={{fontSize:size}}>
      {s.ayahs.map(a=>{const text=current!==1&&a.number===1&&a.text.startsWith('بِسْمِ')?a.text.split(/\s+/).slice(4).join(' '):a.text;
-      return <span key={a.number} data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{ar(a.number)}</i> </span>})}
+      return <span key={a.number} data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{indic(a.number)}</i> </span>})}
     </p>
     <nav className="sj-reader-nav">
      {current<114&&<button type="button" className="sj-btn ghost" onClick={()=>go(current+1)}><ChevronRight size={16}/>سورة {SURAHS[current].name}</button>}

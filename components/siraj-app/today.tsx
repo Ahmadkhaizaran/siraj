@@ -48,7 +48,7 @@ function PrayerChecklist({day,prayers,now,onDay}:{day:DayLog;prayers:DayPrayers|
  const done=FARD.filter(([k])=>marks[k]).length,together=FARD.filter(([k])=>marks[k]===2).length;
  const cycle=(k:string)=>onDay(d=>{const p={...(d.prayers||{})};p[k]=(((p[k]||0)+1)%3) as PrayerMark;return {...d,prayers:p}});
  return <section className="sj-glass sj-card">
-  <div className="sj-card-head"><h3>صلواتي اليوم</h3><span className="sj-pills"><span className="sj-pill">{ar(done)} من ٥</span>{together>0&&<span className="sj-pill gold">{ar(together)} بجماعة</span>}</span></div>
+  <div className="sj-card-head"><h3>صلواتي اليوم</h3><span className="sj-pills"><span className="sj-pill">{ar(done)} من 5</span>{together>0&&<span className="sj-pill gold">{ar(together)} بجماعة</span>}</span></div>
   <div className="sj-prayer-row">{FARD.map(([k,name])=>{const at=prayers?.prayers.find(p=>p.key===k)?.at,due=at?at<=now:true,m=marks[k]||0;
    return <button key={k} type="button" className={'sj-prayer m'+m+(due?'':' later')} onClick={()=>cycle(k)} aria-label={name+(m===2?': صليتها بجماعة':m===1?': صليتها':': ما سجّلتها')}>
     <span className="sj-prayer-dot">{m?<Check size={18} strokeWidth={2.6}/>:null}</span><b>{name}</b><small>{m===2?'بجماعة':m===1?'صلّيت':due?'سجّل':'لسّا'}</small>

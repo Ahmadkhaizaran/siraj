@@ -21,20 +21,20 @@ export function MomentPanel({me,prayers,now,onDay,open,onClose,tell}:{me:MeState
  const deeds:Deed[]=[];
  const mark=(k:string,m:PrayerMark,name:string)=>{onDay(d=>({...d,prayers:{...(d.prayers||{}),[k]:Math.max(m,(d.prayers||{})[k]||0) as PrayerMark}}));tell((m===2?'تقبّل الله، صلاة '+name+' بجماعة':'تقبّل الله، سجّلت صلاة '+name));onClose()};
  const due=FARD.filter(([k])=>{const t=at(k);return t!==undefined&&t<=now&&!day.prayers?.[k]}).pop();
- if(due)deeds.push({key:'prayer',icon:Check,title:'صلاة '+due[1],note:(()=>{const i=FARD.findIndex(([k])=>k===due[0]);const end=due[0]==='fajr'?sunrise:at(FARD[i+1]?.[0]||'');return end!==undefined&&now>=end?'وقتها مضى. إذا صلّيتها سجّلها، وإلا اقضيها هلّق.':'دخل وقتها، سجّلها إذا صلّيت.'})(),verse:'وَأَقِمِ الصَّلَاةَ لِذِكْرِي',source:'طه: ١٤',
+ if(due)deeds.push({key:'prayer',icon:Check,title:'صلاة '+due[1],note:(()=>{const i=FARD.findIndex(([k])=>k===due[0]);const end=due[0]==='fajr'?sunrise:at(FARD[i+1]?.[0]||'');return end!==undefined&&now>=end?'وقتها مضى. إذا صلّيتها سجّلها، وإلا اقضيها هلّق.':'دخل وقتها، سجّلها إذا صلّيت.'})(),verse:'وَأَقِمِ الصَّلَاةَ لِذِكْرِي',source:'طه: 14',
   actions:[{label:'صلّيت',icon:Check,run:()=>mark(due[0],1,due[1])},{label:'بجماعة',icon:Users,run:()=>mark(due[0],2,due[1]),soft:true}]});
  const morning=fajr!==undefined&&dhuhr!==undefined&&now>=fajr&&now<dhuhr,evening=asr!==undefined&&now>=asr&&(isha===undefined||now<isha+90*60000);
- if(morning&&!day.adhkar?.morning)deeds.push({key:'am',icon:Sun,title:'أذكار الصباح',note:'حصن يومك من أوّله.',verse:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',source:'الرعد: ٢٨',actions:[{label:'ابدأ',icon:Sun,run:()=>open('adhkar','morning')}]});
- if(evening&&!day.adhkar?.evening)deeds.push({key:'pm',icon:Moon,title:'أذكار المساء',note:'ختام نهارك بذكر الله.',verse:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',source:'الرعد: ٢٨',actions:[{label:'ابدأ',icon:Moon,run:()=>open('adhkar','evening')}]});
- if(sunrise!==undefined&&dhuhr!==undefined&&now>=sunrise+20*60000&&now<dhuhr-10*60000&&!day.sunnah?.duha)deeds.push({key:'duha',icon:Sunrise,title:'صلاة الضحى',note:'وقتها هلّق، ولو ركعتين.',verse:'وَالضُّحَىٰ',source:'الضحى: ١',
+ if(morning&&!day.adhkar?.morning)deeds.push({key:'am',icon:Sun,title:'أذكار الصباح',note:'حصن يومك من أوّله.',verse:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',source:'الرعد: 28',actions:[{label:'ابدأ',icon:Sun,run:()=>open('adhkar','morning')}]});
+ if(evening&&!day.adhkar?.evening)deeds.push({key:'pm',icon:Moon,title:'أذكار المساء',note:'ختام نهارك بذكر الله.',verse:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',source:'الرعد: 28',actions:[{label:'ابدأ',icon:Moon,run:()=>open('adhkar','evening')}]});
+ if(sunrise!==undefined&&dhuhr!==undefined&&now>=sunrise+20*60000&&now<dhuhr-10*60000&&!day.sunnah?.duha)deeds.push({key:'duha',icon:Sunrise,title:'صلاة الضحى',note:'وقتها هلّق، ولو ركعتين.',verse:'وَالضُّحَىٰ',source:'الضحى: 1',
   actions:[{label:'صلّيتها',icon:Check,run:()=>{onDay(d=>({...d,sunnah:{...(d.sunnah||{}),duha:true}}));tell('تقبّل الله');onClose()}}]});
  const night=isha!==undefined&&(now>=isha||(fajr!==undefined&&now<fajr));
- if(night&&!day.sunnah?.witr)deeds.push({key:'witr',icon:Moon,title:'الوتر قبل النوم',note:'ركعة أو أكثر تختم فيها ليلك.',verse:'وَبِالْأَسْحَارِ هُمْ يَسْتَغْفِرُونَ',source:'الذاريات: ١٨',
+ if(night&&!day.sunnah?.witr)deeds.push({key:'witr',icon:Moon,title:'الوتر قبل النوم',note:'ركعة أو أكثر تختم فيها ليلك.',verse:'وَبِالْأَسْحَارِ هُمْ يَسْتَغْفِرُونَ',source:'الذاريات: 18',
   actions:[{label:'صلّيته',icon:Check,run:()=>{onDay(d=>({...d,sunnah:{...(d.sunnah||{}),witr:true}}));tell('تقبّل الله');onClose()}},{label:'أذكار النوم',run:()=>open('adhkar','bedtime'),soft:true}]});
  const tomorrow=fastingPlan(addDays(today,1),1)[0];
- if(maghrib!==undefined&&now>=maghrib&&tomorrow&&tomorrow.day===addDays(today,1)&&tomorrow.tags.length&&!tomorrow.forbidden)deeds.push({key:'fast',icon:Sparkles,title:'بكرا '+tomorrow.tags.map(t=>t.label).join(' · '),note:'يوم يُستحبّ صيامه، فيك تنويه من هلّق.',verse:'وَأَن تَصُومُوا خَيْرٌ لَّكُمْ',source:'البقرة: ١٨٤',actions:[]});
+ if(maghrib!==undefined&&now>=maghrib&&tomorrow&&tomorrow.day===addDays(today,1)&&tomorrow.tags.length&&!tomorrow.forbidden)deeds.push({key:'fast',icon:Sparkles,title:'بكرا '+tomorrow.tags.map(t=>t.label).join(' · '),note:'يوم يُستحبّ صيامه، فيك تنويه من هلّق.',verse:'وَأَن تَصُومُوا خَيْرٌ لَّكُمْ',source:'البقرة: 184',actions:[]});
  const target=dailyTarget(me.plan),read=day.ayahs||0;
- if(read<target)deeds.push({key:'wird',icon:BookOpen,title:'وِردك اليوم',note:`باقيلك ${ar(target-read)} آية لتخلّص وردك.`,verse:'فَاقْرَءُوا مَا تَيَسَّرَ مِنَ الْقُرْآنِ',source:'المزمل: ٢٠',actions:[{label:'كمّل القراءة',icon:BookOpen,run:()=>open('reader')}]});
+ if(read<target)deeds.push({key:'wird',icon:BookOpen,title:'وِردك اليوم',note:`باقيلك ${ar(target-read)} آية لتخلّص وردك.`,verse:'فَاقْرَءُوا مَا تَيَسَّرَ مِنَ الْقُرْآنِ',source:'المزمل: 20',actions:[{label:'كمّل القراءة',icon:BookOpen,run:()=>open('reader')}]});
  const main=deeds[0],more=deeds.slice(1,3);
  const moment=fajr!==undefined&&now<fajr?'آخر الليل':sunrise!==undefined&&now<sunrise?'بعد الفجر':dhuhr!==undefined&&now<dhuhr?'الضحى':asr!==undefined&&now<asr?'بعد الظهر':maghrib!==undefined&&now<maghrib?'بعد العصر':isha!==undefined&&now<isha?'بعد المغرب':'الليل';
  return <div className="sj-moment-veil" onClick={onClose}>
