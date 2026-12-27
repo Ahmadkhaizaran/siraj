@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Check,RotateCcw,Sparkles} from 'lucide-react';
+import {Check,RotateCcw,Sparkles,Compass} from 'lucide-react';
 import {adhkarFor,UNLIMITED} from '../../lib/adhkar';
 import {beirutToday,type MeState,type DayLog} from '../../lib/siraj-me';
 import {ar,Segmented,Sheet} from './shared';
@@ -47,6 +47,44 @@ export function TasbeehSheet({me,onClose,updateDay}:{me:MeState;onClose:()=>void
    </button>
    <div className="sj-chips center">{GOALS.map(g=><button key={g} type="button" className={goal===g?'on':''} onClick={()=>setGoal(g)}>{g?ar(g):'∞'}</button>)}<button type="button" onClick={()=>setN(0)} aria-label="صفّر العدّاد"><RotateCcw size={15}/></button></div>
    <p className="sj-hint">مجموع تسبيحك اليوم: {ar(today)}</p>
+  </div>
+ </Sheet>;
+}
+
+/* ───────── القبلة ───────── */
+const KAABA={lat:21.4225,lng:39.8262};
+export function qiblaBearing(lat:number,lng:number){const r=Math.PI/180,f1=lat*r,f2=KAABA.lat*r,dl=(KAABA.lng-lng)*r;
+ const y=Math.sin(dl)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl);return (Math.atan2(y,x)/r+360)%360}
+export function QiblaSheet({lat,lng,place,onClose}:{lat:number;lng:number;place:string;onClose:()=>void}){
+ const bearing=qiblaBearing(lat,lng);
+ const [heading,setHeading]=useState<number|null>(null),[msg,setMsg]=useState('');
+ useEffect(()=>()=>{window.removeEventListener('deviceorientation',onTurn as any,true);window.removeEventListener('deviceorientationabsolute',onTurn as any,true)},[]);
+ function onTurn(e:DeviceOrientationEvent&{webkitCompassHeading?:number}){const h=typeof e.webkitCompassHeading==='number'?e.webkitCompassHeading:e.absolute&&e.alpha!==null?360-e.alpha:null;if(h!==null)setHeading(h)}
+ const start=async()=>{setMsg('');const D:any=(window as any).DeviceOrientationEvent;if(!D){setMsg('جهازك ما فيه بوصلة. استعمل الزاوية من الشمال.');return}
+  try{if(typeof D.requestPermission==='function'){const ok=await D.requestPermission();if(ok!=='granted'){setMsg('لازم تسمح بالحركة لتشتغل البوصلة.');return}}
+   window.addEventListener('deviceorientationabsolute',onTurn as any,true);window.addEventListener('deviceorientation',onTurn as any,true);setMsg('دوّر التلفون لحتى يصير السهم الدهبي لفوق.')}catch{setMsg('ما قدرنا نشغّل البوصلة.')}};
+ const dial=heading===null?0:-heading,needle=bearing+dial;
+ const aligned=heading!==null&&Math.abs(((needle%360)+540)%360-180)<6;
+ return <Sheet title="اتجاه القبلة" onClose={onClose}>
+  <div className="sj-qibla">
+   <p className="sj-qibla-info">{place} · <b>{ar(Math.round(bearing))}°</b> من الشمال</p>
+   <div className={'sj-compass'+(aligned?' aligned':'')}>
+    <svg viewBox="0 0 240 240" aria-hidden="true">
+     <g style={{transform:`rotate(${dial}deg)`,transformOrigin:'120px 120px',transition:'transform .3s'}}>
+      <circle cx="120" cy="120" r="108" className="sj-compass-face"/>
+      {Array.from({length:72},(_,i)=><line key={i} x1="120" y1="16" x2="120" y2={i%18===0?30:i%2===0?24:20} transform={`rotate(${i*5} 120 120)`} className={i%18===0?'major':'minor'}/>)}
+      {[['ش',0],['شر',90],['ج',180],['غ',270]].map(([t,a])=><text key={t as string} x="120" y="46" transform={`rotate(${a} 120 120)`} className="sj-compass-letter">{t}</text>)}
+     </g>
+     <g style={{transform:`rotate(${needle}deg)`,transformOrigin:'120px 120px',transition:'transform .3s'}}>
+      <path d="M120 34 L130 120 L120 132 L110 120 Z" className="sj-needle"/>
+      <path d="M120 206 L127 120 L113 120 Z" className="sj-needle-tail"/>
+      <rect x="110" y="38" width="20" height="20" rx="2" className="sj-kaaba"/><rect x="110" y="43" width="20" height="3" className="sj-kaaba-band"/>
+     </g>
+     <circle cx="120" cy="120" r="7" className="sj-compass-pin"/>
+    </svg>
+   </div>
+   <p className="sj-hint center">{aligned?'إنت باتجاه القبلة، تقبّل الله':msg||'السهم الدهبي بيدلّ عالقبلة لما يكون أعلى الشاشة للشمال.'}</p>
+   <button type="button" className="sj-btn" onClick={start}><Compass size={17}/>شغّل البوصلة</button>
   </div>
  </Sheet>;
 }

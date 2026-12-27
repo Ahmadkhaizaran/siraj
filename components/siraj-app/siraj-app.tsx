@@ -2,12 +2,12 @@
 import {useCallback,useEffect,useState} from 'react';
 import {House,BookOpen,Sprout,UserRound} from 'lucide-react';
 import {useMe,beirutToday,FARD,type DayLog} from '../../lib/siraj-me';
-import {Qibla} from '../siraj-tools';
 import {Today} from './today';
 import {MushafTab,Reader} from './mushaf';
 import {WorshipTab} from './worship';
 import {AccountTab} from './account';
-import {AdhkarSheet,TasbeehSheet} from './sheets';
+import {AdhkarSheet,TasbeehSheet,QiblaSheet} from './sheets';
+import {CITIES} from '../../lib/prayer-calc';
 import {MomentPanel} from './moment';
 import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 
@@ -52,7 +52,7 @@ export default function SirajApp(){
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}
   {open?.kind==='adhkar'&&<AdhkarSheet start={open.cat} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
   {open?.kind==='tasbeeh'&&<TasbeehSheet me={me} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
-  {open?.kind==='qibla'&&<Sheet title="اتجاه القبلة" onClose={()=>setOpen(null)}><div className="sj-qibla"><Qibla/></div></Sheet>}
+  {open?.kind==='qibla'&&(()=>{const c=CITIES.find(x=>x.id===me.city)||CITIES[0],here=me.city==='here'&&me.coords;return <QiblaSheet lat={here?me.coords!.lat:c.lat} lng={here?me.coords!.lng:c.lng} place={here?'موقعك':c.name} onClose={()=>setOpen(null)}/>})()}
   {toast&&<p className="sj-toast" role="status">{toast}</p>}
  </div>;
 }

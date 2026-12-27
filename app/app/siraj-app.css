@@ -286,7 +286,20 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-bead .sj-ring-fill{stroke:var(--gold-2)}
 .sj-bead strong{font-family:'DM Sans',sans-serif;font-size:58px;line-height:1;font-weight:700;color:var(--gold)}
 .sj-bead small{font-size:13px;color:rgba(246,239,221,.75)}
-.sj-qibla{padding:10px 16px 30px}
+.sj-qibla{padding:10px 16px 30px;display:grid;justify-items:center;gap:12px}
+.sj-qibla-info{font-size:14px;color:var(--soft)}.sj-qibla-info b{color:var(--cedar);font-family:'DM Sans','Noto Sans Arabic',sans-serif}
+.sj-compass{width:min(72vw,260px);aspect-ratio:1;border-radius:50%;padding:10px;background:radial-gradient(circle at 50% 30%,#fff,rgba(250,246,236,.9));border:1px solid rgba(229,196,134,.6);box-shadow:0 0 0 6px rgba(255,255,255,.5),0 24px 44px -20px rgba(10,48,40,.45),0 1px 0 #fff inset;transition:box-shadow .3s}
+.sj-compass.aligned{box-shadow:0 0 0 6px rgba(229,196,134,.45),0 0 40px 6px rgba(229,196,134,.5),0 24px 44px -20px rgba(10,48,40,.45)}
+.sj-compass svg{width:100%;height:100%}
+.sj-compass-face{fill:none;stroke:rgba(16,77,64,.12);stroke-width:1.5}
+.sj-compass line.minor{stroke:rgba(16,77,64,.25);stroke-width:1}
+.sj-compass line.major{stroke:var(--cedar);stroke-width:2}
+.sj-compass-letter{font-family:'Noto Sans Arabic',sans-serif;font-size:14px;font-weight:700;fill:var(--cedar);text-anchor:middle}
+.sj-needle{fill:var(--gold-2);stroke:#9A7428;stroke-width:.6}
+.sj-needle-tail{fill:rgba(16,77,64,.25)}
+.sj-kaaba{fill:#1C1C1C}.sj-kaaba-band{fill:var(--gold)}
+.sj-compass-pin{fill:var(--cedar);stroke:var(--gold);stroke-width:2}
+.sj-hint.center{text-align:center}
 
 /* Profile */
 .sj-profile{display:flex;align-items:center;gap:14px}
