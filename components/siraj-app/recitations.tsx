@@ -96,7 +96,7 @@ export function RecitationsSheet({value,onPick,onClose}:{value:string;onPick:(id
     return <li key={r.id} className={mine?'on':''}>
      <button type="button" className="sj-reciter-pick" onClick={()=>onPick(r.id)} aria-pressed={mine}>
       <span className="sj-reciter-check" aria-hidden="true">{mine?<Check size={16}/>:null}</span>
-      <span className="sj-index-name"><b>{r.name}</b><small>{r.style}{full?' · محمّل كامل':k?` · محمّل ${ar(Math.round(k/TOTAL*100))}%`:''}</small></span>
+      <span className="sj-index-name"><b>{r.name}</b><small>{r.style}{full?' · محمّل كامل':k?` · محمّل ${ar(Math.max(1,Math.round(k/TOTAL*100)))}%`:''}</small></span>
      </button>
      <button type="button" className="sj-icon" aria-label={(sample===r.id?'وقّف ':'اسمع ')+r.name} onClick={()=>listen(r.id)}>{sample===r.id?<Pause size={18}/>:<Headphones size={18}/>}</button>
      {busy?<button type="button" className="sj-icon sj-dl-busy" aria-label="وقّف التحميل" onClick={dl.stop}><span>{ar(Math.floor(dl.job!.done/dl.job!.total*100))}%</span><X size={14}/></button>
