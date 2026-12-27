@@ -22,6 +22,10 @@ export function Today({me,user,prayers,now,onDay,open}:{me:MeState;user:AppUser;
   </header>
   <NextPrayer prayers={prayers} now={now}/>
   <PrayerChecklist day={day} prayers={prayers} now={now} onDay={onDay}/>
+  <div className="sj-duo">
+   <WirdTile me={me} day={day} onOpen={()=>open('reader')}/>
+   <AdhkarTile day={day} hour={hour} onOpen={cat=>open('adhkar',cat)}/>
+  </div>
   <FastingCard day={day} today={today} onDay={onDay}/>
   <MosqueCard user={user} now={now}/>
  </div>;
@@ -144,14 +148,10 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
    <ul className="sj-list">{follow.slice(0,5).map(({slot,day})=><li key={slot.id+day}><button type="button" onClick={()=>setOpen({id:slot.id,day})}><span className="sj-avatar">{name(slot.student_id)[0]}</span><span><b>{name(slot.student_id)}</b><small>{new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} · <bdi>{clock(slot.minute)}</bdi></small></span><em className="sj-tag due">قيّم</em><ChevronLeft size={16}/></button></li>)}</ul>
   </section>}
   <div className="sj-duo">
-   <WirdTile me={me} day={day} onOpen={()=>open('reader')}/>
-   <AdhkarTile day={day} hour={hour} onOpen={cat=>open('adhkar',cat)}/>
-  </div>
-  <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
-  <div className="sj-duo">
    <a className="sj-glass sj-stat" href="/?go=individual-recitation"><strong>{ar(people)}</strong><span>طلابي</span></a>
    <div className={'sj-glass sj-stat '+(follow.length?'warn':'')}><strong>{ar(follow.length)}</strong><span>بلا تقييم</span></div>
   </div>
+  <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
   {session&&open&&user.mosque_id&&<RecitationSession mosque={user.mosque_id} role={user.role} slot={session} day={open.day} student={studentOf(session.student_id)||{name:'طالب'}} data={data} onClose={()=>setOpen(null)} onSaved={msg=>{setToast(msg);setTick(n=>n+1)}}/>}
   {toast&&<div className="sj-toast" role="status">{toast}</div>}
  </>;
