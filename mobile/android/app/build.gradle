@@ -23,8 +23,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The upload key comes from GitHub secrets at build time (never from the repository).
+    // Without them the release bundle is built unsigned.
+    signingConfigs {
+        release {
+            if (System.getenv("SIRAJ_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("SIRAJ_KEYSTORE_PATH"))
+                storePassword System.getenv("SIRAJ_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("SIRAJ_KEY_ALIAS") ?: "siraj-upload"
+                keyPassword System.getenv("SIRAJ_KEY_PASSWORD") ?: System.getenv("SIRAJ_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("SIRAJ_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

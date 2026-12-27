@@ -1,8 +1,9 @@
 name: Build Siraj Android app
 
 # Builds the Android app (mobile/) into:
-#   - siraj-release-unsigned.aab : the file for Google Play, signed afterwards with the upload key
-#     (the key is never stored in GitHub).
+#   - siraj-play-upload.aab : the file for Google Play, signed with the upload key kept in the
+#     repository secrets SIRAJ_UPLOAD_KEYSTORE_B64 and SIRAJ_UPLOAD_KEYSTORE_PASSWORD
+#     (siraj-release-unsigned.aab while those secrets are not set).
 #   - siraj-test.apk : a debug build to install on a phone and try.
 # The app opens the live site, so normal website changes reach it with no new build.
 # A new build is only needed when something under mobile/ changes.
@@ -47,7 +48,22 @@ jobs:
       - name: Copy the web shell and plugins into the Android project
         run: npx cap sync android
 
-      - name: Build the Play bundle (unsigned) and a test APK
+      - name: Load the upload key (only if the repository secrets are set)
+        env:
+          KEYSTORE_B64: ${{ secrets.SIRAJ_UPLOAD_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SIRAJ_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/siraj-upload.jks"
+            echo "SIRAJ_KEYSTORE_PATH=$RUNNER_TEMP/siraj-upload.jks" >> "$GITHUB_ENV"
+            echo "SIRAJ_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGNED=yes" >> "$GITHUB_ENV"
+          else
+            echo "No upload key secrets yet: the Play bundle will be unsigned."
+            echo "SIGNED=no" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the Play bundle and a test APK
         working-directory: mobile/android
         run: |
           chmod +x gradlew
@@ -56,10 +72,15 @@ jobs:
       - name: Name the files
         run: |
           mkdir -p ../out
-          cp android/app/build/outputs/bundle/release/app-release.aab ../out/siraj-release-unsigned.aab
+          if [ "$SIGNED" = yes ]; then name=siraj-play-upload.aab; else name=siraj-release-unsigned.aab; fi
+          cp android/app/build/outputs/bundle/release/app-release.aab "../out/$name"
           cp android/app/build/outputs/apk/debug/app-debug.apk ../out/siraj-test.apk
           echo "versionCode $SIRAJ_VERSION_CODE, versionName $SIRAJ_VERSION_NAME" > ../out/version.txt
           ls -la ../out
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/siraj-upload.jks"
 
       - uses: actions/upload-artifact@v4
         with:
