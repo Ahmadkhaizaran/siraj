@@ -147,3 +147,5 @@ html[data-theme="dark"] .welcome-banner .art-dot{border-color:#e7c778}
 .student-home .memory-surahs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
 .student-home .student-welcome-card{border-radius:24px;}
 .student-home .student-summary-grid{margin-block:16px;}
+.legal-public>main{max-width:860px}.legal-body{padding:30px 34px;line-height:2.1;font-size:15px}.legal-body h2{font-size:18px;color:var(--brand,#104D40);margin:26px 0 8px}.legal-body h2:first-of-type{margin-top:18px}.legal-body p{margin:8px 0}.legal-body ul,.legal-body ol{padding-inline-start:22px;margin:8px 0}.legal-body li{margin:6px 0}.legal-body a{color:var(--brand,#104D40);font-weight:600}.legal-links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px;margin:14px 0 0;color:var(--muted)}.legal-links a{color:inherit;text-decoration:underline;text-underline-offset:3px}@media(max-width:700px){.legal-body{padding:22px 18px;font-size:14px}}
+.legal-links.start{justify-content:flex-start;margin-top:8px}

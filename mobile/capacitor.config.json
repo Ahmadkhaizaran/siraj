@@ -1,0 +1,31 @@
+{
+  "appId": "com.khaizaran.siraj",
+  "appName": "سِراج",
+  "webDir": "www",
+  "server": {
+    "url": "https://siraj-black.vercel.app",
+    "androidScheme": "https",
+    "errorPath": "offline.html",
+    "allowNavigation": ["siraj-black.vercel.app"]
+  },
+  "android": {
+    "backgroundColor": "#FAF8F2",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#FAF8F2",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE"
+    },
+    "StatusBar": {
+      "backgroundColor": "#104D40",
+      "style": "DARK",
+      "overlaysWebView": false
+    }
+  }
+}
