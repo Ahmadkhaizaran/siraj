@@ -4,7 +4,6 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {fetchWithDeadline} from '../lib/client-request';
 import type {InitialMemory} from '../lib/initial-memory';
 import {memoryDiff,type MemoryUpdate} from '../lib/memory-updates';
-import {SURAHS} from '../lib/quran';
 import EncounterMemoryInput from './encounter-memory-input';
 
 const axes=[['memorization','الحفظ والثبات'],['tajweed','أحكام التجويد'],['performance','جودة الأداء']] as const;
@@ -16,7 +15,7 @@ export default function IndividualRecitationEvaluation({mosque,slot,studentId,st
  const [memory,setMemory]=useState<InitialMemory>([]);
  const [loadError,setLoadError]=useState(''),[memoryError,setMemoryError]=useState(''),[attempt,setAttempt]=useState(0);
  const [scores,setScores]=useState<Record<string,number>>(()=>({...previous?.scores}));
- const [notes,setNotes]=useState(previous?.notes||''),[recited,setRecited]=useState(previous?.recited||''),[bestSurah,setBestSurah]=useState(previous?.best_surah||0);
+ const [notes,setNotes]=useState(previous?.notes||''),recited=previous?.recited||'',bestSurah=previous?.best_surah||0;
 
  useEffect(()=>{
   let active=true;
@@ -57,8 +56,6 @@ export default function IndividualRecitationEvaluation({mosque,slot,studentId,st
    <select disabled={busy} value={scores[key]??(key==='memorization'?scores.retention:undefined)??''} onChange={e=>changeScore(key,e.target.value)}>
     <option value="">غير مقيّم</option>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n} / ٥</option>)}
    </select></label>)}</div>
-  <label className="field"><span>أفضل أداء في سورة (اختياري)</span><select disabled={busy} value={bestSurah} onChange={e=>setBestSurah(Number(e.target.value))}><option value={0}>اختر السورة</option>{SURAHS.map(surah=><option key={surah.id} value={surah.id}>{surah.name}</option>)}</select></label>
-  <label className="field"><span>ما تم تسميعه (اختياري)</span><input disabled={busy} maxLength={500} value={recited} onChange={e=>setRecited(e.target.value)} placeholder="سورة البقرة، الآيات ١–١٠"/></label>
   <label className="field"><span>ملاحظات المعلم</span><textarea disabled={busy} maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
   {baseline?<EncounterMemoryInput value={memory} baseline={baseline} onChange={setMemory} disabled={busy} onValidityChange={setMemoryError}/>
    :loadError?<div><p className="error" role="alert">{loadError}</p><button className="btn secondary" type="button" onClick={()=>{setLoadError('');setAttempt(n=>n+1)}}>إعادة التحميل</button></div>

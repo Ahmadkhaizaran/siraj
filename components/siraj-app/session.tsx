@@ -4,11 +4,10 @@ import {BookOpenCheck,Gauge,Mic,Lock,Check,UserX,Undo2,Map as MapIcon,ChevronDow
 import EncounterMemoryInput from '../encounter-memory-input';
 import type {InitialMemory} from '../../lib/initial-memory';
 import {memoryDiff} from '../../lib/memory-updates';
-import {SURAHS} from '../../lib/quran';
 import {canEvaluateRecitation} from '../../lib/individual-recitation';
 import {Sheet,ar,type Row} from './shared';
 
-/** Same rating as the mosque board (three axes 0 to 5, best surah, what was recited, notes, memory map),
+/** Same rating as the mosque board (three axes 0 to 5, notes, memory map; an old record keeps its best surah and recited text),
  * saved through the same endpoint and actions. Only the look is new. */
 const AXES=[['memorization','الحفظ والثبات',BookOpenCheck],['tajweed','أحكام التجويد',Mic],['performance','جودة الأداء',Gauge]] as const;
 const clock=(minute:number)=>`${Math.floor(minute/60)%12||12}:${String(minute%60).padStart(2,'0')} ${minute<720?'ص':'م'}`;
@@ -27,7 +26,7 @@ export function RecitationSession({mosque,role,slot,day,student,data,onClose,onS
  const locked=!!previous?.approved&&!manager;
  const canRate=!!slot.can_evaluate&&student.status!=='inactive'&&canEvaluateRecitation(day,{weekday:slot.weekday,minute:slot.minute},role);
  const [scores,setScores]=useState<Record<string,number>>(()=>{const s={...(previous?.scores||{})};if(s.memorization==null&&s.retention!=null)s.memorization=s.retention;delete s.retention;return s});
- const [notes,setNotes]=useState(previous?.notes||''),[recited,setRecited]=useState(previous?.recited||''),[best,setBest]=useState<number>(previous?.best_surah||0);
+ const [notes,setNotes]=useState(previous?.notes||''),recited=previous?.recited||'',best:number=previous?.best_surah||0;
  const [baseline,setBaseline]=useState<(InitialMemory[number]&{revision:number})[]|null>(null),[memory,setMemory]=useState<InitialMemory>([]);
  const [loadError,setLoadError]=useState(''),[memoryError,setMemoryError]=useState(''),[attempt,setAttempt]=useState(0);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[confirmApprove,setConfirmApprove]=useState(false),[mapOpen,setMapOpen]=useState(false);
@@ -76,8 +75,6 @@ export function RecitationSession({mosque,role,slot,day,student,data,onClose,onS
       </div>)}
      </section>
      <section className="sj-glass sj-card sj-session-fields">
-      <label><span>شو سمّع</span><div className="glass-input"><input maxLength={500} value={recited} onChange={e=>setRecited(e.target.value)} placeholder="مثلًا: البقرة من 1 لـ 10"/></div></label>
-      <label><span>أحسن أداء بسورة <small>(اختياري)</small></span><div className="glass-input sj-select"><select value={best} onChange={e=>setBest(Number(e.target.value))}><option value={0}>اختار السورة</option>{SURAHS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><ChevronDown size={16}/></div></label>
       <label><span>ملاحظات المعلّم</span><textarea className="sj-textarea" maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="بتطلع للطالب مع التقييم"/></label>
      </section>
      <section className="sj-glass sj-card sj-session-map">

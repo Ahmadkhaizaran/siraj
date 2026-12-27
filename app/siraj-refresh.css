@@ -1016,3 +1016,9 @@ html[data-user-theme=yasmina][data-theme=dark] :is(.badge.green,.student-tabs bu
 html[data-user-theme=yasmina][data-theme=dark] :is(.panel,.stat-card,.tool-card,.modal){border-color:var(--line)}
 html[data-theme=dark] .rt-upcoming li em.is-ok{color:#8fc79a}html[data-theme=dark] .rt-upcoming li em.is-off{color:#f0a796}
 html[data-theme=dark] .circle-ring-choice .btn.secondary.is-absent{color:#f0a796}
+/* Memorisation map: parts first, then the part's surahs */
+.quran-juz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px}
+.quran-juz-head strong{font-size:15px}
+.quran-juz-tile{min-height:62px}
+.quran-juz-tile span{font-size:11px;opacity:.8}
+.quran-memory-map.is-ornate .quran-juz-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,96px),1fr))}

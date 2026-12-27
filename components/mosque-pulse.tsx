@@ -34,6 +34,12 @@ export default function MosquePulse({data,role,onOpen}:{data:Row;role:string;onO
   </div>
   {view.repeat.length>0&&<div className="mosque-pulse-alerts"><h3><AlertCircle size={17}/>يحتاج انتباهك</h3><ul>{view.repeat.slice(0,4).map(s=><li key={s.id}><span>{s.name}</span><small>غاب {arabicDigits(s.n)} مرّات هالأسبوع</small></li>)}</ul>{view.repeat.length>4&&<button className="text-button" onClick={()=>onOpen('students')}>كل الطلاب<ArrowLeft size={15}/></button>}</div>}
  </section>
- {data.mosque_id&&<MyStudentCard mosqueId={data.mosque_id}/>}{data.mosque_id&&<DailyTimetable mosqueId={data.mosque_id} circles={data.circles||[]} role={role}/>}{data.mosque_id&&<PhaseTimetable mosqueId={data.mosque_id} role={role} students={data.students||[]}/>}{data.mosque_id&&<RankUpNotice mosqueId={data.mosque_id}/>}
+ {data.mosque_id&&<RankUpNotice mosqueId={data.mosque_id}/>}
  </>;
+}
+
+/** Lower part of the staff overview: the timetables and «تسميعي كطالب» sit at the bottom of the page, after the day's work. */
+export function MosquePulseBottom({data,role}:{data:Row;role:string}){
+ if(!data.mosque_id)return null;
+ return <div className="overview-bottom"><DailyTimetable mosqueId={data.mosque_id} circles={data.circles||[]} role={role}/><PhaseTimetable mosqueId={data.mosque_id} role={role} students={data.students||[]}/><MyStudentCard mosqueId={data.mosque_id}/></div>;
 }

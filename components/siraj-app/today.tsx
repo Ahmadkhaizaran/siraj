@@ -6,6 +6,7 @@ import {fastingPlan} from '../siraj-tools';
 import {addDays} from '../../lib/islamic-calendar';
 import {SURAHS} from '../../lib/quran';
 import {ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
+import StudentTimetable from '../student-timetable';
 import {RecitationSession} from './session';
 import {fx} from './feedback';
 
@@ -21,10 +22,6 @@ export function Today({me,user,prayers,now,onDay,open}:{me:MeState;user:AppUser;
   </header>
   <NextPrayer prayers={prayers} now={now}/>
   <PrayerChecklist day={day} prayers={prayers} now={now} onDay={onDay}/>
-  <div className="sj-duo">
-   <WirdTile me={me} day={day} onOpen={()=>open('reader')}/>
-   <AdhkarTile day={day} hour={hour} onOpen={cat=>open('adhkar',cat)}/>
-  </div>
   <FastingCard day={day} today={today} onDay={onDay}/>
   <MosqueCard user={user} now={now}/>
  </div>;
@@ -97,7 +94,7 @@ function MosqueCard({user,now}:{user:AppUser;now:number}){
   <span><b>إنت طالب أو معلّم بمسجد؟</b><small>ادخل بحساب مسجدك لتتابع حلقتك وتسميعك من نفس التطبيق.</small></span>
   <LogIn size={18}/>
  </a>;
- if(user.role==='student')return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><GraduationCap size={22}/></span><span><b>حلقتي</b><small>مواعيدك، تسميعك، وإنجازك بالحلقة.</small></span><ChevronLeft size={18}/></a>;
+ if(user.role==='student')return <><a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><GraduationCap size={22}/></span><span><b>حلقتي</b><small>مواعيدك، تسميعك، وإنجازك بالحلقة.</small></span><ChevronLeft size={18}/></a>{user.mosque_id&&<div className="sj-legacy-block"><StudentTimetable mosqueId={user.mosque_id}/></div>}</>;
  if(['primary','supervisor','teacher'].includes(user.role))return <TeacherToday user={user} now={now}/>;
  return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Users size={22}/></span><span><b>إدارة المنصّة</b><small>افتح لوحة سراج.</small></span><ChevronLeft size={18}/></a>;
 }
@@ -126,7 +123,7 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
  const people=new Set(slots.map(s=>s.student_id).filter(active)).size;
  const dueNow=todays.find(s=>s.can_evaluate&&s.minute<=minute&&!evals[s.id+':'+today]&&replies[s.id+':'+today]?.status!=='excused');
  const heroSlot=dueNow||next;
- const state=(s:Row,d:string)=>{const e=evals[s.id+':'+d],r=replies[s.id+':'+d];return e?.no_show?['ما حضر','warn']:e?.approved?['معتمد','ok']:e?['مقيّم','ok']:r?.status==='excused'?['معتذر','warn']:d===today&&s.minute>minute?[r?.status==='confirmed'?'أكّد':'لسّا','']:['بدها تقييم','due']};
+ const state=(s:Row,d:string)=>{const e=evals[s.id+':'+d],r=replies[s.id+':'+d];return e?.no_show?['ما حضر','warn']:e?.approved?['معتمد','ok']:e?['مقيّم','ok']:r?.status==='excused'?['اعتذر','warn']:d===today&&s.minute>minute?(r?.status==='confirmed'?['✓ أكّد الحضور','ok']:['ما ردّ بعد','']):['بدها تقييم','due']};
  const session=open&&slots.find(s=>s.id===open.id);
  return <>
   <section className="sj-hero sj-teacher" aria-label="موعدك القادم">
@@ -137,19 +134,24 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
    {heroSlot?<button type="button" className="sj-hero-btn" onClick={()=>setOpen({id:heroSlot.id,day:today})}><CalendarCheck size={18}/>{dueNow?'سجّل الجلسة':'افتح الجلسة'}</button>
     :<a className="sj-hero-btn" href="/?go=individual-recitation"><CalendarCheck size={18}/>كل المواعيد</a>}
   </section>
-  <div className="sj-duo">
-   <a className="sj-glass sj-stat" href="/?go=individual-recitation"><strong>{ar(people)}</strong><span>طلابي</span></a>
-   <div className={'sj-glass sj-stat '+(follow.length?'warn':'')}><strong>{ar(follow.length)}</strong><span>بلا تقييم</span></div>
-  </div>
   {todays.length>0&&<section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>جلسات اليوم</h3><CalendarCheck size={18}/></div>
-   <ul className="sj-list">{todays.map(s=>{const [label,tone]=state(s,today);return <li key={s.id}><button type="button" onClick={()=>setOpen({id:s.id,day:today})}><span className="sj-avatar">{name(s.student_id)[0]}</span><span><b>{name(s.student_id)}</b><small><bdi>{clock(s.minute)}</bdi></small></span><em className={'sj-tag '+tone}>{label}</em><ChevronLeft size={16}/></button></li>})}</ul>
+   {(()=>{const st=(s:Row)=>replies[s.id+':'+today]?.status;const ok=todays.filter(s=>st(s)==='confirmed').length,no=todays.filter(s=>st(s)==='excused').length;return <div className="sj-replies" aria-label="ردود الطلاب على مواعيد اليوم"><span className="ok"><b>{ar(ok)}</b>أكّدوا</span><span className="warn"><b>{ar(no)}</b>اعتذروا</span><span><b>{ar(todays.length-ok-no)}</b>ما ردّوا</span></div>})()}
+   <ul className="sj-list">{todays.map(s=>{const [label,tone]=state(s,today);const why=replies[s.id+':'+today]?.status==='excused'?replies[s.id+':'+today]?.reason:'';return <li key={s.id}><button type="button" onClick={()=>setOpen({id:s.id,day:today})}><span className="sj-avatar">{name(s.student_id)[0]}</span><span><b>{name(s.student_id)}</b><small><bdi>{clock(s.minute)}</bdi>{why?' · '+why:''}</small></span><em className={'sj-tag '+tone}>{label}</em><ChevronLeft size={16}/></button></li>})}</ul>
   </section>}
   {follow.length>0&&<section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>جلسات بلا تقييم</h3><AlertCircle size={18}/></div>
    <ul className="sj-list">{follow.slice(0,5).map(({slot,day})=><li key={slot.id+day}><button type="button" onClick={()=>setOpen({id:slot.id,day})}><span className="sj-avatar">{name(slot.student_id)[0]}</span><span><b>{name(slot.student_id)}</b><small>{new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} · <bdi>{clock(slot.minute)}</bdi></small></span><em className="sj-tag due">قيّم</em><ChevronLeft size={16}/></button></li>)}</ul>
   </section>}
+  <div className="sj-duo">
+   <WirdTile me={me} day={day} onOpen={()=>open('reader')}/>
+   <AdhkarTile day={day} hour={hour} onOpen={cat=>open('adhkar',cat)}/>
+  </div>
   <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
+  <div className="sj-duo">
+   <a className="sj-glass sj-stat" href="/?go=individual-recitation"><strong>{ar(people)}</strong><span>طلابي</span></a>
+   <div className={'sj-glass sj-stat '+(follow.length?'warn':'')}><strong>{ar(follow.length)}</strong><span>بلا تقييم</span></div>
+  </div>
   {session&&open&&user.mosque_id&&<RecitationSession mosque={user.mosque_id} role={user.role} slot={session} day={open.day} student={studentOf(session.student_id)||{name:'طالب'}} data={data} onClose={()=>setOpen(null)} onSaved={msg=>{setToast(msg);setTick(n=>n+1)}}/>}
   {toast&&<div className="sj-toast" role="status">{toast}</div>}
  </>;
