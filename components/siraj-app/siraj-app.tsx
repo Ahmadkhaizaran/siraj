@@ -1,13 +1,14 @@
 'use client';
-import {useCallback,useEffect,useState,type CSSProperties} from 'react';
-import {House,BookOpen,Sprout,UserRound,X,Sun,Moon,Check,Sparkles} from 'lucide-react';
-import {useMe,beirutToday,FARD,type DayLog,type PrayerMark} from '../../lib/siraj-me';
+import {useCallback,useEffect,useState} from 'react';
+import {House,BookOpen,Sprout,UserRound} from 'lucide-react';
+import {useMe,beirutToday,FARD,type DayLog} from '../../lib/siraj-me';
 import {Qibla} from '../siraj-tools';
 import {Today} from './today';
 import {MushafTab,Reader} from './mushaf';
 import {WorshipTab} from './worship';
 import {AccountTab} from './account';
 import {AdhkarSheet,TasbeehSheet} from './sheets';
+import {MomentPanel} from './moment';
 import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 
 type Tab='today'|'mushaf'|'worship'|'me';
@@ -19,6 +20,11 @@ export default function SirajApp(){
  const [tab,setTab]=useState<Tab>('today'),[open,setOpen]=useState<Open>(null),[radial,setRadial]=useState(false),[toast,setToast]=useState('');
  const [user,setUser]=useState<AppUser>(null);
  useEffect(()=>{fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(d?.user)setUser({id:d.user.id,name:d.user.name,role:d.user.role,mosque_id:d.user.mosque_id})}).catch(()=>{})},[]);
+ /* The app is light only for now: keep the page light while it is open, then hand the theme back. */
+ useEffect(()=>{const root=document.documentElement,before=root.getAttribute('data-theme'),scheme=root.style.colorScheme;
+  const force=()=>{if(root.getAttribute('data-theme')!=='light')root.setAttribute('data-theme','light');if(root.style.colorScheme!=='light')root.style.colorScheme='light'};force();
+  const watch=new MutationObserver(force);watch.observe(root,{attributes:true,attributeFilter:['data-theme','style']});
+  return()=>{watch.disconnect();if(before)root.setAttribute('data-theme',before);root.style.colorScheme=scheme}},[]);
  useEffect(()=>{const t=new URLSearchParams(location.search).get('tab');if(t&&TABS.some(([k])=>k===t))setTab(t as Tab)},[]);
  const now=useNow();
  const prayers=usePrayers(me,user);
@@ -26,10 +32,6 @@ export default function SirajApp(){
  const dayUpdate=useCallback((fn:(d:DayLog)=>DayLog)=>updateDay(beirutToday(),fn),[updateDay]);
  const go=(t:Tab)=>{setTab(t);setRadial(false);window.scrollTo({top:0})};
  const openWhat=(what:string,arg?:string)=>{setRadial(false);if(what==='reader')setOpen({kind:'reader',surah:me!.pos.surah,ayah:me!.pos.ayah});else if(what==='adhkar')setOpen({kind:'adhkar',cat:arg||'morning'});else if(what==='tasbeeh')setOpen({kind:'tasbeeh'});else if(what==='qibla')setOpen({kind:'qibla'})};
- const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Beirut',hour:'2-digit',hourCycle:'h23'}).format(new Date(now)));
- /** «صلّيت»: marks the prayer whose time has come most recently. */
- const prayedNow=()=>{setRadial(false);const due=(prayers?.prayers||[]).filter(p=>p.key!=='sunrise'&&p.at<=now).pop();if(!due){tell('لسّا ما دخل وقت الفجر');return}
-  dayUpdate(d=>{const p={...(d.prayers||{})};p[due.key]=Math.max(1,p[due.key]||0) as PrayerMark;return {...d,prayers:p}});tell('تقبّل الله، سجّلت صلاة '+due.name)};
  if(!me)return <div className="sj-app"><div className="sj-shell"><div className="sj-loading"><SirajMark size={44}/></div></div></div>;
  const marks=me.days[beirutToday()]?.prayers||{};
  const waiting=FARD.filter(([k])=>{const at=prayers?.prayers.find(p=>p.key===k)?.at;return at!==undefined&&at<=now&&!marks[k]}).length;
@@ -41,17 +43,10 @@ export default function SirajApp(){
    {tab==='worship'&&<WorshipTab me={me} update={update} updateDay={updateDay}/>}
    {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز')}} openQibla={()=>openWhat('qibla')}/>}
   </main>
-  {radial&&<div className="sj-radial-veil" onClick={()=>setRadial(false)}>
-   <nav className="sj-radial" aria-label="إجراءات سريعة" onClick={e=>e.stopPropagation()}>
-    <button type="button" style={{'--i':0} as CSSProperties} onClick={prayedNow}><span><Check size={22}/></span>صلّيت</button>
-    <button type="button" style={{'--i':1} as CSSProperties} onClick={()=>openWhat('reader')}><span><BookOpen size={22}/></span>وِردي</button>
-    <button type="button" style={{'--i':2} as CSSProperties} onClick={()=>openWhat('adhkar',hour>=15||hour<3?'evening':'morning')}><span>{hour>=15||hour<3?<Moon size={22}/>:<Sun size={22}/>}</span>الأذكار</button>
-    <button type="button" style={{'--i':3} as CSSProperties} onClick={()=>openWhat('tasbeeh')}><span><Sparkles size={22}/></span>المسبحة</button>
-   </nav>
-  </div>}
+  {radial&&<MomentPanel me={me} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat} onClose={()=>setRadial(false)} tell={tell}/>}
   <nav className="sj-dock" aria-label="أقسام سراج">
    {TABS.slice(0,2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
-   <button type="button" className="sj-lamp" aria-label={radial?'إغلاق':'إجراءات سريعة'} aria-expanded={radial} onClick={()=>setRadial(r=>!r)}>{radial?<X size={26} color="#FAF8F2"/>:<SirajMark size={30} light/>}{!radial&&waiting>0&&<i className="sj-lamp-badge" aria-label={waiting+' صلوات ما سجّلتها'}>{waiting}</i>}</button>
+   <button type="button" className={'sj-lamp'+(radial?' lit':'')} aria-label={radial?'إغلاق نور الوقت':'نور الوقت: عمل هالوقت'} aria-expanded={radial} onClick={()=>setRadial(r=>!r)}><span className="sj-lamp-star" aria-hidden="true"/><span className="sj-lamp-core"><SirajMark size={28} light/></span>{!radial&&waiting>0&&<i className="sj-lamp-badge" aria-label={waiting+' صلوات ما سجّلتها'}>{waiting}</i>}</button>
    {TABS.slice(2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
   </nav>
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}
