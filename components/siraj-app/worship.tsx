@@ -7,7 +7,8 @@ import {fastingPlan} from '../siraj-tools';
 import {ar,hijriShort,Ring,Segmented} from './shared';
 
 type Part='prayer'|'nawafil'|'fasting'|'khatma';
-const weekday=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'short'});
+const SHORT=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+const weekday=(day:string)=>SHORT[new Date(day+'T12:00:00Z').getUTCDay()];
 const dayNum=(day:string)=>new Date(day+'T12:00:00Z').getUTCDate();
 
 export function WorshipTab({me,update,updateDay}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void;updateDay:(day:string,fn:(d:DayLog)=>DayLog)=>void}){
