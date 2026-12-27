@@ -21,7 +21,7 @@ export function MomentPanel({me,prayers,now,onDay,open,onClose,tell}:{me:MeState
  const deeds:Deed[]=[];
  const mark=(k:string,m:PrayerMark,name:string)=>{onDay(d=>({...d,prayers:{...(d.prayers||{}),[k]:Math.max(m,(d.prayers||{})[k]||0) as PrayerMark}}));tell((m===2?'تقبّل الله، صلاة '+name+' بجماعة':'تقبّل الله، سجّلت صلاة '+name));onClose()};
  const due=FARD.filter(([k])=>{const t=at(k);return t!==undefined&&t<=now&&!day.prayers?.[k]}).pop();
- if(due)deeds.push({key:'prayer',icon:Check,title:'صلاة '+due[1],note:'دخل وقتها، سجّلها إذا صلّيت.',verse:'وَأَقِمِ الصَّلَاةَ لِذِكْرِي',source:'طه: ١٤',
+ if(due)deeds.push({key:'prayer',icon:Check,title:'صلاة '+due[1],note:(()=>{const i=FARD.findIndex(([k])=>k===due[0]);const end=due[0]==='fajr'?sunrise:at(FARD[i+1]?.[0]||'');return end!==undefined&&now>=end?'وقتها مضى. إذا صلّيتها سجّلها، وإلا اقضيها هلّق.':'دخل وقتها، سجّلها إذا صلّيت.'})(),verse:'وَأَقِمِ الصَّلَاةَ لِذِكْرِي',source:'طه: ١٤',
   actions:[{label:'صلّيت',icon:Check,run:()=>mark(due[0],1,due[1])},{label:'بجماعة',icon:Users,run:()=>mark(due[0],2,due[1]),soft:true}]});
  const morning=fajr!==undefined&&dhuhr!==undefined&&now>=fajr&&now<dhuhr,evening=asr!==undefined&&now>=asr&&(isha===undefined||now<isha+90*60000);
  if(morning&&!day.adhkar?.morning)deeds.push({key:'am',icon:Sun,title:'أذكار الصباح',note:'حصن يومك من أوّله.',verse:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',source:'الرعد: ٢٨',actions:[{label:'ابدأ',icon:Sun,run:()=>open('adhkar','morning')}]});
