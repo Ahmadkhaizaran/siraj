@@ -14,7 +14,7 @@ import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 import {fx,type Fx} from './feedback';
 
 type Tab='today'|'mushaf'|'worship'|'me';
-type Open={kind:'reader'|{kind:'recite'};surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|null;
+type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|null;
 const TABS:[Tab,string,any][]=[['today','اليوم',House],['mushaf','المصحف',BookOpen],['worship','عباداتي',Sprout],['me','حسابي',UserRound]];
 
 export default function SirajApp(){
