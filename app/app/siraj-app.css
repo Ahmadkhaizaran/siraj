@@ -443,3 +443,20 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-compass.aligned{animation:sj-aligned 1.4s ease-in-out infinite}
 @keyframes sj-aligned{0%,100%{box-shadow:0 0 0 6px rgba(229,196,134,.45),0 0 40px 6px rgba(229,196,134,.5),0 24px 44px -20px rgba(10,48,40,.45)}50%{box-shadow:0 0 0 10px rgba(229,196,134,.25),0 0 60px 12px rgba(229,196,134,.6),0 24px 44px -20px rgba(10,48,40,.45)}}
 @media (prefers-reduced-motion:reduce){.sj-burst,.sj-bead-wave{display:none}.sj-dhikr.pop,.sj-compass.aligned,.sj-done-seal{animation:none}}
+
+/* ===== Recitations ===== */
+.sj-chip-btn{display:inline-flex;align-items:center;gap:7px;flex:none;margin-top:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--glass-line);background:var(--chip);color:var(--cedar);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px -14px rgba(10,48,40,.5)}
+.sj-chip-btn>svg{flex:none}
+.sj-recite{display:grid;gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+.sj-reciters{list-style:none;margin:0;padding:6px 8px}
+.sj-reciters li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;padding:4px 0}
+.sj-reciters li+li{border-top:1px solid var(--glass-line)}
+.sj-reciter-pick{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:9px 6px;border:0;background:transparent;text-align:start;border-radius:14px;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.sj-reciter-pick:active{background:var(--chip)}
+.sj-reciter-check{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--glass-line);color:#FFF9EA}
+.sj-reciters li.on .sj-reciter-check{background:linear-gradient(180deg,#2A8B6E,var(--cedar));border-color:transparent}
+.sj-reciters li.on b{color:var(--cedar)}
+.sj-dl-busy{width:auto!important;padding:0 10px!important;gap:4px;display:inline-flex;align-items:center;font-size:12px;font-weight:700;color:var(--cedar)}
+.sj-kept{color:#2A8B6E}
+.sj-icon:disabled{opacity:.4}
+.sj-credit{margin:0;font-size:12px;line-height:1.7;color:var(--faint);text-align:center}

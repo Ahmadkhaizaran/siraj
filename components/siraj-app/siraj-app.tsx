@@ -40,7 +40,7 @@ export default function SirajApp(){
   <span className="sj-bg" aria-hidden="true"/>
   <main className="sj-shell" id="siraj-main">
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat}/>}
-   {tab==='mushaf'&&<MushafTab me={me} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
+   {tab==='mushaf'&&<MushafTab me={me} update={update} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
    {tab==='worship'&&<WorshipTab me={me} update={update} updateDay={updateDay}/>}
    {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')}/>}
   </main>

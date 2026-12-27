@@ -21,6 +21,7 @@ export type MeState={
  coords?:{lat:number;lng:number};
  name?:string;
  fontSize?:number;
+ reciter?:string;
  plan:number; // days for one khatma
  khatmaStart?:string;
  khatmaAyahs:number; // ayahs read since the khatma started
