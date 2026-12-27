@@ -26,7 +26,7 @@ export function AccountTab({me,user,update,reset,openQibla}:{me:MeState;user:App
    <div className="sj-chips">{CITIES.map(c=><button key={c.id} type="button" className={me.city===c.id?'on':''} onClick={()=>update(s=>({...s,city:c.id}))}>{c.name}</button>)}<button type="button" className={me.city==='here'?'on':''} onClick={locate}><LocateFixed size={15}/>موقعي</button></div>
    <p className="sj-hint">{locating||'المواقيت محسوبة على الجهاز وتقريبية. لما تدخل بحساب مسجدك بتطلعلك مواقيت مسجدك.'}</p>
   </section>}
-  <button type="button" className="sj-glass sj-card sj-join" onClick={openQibla}><span className="sj-join-icon"><Compass size={20}/></span><span><b>اتجاه القبلة</b><small>بالبوصلة أو بالخريطة</small></span><ChevronLeft size={18}/></button>
+  <button type="button" className="sj-glass sj-card sj-join" onClick={openQibla}><span className="sj-join-icon"><Compass size={20}/></span><span><b>اتجاه القبلة</b><small>بوصلة بتدلّك عالكعبة من مكانك</small></span><ChevronLeft size={18}/></button>
   <button type="button" className="sj-btn danger wide" onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);reset()}}><Trash2 size={16}/>{sure?'متأكد؟ كبوس كمان مرّة، ما بيرجع':'امسح سجلّي من هالجهاز'}</button>
   <p className="sj-source">سِراج · نسخة تجريبية</p>
  </div>;

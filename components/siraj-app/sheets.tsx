@@ -73,7 +73,7 @@ export function QiblaSheet({lat,lng,place,onClose}:{lat:number;lng:number;place:
      <g style={{transform:`rotate(${dial}deg)`,transformOrigin:'120px 120px',transition:'transform .3s'}}>
       <circle cx="120" cy="120" r="108" className="sj-compass-face"/>
       {Array.from({length:72},(_,i)=><line key={i} x1="120" y1="16" x2="120" y2={i%18===0?30:i%2===0?24:20} transform={`rotate(${i*5} 120 120)`} className={i%18===0?'major':'minor'}/>)}
-      {[['ش',0],['شر',90],['ج',180],['غ',270]].map(([t,a])=><text key={t as string} x="120" y="46" transform={`rotate(${a} 120 120)`} className="sj-compass-letter">{t}</text>)}
+      {([['ش',0],['شر',90],['ج',180],['غ',270]] as [string,number][]).map(([t,a])=><text key={t} x={120+76*Math.sin(a*Math.PI/180)} y={125-76*Math.cos(a*Math.PI/180)} className="sj-compass-letter" transform={`rotate(${-dial} ${120+76*Math.sin(a*Math.PI/180)} ${120-76*Math.cos(a*Math.PI/180)})`}>{t}</text>)}
      </g>
      <g style={{transform:`rotate(${needle}deg)`,transformOrigin:'120px 120px',transition:'transform .3s'}}>
       <path d="M120 34 L130 120 L120 132 L110 120 Z" className="sj-needle"/>
