@@ -4,6 +4,7 @@ import {Check,RotateCcw,Sparkles,Compass} from 'lucide-react';
 import {adhkarFor,UNLIMITED} from '../../lib/adhkar';
 import {beirutToday,type MeState,type DayLog} from '../../lib/siraj-me';
 import {ar,Segmented,Sheet} from './shared';
+import {fx,StarBurst} from './feedback';
 
 const CATS:[string,string][]=[['morning','الصباح'],['evening','المساء'],['prayer-fajr','بعد الصلاة'],['bedtime','النوم']];
 export function AdhkarSheet({start,onClose,updateDay}:{start:string;onClose:()=>void;updateDay:(day:string,fn:(d:DayLog)=>DayLog)=>void}){
@@ -16,18 +17,24 @@ export function AdhkarSheet({start,onClose,updateDay}:{start:string;onClose:()=>
  const finished=list.length>0&&list.every(d=>doneOf(d.id,d.count));
  const total=list.reduce((n,d)=>n+d.count,0),progress=list.reduce((n,d)=>n+Math.min(d.count,counts[d.id]||0),0);
  useEffect(()=>{if(finished&&(cat==='morning'||cat==='evening'))updateDay(beirutToday(),d=>({...d,adhkar:{...(d.adhkar||{}),[cat]:true}}))},[finished,cat]);
- const tap=(i:number)=>{const d=list[i];if(doneOf(d.id,d.count))return;const v=(counts[d.id]||0)+1;setCounts(c=>({...c,[d.id]:v}));if(navigator.vibrate)navigator.vibrate(8);
-  if(v>=d.count){const next=list.slice(i+1).find(x=>!doneOf(x.id,x.count));if(next)window.setTimeout(()=>refs.current[next.id]?.scrollIntoView({block:'center',behavior:'smooth'}),260)}};
+ const [burst,setBurst]=useState(0),[pop,setPop]=useState<number|null>(null);
+ const tap=(i:number)=>{const d=list[i];if(doneOf(d.id,d.count))return;const v=(counts[d.id]||0)+1;setCounts(c=>({...c,[d.id]:v}));
+  if(v<d.count){fx('tap');return}
+  setPop(d.id);window.setTimeout(()=>setPop(p=>p===d.id?null:p),900);
+  const rest=list.filter(x=>x.id!==d.id&&!doneOf(x.id,x.count));
+  if(!rest.length){fx('complete');setBurst(b=>b+1);window.setTimeout(()=>document.querySelector('.sj-adhkar .sj-done')?.scrollIntoView({block:'center',behavior:'smooth'}),120);return}
+  fx('done');const next=list.slice(i+1).find(x=>!doneOf(x.id,x.count))||rest[0];if(next)window.setTimeout(()=>refs.current[next.id]?.scrollIntoView({block:'center',behavior:'smooth'}),420)};
  return <Sheet full title="الأذكار" onClose={onClose}>
   <div className="sj-adhkar">
    <div className="sj-sticky"><Segmented label="نوع الأذكار" value={cat} onChange={setCat} options={CATS}/><span className="sj-progress" aria-hidden="true"><i style={{width:(total?progress/total*100:0)+'%'}}/></span></div>
-   {finished&&<section className="sj-hero sj-done"><span className="sj-hero-rays" aria-hidden="true"/><Sparkles size={26}/><h2>تقبّل الله</h2><p>خلّصت أذكار {CATS.find(([k])=>k===cat)?.[1]}. «ألا بذكر الله تطمئنّ القلوب»</p></section>}
-   {list.map((d,i)=>{const n=counts[d.id]||0,done=n>=d.count;return <article key={d.id} ref={el=>{refs.current[d.id]=el}} className={'sj-glass sj-dhikr '+(done?'done':'')} onClick={()=>tap(i)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}}} aria-label={'ذكر '+ar(i+1)+': '+ar(n)+' من '+ar(d.count)}>
+   {finished&&<section className="sj-hero sj-done"><span className="sj-hero-rays" aria-hidden="true"/><span className="sj-done-seal"><Sparkles size={26}/></span><h2>تقبّل الله منك</h2><p>خلّصت أذكار {CATS.find(([k])=>k===cat)?.[1]}.</p><blockquote>﴿وَالذَّاكِرِينَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتِ أَعَدَّ اللَّهُ لَهُم مَّغْفِرَةً وَأَجْرًا عَظِيمًا﴾<small>الأحزاب: 35</small></blockquote><button type="button" className="sj-hero-btn" onClick={()=>{setCounts({});document.querySelector('.sj-sheet .sj-adhkar')?.scrollIntoView({block:'start'})}}><RotateCcw size={16}/>ابدأ من جديد</button></section>}
+   {list.map((d,i)=>{const n=counts[d.id]||0,done=n>=d.count;return <article key={d.id} ref={el=>{refs.current[d.id]=el}} className={'sj-glass sj-dhikr '+(done?'done ':'')+(pop===d.id?'pop':'')} onClick={()=>tap(i)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}}} aria-label={'ذكر '+ar(i+1)+': '+ar(n)+' من '+ar(d.count)}>
     <p>{d.text}</p>
     <footer>{d.note&&<small>{d.note}</small>}<span className="sj-count">{done?<Check size={16} strokeWidth={3}/>:<>{ar(n)}<i>/</i>{ar(d.count)}</>}</span></footer>
    </article>})}
    <p className="sj-source">المصدر: أذكاري · مسجدي</p>
   </div>
+  <StarBurst show={burst}/>
  </Sheet>;
 }
 
@@ -35,19 +42,22 @@ const GOALS=[33,100,0];
 export function TasbeehSheet({me,onClose,updateDay}:{me:MeState;onClose:()=>void;updateDay:(day:string,fn:(d:DayLog)=>DayLog)=>void}){
  const [n,setN]=useState(0),[goal,setGoal]=useState(33),[phrase,setPhrase]=useState(0);
  const today=me.days[beirutToday()]?.tasbeeh||0;
- const tap=()=>{const v=n+1;setN(v);updateDay(beirutToday(),d=>({...d,tasbeeh:(d.tasbeeh||0)+1}));if(navigator.vibrate)navigator.vibrate(goal&&v%goal===0?[30,40,30]:6);
-  if(goal&&v%goal===0)setPhrase(p=>(p+1)%UNLIMITED.length)};
+ const [ripple,setRipple]=useState(0),[burst,setBurst]=useState(0);
+ const tap=()=>{const v=n+1;setN(v);updateDay(beirutToday(),d=>({...d,tasbeeh:(d.tasbeeh||0)+1}));
+  if(goal&&v%goal===0){setPhrase(p=>(p+1)%UNLIMITED.length);setRipple(r=>r+1);if(goal===100||v%99===0){fx('complete');setBurst(b=>b+1)}else fx('done')}else fx('tap')};
  const p=goal?(n%goal||(n?goal:0))/goal:0;
  return <Sheet title="المسبحة" onClose={onClose}>
   <div className="sj-tasbeeh">
    <p className="sj-phrase">{UNLIMITED[phrase][1]}</p>
    <button type="button" className="sj-bead" onClick={tap} aria-label={'سبّح، العدد '+ar(n)}>
+    {ripple>0&&<span key={ripple} className="sj-bead-wave" aria-hidden="true"/>}
     <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" className="sj-ring-track" strokeWidth="6" fill="none"/><circle cx="100" cy="100" r="92" className="sj-ring-fill" strokeWidth="6" fill="none" strokeDasharray={578} strokeDashoffset={578*(1-p)} strokeLinecap="round" transform="rotate(-90 100 100)"/></svg>
     <strong>{ar(n)}</strong><small>{goal?`من ${ar(goal)}`:'بلا حدّ'}</small>
    </button>
    <div className="sj-chips center">{GOALS.map(g=><button key={g} type="button" className={goal===g?'on':''} onClick={()=>setGoal(g)}>{g?ar(g):'∞'}</button>)}<button type="button" onClick={()=>setN(0)} aria-label="صفّر العدّاد"><RotateCcw size={15}/></button></div>
    <p className="sj-hint">مجموع تسبيحك اليوم: {ar(today)}</p>
   </div>
+  <StarBurst show={burst}/>
  </Sheet>;
 }
 
@@ -64,7 +74,10 @@ export function QiblaSheet({lat,lng,place,onClose}:{lat:number;lng:number;place:
   try{if(typeof D.requestPermission==='function'){const ok=await D.requestPermission();if(ok!=='granted'){setMsg('لازم تسمح بالحركة لتشتغل البوصلة.');return}}
    window.addEventListener('deviceorientationabsolute',onTurn as any,true);window.addEventListener('deviceorientation',onTurn as any,true);setMsg('دوّر التلفون لحتى يصير السهم الدهبي لفوق.')}catch{setMsg('ما قدرنا نشغّل البوصلة.')}};
  const dial=heading===null?0:-heading,needle=bearing+dial;
- const aligned=heading!==null&&Math.abs(((needle%360)+540)%360-180)<6;
+ const off=Math.abs(((needle%360)+540)%360-180);
+ const aligned=heading!==null&&off<5;
+ const wasAligned=useRef(false);
+ useEffect(()=>{if(heading===null)return;if(off<5&&!wasAligned.current){wasAligned.current=true;fx('qibla')}else if(off>12)wasAligned.current=false},[heading,off]);
  return <Sheet title="اتجاه القبلة" onClose={onClose}>
   <div className="sj-qibla">
    <p className="sj-qibla-info">{place} · <b>{ar(Math.round(bearing))}°</b> من الشمال</p>

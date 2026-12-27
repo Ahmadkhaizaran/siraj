@@ -4,6 +4,7 @@ import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronR
 import {SURAHS,JUZ_STARTS,juzFor} from '../../lib/quran';
 import {beirutToday,dailyTarget,markReading,type MeState} from '../../lib/siraj-me';
 import {ar,StarNumber,Segmented,Sheet} from './shared';
+import {fx} from './feedback';
 
 type Ayah={number:number;text:string;juz:number};
 type Mushaf={surahs:{id:number;name:string;count:number;ayahs:Ayah[]}[]};
@@ -53,7 +54,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
   a.onended=()=>{if(n<s.count)play(n+1);else setPlaying(null)};a.onerror=()=>{setPlaying(null);setSaved('تعذّر تشغيل التلاوة الآن')};a.play().catch(()=>setPlaying(null));
   body.current?.querySelector(`[data-ayah="${n}"]`)?.scrollIntoView({block:'center',behavior:'smooth'})};
  const stop=()=>{audio.current?.pause();setPlaying(null)};
- const mark=(n:number)=>{update(st=>markReading(st,beirutToday(),current,n));setPicked(null);setSaved(`علّمت وقفتك عند الآية ${ar(n)}`);window.setTimeout(()=>setSaved(''),2600)};
+ const mark=(n:number)=>{fx('mark');update(st=>markReading(st,beirutToday(),current,n));setPicked(null);setSaved(`علّمت وقفتك عند الآية ${ar(n)}`);window.setTimeout(()=>setSaved(''),2600)};
  const go=(n:number)=>{stop();setPicked(null);setCurrent(n);body.current?.scrollTo({top:0})};
  const font=(d:number)=>update(st=>({...st,fontSize:Math.max(20,Math.min(44,(st.fontSize||28)+d))}));
  const tools=<><button type="button" className="sj-icon" aria-label="تصغير الخط" onClick={()=>font(-2)}><Minus size={18}/></button><button type="button" className="sj-icon" aria-label="تكبير الخط" onClick={()=>font(2)}><Plus size={18}/></button></>;

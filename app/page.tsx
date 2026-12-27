@@ -163,6 +163,7 @@ function PageContent(){
       {error&&<p className="error" role="alert" style={{whiteSpace:'pre-line'}}>{error}</p>}
       <button type="submit" className="btn primary full" disabled={busy} aria-busy={busy}>{busy?<><LoaderCircle className="spin" size={18} aria-hidden="true"/>{isSetup?'جارٍ إنشاء الحساب…':'جارٍ تسجيل الدخول…'}</>:<>{isSetup?'إنشاء حسابي وبدء الرحلة':'تسجيل الدخول'}<ArrowLeft size={18}/></>}</button>
      </form>
+     {!isSetup&&<a className="btn secondary full auth-back" href="/app" style={{marginTop:12,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>رجوع للتطبيق بدون دخول</a>}
      {isSetup&&<p className="auth-help"><ShieldCheck size={15}/>رابط إعداد خاص يُستخدم مرة واحدة فقط.</p>}
     </section>
    </main>

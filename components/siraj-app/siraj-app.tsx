@@ -10,6 +10,7 @@ import {AdhkarSheet,TasbeehSheet,QiblaSheet} from './sheets';
 import {CITIES} from '../../lib/prayer-calc';
 import {MomentPanel} from './moment';
 import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
+import {fx,type Fx} from './feedback';
 
 type Tab='today'|'mushaf'|'worship'|'me';
 type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|null;
@@ -28,7 +29,7 @@ export default function SirajApp(){
  useEffect(()=>{const t=new URLSearchParams(location.search).get('tab');if(t&&TABS.some(([k])=>k===t))setTab(t as Tab)},[]);
  const now=useNow();
  const prayers=usePrayers(me,user);
- const tell=(m:string)=>{setToast(m);window.setTimeout(()=>setToast(''),2600)};
+ const tell=(m:string,sound:Fx|null='mark')=>{if(sound)fx(sound);setToast(m);window.setTimeout(()=>setToast(''),2600)};
  const dayUpdate=useCallback((fn:(d:DayLog)=>DayLog)=>updateDay(beirutToday(),fn),[updateDay]);
  const go=(t:Tab)=>{setTab(t);setRadial(false);window.scrollTo({top:0})};
  const openWhat=(what:string,arg?:string)=>{setRadial(false);if(what==='reader')setOpen({kind:'reader',surah:me!.pos.surah,ayah:me!.pos.ayah});else if(what==='adhkar')setOpen({kind:'adhkar',cat:arg||'morning'});else if(what==='tasbeeh')setOpen({kind:'tasbeeh'});else if(what==='qibla')setOpen({kind:'qibla'})};
@@ -41,7 +42,7 @@ export default function SirajApp(){
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat}/>}
    {tab==='mushaf'&&<MushafTab me={me} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
    {tab==='worship'&&<WorshipTab me={me} update={update} updateDay={updateDay}/>}
-   {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز')}} openQibla={()=>openWhat('qibla')}/>}
+   {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')}/>}
   </main>
   {radial&&<MomentPanel me={me} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat} onClose={()=>setRadial(false)} tell={tell}/>}
   <nav className="sj-dock" aria-label="أقسام سراج">

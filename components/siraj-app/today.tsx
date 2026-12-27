@@ -7,6 +7,7 @@ import {addDays} from '../../lib/islamic-calendar';
 import {SURAHS} from '../../lib/quran';
 import {ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
 import {RecitationSession} from './session';
+import {fx} from './feedback';
 
 export function Today({me,user,prayers,now,onDay,open}:{me:MeState;user:AppUser;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void;open:(what:string,arg?:string)=>void}){
  const today=beirutToday(),day=me.days[today]||{};
@@ -47,7 +48,7 @@ function NextPrayer({prayers,now}:{prayers:DayPrayers|null;now:number}){
 function PrayerChecklist({day,prayers,now,onDay}:{day:DayLog;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void}){
  const marks=day.prayers||{};
  const done=FARD.filter(([k])=>marks[k]).length,together=FARD.filter(([k])=>marks[k]===2).length;
- const cycle=(k:string)=>onDay(d=>{const p={...(d.prayers||{})};p[k]=(((p[k]||0)+1)%3) as PrayerMark;return {...d,prayers:p}});
+ const cycle=(k:string)=>{const next=(((day.prayers||{})[k]||0)+1)%3;if(next)fx(next===2?'done':'mark');onDay(d=>{const p={...(d.prayers||{})};p[k]=(((p[k]||0)+1)%3) as PrayerMark;return {...d,prayers:p}})};
  return <section className="sj-glass sj-card">
   <div className="sj-card-head"><h3>صلواتي اليوم</h3><span className="sj-pills"><span className="sj-pill">{ar(done)} من 5</span>{together>0&&<span className="sj-pill gold">{ar(together)} بجماعة</span>}</span></div>
   <div className="sj-prayer-row">{FARD.map(([k,name])=>{const at=prayers?.prayers.find(p=>p.key===k)?.at,due=at?at<=now:true,m=marks[k]||0;
@@ -84,7 +85,7 @@ function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:Day
   <div className="sj-card-head"><h3>الصيام</h3>{suggested&&now&&<span className="sj-pill gold">{now.tags.map(t=>t.label).join(' · ')}</span>}</div>
   <div className="sj-fast-row">
    <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?`أقرب يوم يُستحبّ صيامه: ${next.day===addDays(today,1)?'بكرا':new Date(next.day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} (${next.tags.map(t=>t.label).join(' · ')})`:'ما في يوم مستحبّ قريب.'}</p>
-   <button type="button" className={'sj-switch '+(day.fast?'on':'')} role="switch" aria-checked={!!day.fast} onClick={()=>onDay(d=>({...d,fast:!d.fast}))}><span/>{day.fast?'صايم اليوم':'صايم؟'}</button>
+   <button type="button" className={'sj-switch '+(day.fast?'on':'')} role="switch" aria-checked={!!day.fast} onClick={()=>{if(!day.fast)fx('mark');onDay(d=>({...d,fast:!d.fast}))}}><span/>{day.fast?'صايم اليوم':'صايم؟'}</button>
   </div>
  </section>;
 }
