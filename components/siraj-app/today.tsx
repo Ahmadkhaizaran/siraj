@@ -76,13 +76,13 @@ function AdhkarTile({day,hour,onOpen}:{day:DayLog;hour:number;onOpen:(cat:string
 
 function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:DayLog)=>DayLog)=>void}){
  const plan=useMemo(()=>fastingPlan(today,30),[today]);
- const now=plan[0],next=plan.slice(1).find(d=>d.tags.length&&!d.forbidden);
+ const now=plan[0]?.day===today?plan[0]:undefined,next=plan.find(d=>d.day>today&&d.tags.length&&!d.forbidden);
  if(now?.forbidden)return <section className="sj-glass sj-card sj-fast"><div className="sj-card-head"><h3>الصيام</h3></div><p>{now.forbidden}</p></section>;
  const suggested=!!now?.tags.length;
  return <section className="sj-glass sj-card sj-fast">
-  <div className="sj-card-head"><h3>الصيام</h3>{suggested&&<span className="sj-pill gold">{now.tags.map(t=>t.label).join(' · ')}</span>}</div>
+  <div className="sj-card-head"><h3>الصيام</h3>{suggested&&now&&<span className="sj-pill gold">{now.tags.map(t=>t.label).join(' · ')}</span>}</div>
   <div className="sj-fast-row">
-   <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?`أقرب يوم مستحبّ: ${new Date(next.day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} (${next.tags[0].label})`:'ما في يوم مستحبّ قريب.'}</p>
+   <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?`أقرب يوم يُستحبّ صيامه: ${next.day===addDays(today,1)?'بكرا':new Date(next.day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} (${next.tags.map(t=>t.label).join(' · ')})`:'ما في يوم مستحبّ قريب.'}</p>
    <button type="button" className={'sj-switch '+(day.fast?'on':'')} role="switch" aria-checked={!!day.fast} onClick={()=>onDay(d=>({...d,fast:!d.fast}))}><span/>{day.fast?'صايم اليوم':'صايم؟'}</button>
   </div>
  </section>;

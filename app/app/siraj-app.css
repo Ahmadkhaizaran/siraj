@@ -11,7 +11,7 @@
  --done:#1D7A5F;
  position:relative;min-height:100dvh;color:var(--text);
  font-family:'Noto Sans Arabic','DM Sans',system-ui,sans-serif;font-size:15px;line-height:1.7;
- -webkit-tap-highlight-color:transparent;isolation:isolate;
+ -webkit-tap-highlight-color:transparent;isolation:isolate;overflow-x:clip;
 }
 html[data-theme="dark"] .sj-app{
  --text:#EFEADC;--soft:#B9C4BE;--faint:#8D9A94;
@@ -49,7 +49,7 @@ html[data-theme="dark"] .sj-bg::before{opacity:.07;filter:invert(1)}
 html[data-theme="dark"] .sj-bg::after{mix-blend-mode:screen;opacity:.18}
 
 .sj-shell{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 118px)}
-.sj-page{display:grid;gap:14px;animation:sj-in .35s ease both}
+.sj-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;animation:sj-in .35s ease both}
 @keyframes sj-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .sj-loading{min-height:70dvh;display:grid;place-items:center;animation:sj-pulse 1.4s ease-in-out infinite}
 @keyframes sj-pulse{50%{opacity:.45}}
@@ -128,8 +128,8 @@ html[data-theme="dark"] .sj-prayer-dot{border-color:rgba(255,255,255,.2)}
 html[data-theme="dark"] .sj-prayer.m2 small{color:var(--gold)}
 
 /* Tiles & stats */
-.sj-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.sj-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sj-duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.sj-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sj-tile{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:14px;text-align:start;border-radius:24px;min-height:96px}
 .sj-tile-text{display:grid;gap:1px;min-width:0}
 .sj-tile-text b{font-size:15px;font-weight:700}

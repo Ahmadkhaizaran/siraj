@@ -63,9 +63,9 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
    {!s&&!error&&<p className="sj-muted" role="status">عم نحمّل المصحف…</p>}
    {s&&<>
     <div className="sj-surah-banner"><span className="sj-surah-name">سورة {s.name}</span><small>{ar(s.count)} آية · الجزء {ar(s.ayahs[0].juz)}</small></div>
-    {current!==1&&current!==9&&<p className="sj-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>}
+    {current!==1&&current!==9&&<p className="sj-basmala">{data!.surahs[0].ayahs[0].text}</p>}
     <p className="sj-ayahs" style={{fontSize:size}}>
-     {s.ayahs.map(a=>{const text=current!==1&&a.number===1?a.text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/,''):a.text;
+     {s.ayahs.map(a=>{const text=current!==1&&a.number===1&&a.text.startsWith('بِسْمِ')?a.text.split(/\s+/).slice(4).join(' '):a.text;
       return <span key={a.number} data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{ar(a.number)}</i> </span>})}
     </p>
     <nav className="sj-reader-nav">

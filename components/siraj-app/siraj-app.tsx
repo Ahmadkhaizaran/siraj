@@ -31,7 +31,8 @@ export default function SirajApp(){
  const prayedNow=()=>{setRadial(false);const due=(prayers?.prayers||[]).filter(p=>p.key!=='sunrise'&&p.at<=now).pop();if(!due){tell('لسّا ما دخل وقت الفجر');return}
   dayUpdate(d=>{const p={...(d.prayers||{})};p[due.key]=Math.max(1,p[due.key]||0) as PrayerMark;return {...d,prayers:p}});tell('تقبّل الله، سجّلت صلاة '+due.name)};
  if(!me)return <div className="sj-app"><div className="sj-shell"><div className="sj-loading"><SirajMark size={44}/></div></div></div>;
- const doneToday=FARD.filter(([k])=>me.days[beirutToday()]?.prayers?.[k]).length;
+ const marks=me.days[beirutToday()]?.prayers||{};
+ const waiting=FARD.filter(([k])=>{const at=prayers?.prayers.find(p=>p.key===k)?.at;return at!==undefined&&at<=now&&!marks[k]}).length;
  return <div className={'sj-app'+(radial?' radial-open':'')}>
   <span className="sj-bg" aria-hidden="true"/>
   <main className="sj-shell" id="siraj-main">
@@ -50,7 +51,7 @@ export default function SirajApp(){
   </div>}
   <nav className="sj-dock" aria-label="أقسام سراج">
    {TABS.slice(0,2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
-   <button type="button" className="sj-lamp" aria-label={radial?'إغلاق':'إجراءات سريعة'} aria-expanded={radial} onClick={()=>setRadial(r=>!r)}>{radial?<X size={26} color="#FAF8F2"/>:<SirajMark size={30} light/>}{!radial&&doneToday<5&&<i className="sj-lamp-badge">{5-doneToday}</i>}</button>
+   <button type="button" className="sj-lamp" aria-label={radial?'إغلاق':'إجراءات سريعة'} aria-expanded={radial} onClick={()=>setRadial(r=>!r)}>{radial?<X size={26} color="#FAF8F2"/>:<SirajMark size={30} light/>}{!radial&&waiting>0&&<i className="sj-lamp-badge" aria-label={waiting+' صلوات ما سجّلتها'}>{waiting}</i>}</button>
    {TABS.slice(2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
   </nav>
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}
