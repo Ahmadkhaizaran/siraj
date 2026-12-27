@@ -18,7 +18,7 @@ export default function SirajApp(){
  const {me,update,updateDay,reset}=useMe();
  const [tab,setTab]=useState<Tab>('today'),[open,setOpen]=useState<Open>(null),[radial,setRadial]=useState(false),[toast,setToast]=useState('');
  const [user,setUser]=useState<AppUser>(null);
- useEffect(()=>{fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.user)setUser({id:d.user.id,name:d.user.name,role:d.user.role,mosque_id:d.user.mosque_id})}).catch(()=>{})},[]);
+ useEffect(()=>{fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(d?.user)setUser({id:d.user.id,name:d.user.name,role:d.user.role,mosque_id:d.user.mosque_id})}).catch(()=>{})},[]);
  useEffect(()=>{const t=new URLSearchParams(location.search).get('tab');if(t&&TABS.some(([k])=>k===t))setTab(t as Tab)},[]);
  const now=useNow();
  const prayers=usePrayers(me,user);

@@ -50,7 +50,7 @@ export function usePrayers(me:MeState|null,user:AppUser):DayPrayers|null{
  const [remote,setRemote]=useState<{prayers:CalcPrayer[];source:string}|null>(null);
  const today=beirutToday();
  useEffect(()=>{if(!user)return;let live=true;
-  fetch('/api/prayer-times',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+  fetch('/api/prayer-times',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{
    const s=d?.schedule;if(!live||!s?.prayers?.length)return;
    setRemote({prayers:s.prayers.map((p:Row)=>({key:p.key,name:p.name,time:to12(p.time),at:p.at})),source:s.mosque?'توقيت '+s.mosque:'توقيت مسجدك'});
   }).catch(()=>{});return()=>{live=false}},[user?.id]);

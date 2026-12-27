@@ -8,7 +8,7 @@ import {ar,StarNumber,Segmented,Sheet} from './shared';
 type Ayah={number:number;text:string;juz:number};
 type Mushaf={surahs:{id:number;name:string;count:number;ayahs:Ayah[]}[]};
 let mushafCache:Promise<Mushaf>|null=null;
-const loadMushaf=()=>{if(!mushafCache)mushafCache=fetch('/quran/hafs.json').then(r=>{if(!r.ok)throw Error('تعذّر تحميل المصحف');return r.json()}).catch(e=>{mushafCache=null;throw e});return mushafCache};
+const loadMushaf=():Promise<Mushaf>=>{if(!mushafCache)mushafCache=fetch('/quran/hafs.json').then(r=>{if(!r.ok)throw Error('تعذّر تحميل المصحف');return r.json() as Promise<Mushaf>}).catch(e=>{mushafCache=null;throw e});return mushafCache!};
 /** Recitations are played per ayah from EveryAyah in the reader's browser; nothing is stored by Siraj. */
 const RECITERS:[string,string][]=[['Husary_128kbps','الحصري'],['Minshawy_Murattal_128kbps','المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط'],['Alafasy_128kbps','العفاسي']];
 const audioUrl=(r:string,s:number,a:number)=>`https://everyayah.com/data/${r}/${String(s).padStart(3,'0')}${String(a).padStart(3,'0')}.mp3`;

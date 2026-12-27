@@ -107,7 +107,7 @@ function beirutMinute(at:number){const p=new Intl.DateTimeFormat('en-GB',{timeZo
 function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
  const [data,setData]=useState<Row|null|false>(null);
  useEffect(()=>{if(!user.mosque_id){setData(false);return}let live=true;
-  fetch('/api/individual-recitation?mosque='+encodeURIComponent(user.mosque_id),{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(live)setData(d&&Array.isArray(d.slots)?d:false)}).catch(()=>{if(live)setData(false)});
+  fetch('/api/individual-recitation?mosque='+encodeURIComponent(user.mosque_id),{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(live)setData(d&&Array.isArray(d.slots)?d:false)}).catch(()=>{if(live)setData(false)});
   return()=>{live=false}},[user.mosque_id]);
  const today=beirutToday(),minute=beirutMinute(now);
  if(data===null)return <section className="sj-hero sj-teacher sj-skeleton" aria-busy="true"/>;
