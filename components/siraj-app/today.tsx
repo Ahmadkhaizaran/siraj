@@ -96,9 +96,9 @@ function MosqueCard({user,now}:{user:AppUser;now:number}){
   <span><b>إنت طالب أو معلّم بمسجد؟</b><small>ادخل بحساب مسجدك لتتابع حلقتك وتسميعك من نفس التطبيق.</small></span>
   <LogIn size={18}/>
  </a>;
- if(user.role==='student')return <a className="sj-glass sj-card sj-join" href="/"><span className="sj-join-icon"><GraduationCap size={22}/></span><span><b>حلقتي</b><small>مواعيدك، تسميعك، وإنجازك بالحلقة.</small></span><ChevronLeft size={18}/></a>;
+ if(user.role==='student')return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><GraduationCap size={22}/></span><span><b>حلقتي</b><small>مواعيدك، تسميعك، وإنجازك بالحلقة.</small></span><ChevronLeft size={18}/></a>;
  if(['primary','supervisor','teacher'].includes(user.role))return <TeacherToday user={user} now={now}/>;
- return <a className="sj-glass sj-card sj-join" href="/"><span className="sj-join-icon"><Users size={22}/></span><span><b>إدارة المنصّة</b><small>افتح لوحة سراج.</small></span><ChevronLeft size={18}/></a>;
+ return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Users size={22}/></span><span><b>إدارة المنصّة</b><small>افتح لوحة سراج.</small></span><ChevronLeft size={18}/></a>;
 }
 
 const wd=(day:string)=>new Date(day+'T12:00:00Z').getUTCDay();
@@ -113,7 +113,7 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2600);return()=>clearTimeout(t)},[toast]);
  const today=beirutToday(),minute=beirutMinute(now);
  if(data===null)return <section className="sj-hero sj-teacher sj-skeleton" aria-busy="true"/>;
- if(!data)return <a className="sj-glass sj-card sj-join" href="/"><span className="sj-join-icon"><Users size={22}/></span><span><b>حلقاتي</b><small>افتح لوحة المسجد: الحلقات والطلاب.</small></span><ChevronLeft size={18}/></a>;
+ if(!data)return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Users size={22}/></span><span><b>حلقاتي</b><small>افتح لوحة المسجد: الحلقات والطلاب.</small></span><ChevronLeft size={18}/></a>;
  const slots:Row[]=data.slots||[],students:Row[]=data.students||[],evals:Row=data.evaluations||{},replies:Row=data.responses||{};
  const studentOf=(id:string)=>students.find(s=>s.id===id);
  const active=(id:string)=>studentOf(id)?.status!=='inactive';
@@ -148,7 +148,7 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
    <div className="sj-card-head"><h3>جلسات بلا تقييم</h3><AlertCircle size={18}/></div>
    <ul className="sj-list">{follow.slice(0,5).map(({slot,day})=><li key={slot.id+day}><button type="button" onClick={()=>setOpen({id:slot.id,day})}><span className="sj-avatar">{name(slot.student_id)[0]}</span><span><b>{name(slot.student_id)}</b><small>{new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} · <bdi>{clock(slot.minute)}</bdi></small></span><em className="sj-tag due">قيّم</em><ChevronLeft size={16}/></button></li>)}</ul>
   </section>}
-  <a className="sj-glass sj-card sj-join" href="/"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
+  <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
   {session&&open&&user.mosque_id&&<RecitationSession mosque={user.mosque_id} role={user.role} slot={session} day={open.day} student={studentOf(session.student_id)||{name:'طالب'}} data={data} onClose={()=>setOpen(null)} onSaved={msg=>{setToast(msg);setTick(n=>n+1)}}/>}
   {toast&&<div className="sj-toast" role="status">{toast}</div>}
  </>;

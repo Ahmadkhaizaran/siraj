@@ -18,7 +18,7 @@ export function AccountTab({me,user,update,reset,openQibla}:{me:MeState;user:App
    <span className="sj-profile-mark">{display?display.trim()[0]:<SirajMark size={34} light/>}</span>
    <div><h2>{display||'زائر'}</h2><p>{user?ROLE[user.role]||'حساب سراج':'عم تتصفّح سراج زائر. سجلّك محفوظ على هالجهاز.'}</p></div>
   </section>
-  {user?<a className="sj-glass sj-card sj-join" href="/"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>لوحة سراج</b><small>حلقاتك وإدارة المسجد</small></span><ChevronLeft size={18}/></a>
+  {user?<a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>لوحة سراج</b><small>حلقاتك وإدارة المسجد</small></span><ChevronLeft size={18}/></a>
   :<a className="sj-glass sj-card sj-join" href="/?login=1"><span className="sj-join-icon"><LogIn size={20}/></span><span><b>ادخل بحساب مسجدك</b><small>لتتابع حلقتك وتسميعك وتاخد مواقيت مسجدك.</small></span><ChevronLeft size={18}/></a>}
   {!user&&<section className="sj-glass sj-card"><div className="sj-card-head"><h3>شو منناديك؟</h3></div><label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} onBlur={()=>update(s=>({...s,name:name.trim().slice(0,40)||undefined}))} placeholder="اسمك (اختياري)" aria-label="اسمك"/></label></section>}
   {!user&&<section className="sj-glass sj-card">
