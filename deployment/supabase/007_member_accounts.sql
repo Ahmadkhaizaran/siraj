@@ -1,14 +1,14 @@
 -- Siraj 2.0: personal accounts by email. Adds three new tables; nothing existing changes.
-CREATE TABLE siraj."member_accounts" (
+CREATE TABLE IF NOT EXISTS siraj."member_accounts" (
   "user_id" text PRIMARY KEY NOT NULL REFERENCES siraj."users" ("id"),
   "email" text NOT NULL,
   "lang" text NOT NULL DEFAULT 'ar',
   "created_at" text NOT NULL
 );
-CREATE UNIQUE INDEX "member_accounts_email_unique" ON siraj."member_accounts" ("email");
+CREATE UNIQUE INDEX IF NOT EXISTS "member_accounts_email_unique" ON siraj."member_accounts" ("email");
 ALTER TABLE siraj."member_accounts" ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE siraj."email_codes" (
+CREATE TABLE IF NOT EXISTS siraj."email_codes" (
   "email" text NOT NULL,
   "purpose" text NOT NULL,
   "code_hash" text NOT NULL,
@@ -20,7 +20,7 @@ CREATE TABLE siraj."email_codes" (
 );
 ALTER TABLE siraj."email_codes" ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE siraj."personal_data" (
+CREATE TABLE IF NOT EXISTS siraj."personal_data" (
   "user_id" text PRIMARY KEY NOT NULL REFERENCES siraj."users" ("id"),
   "data" text NOT NULL,
   "updated_at" bigint NOT NULL
