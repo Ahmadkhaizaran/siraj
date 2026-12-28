@@ -474,3 +474,34 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-tafsir-intro summary{cursor:pointer;font-weight:700;color:var(--cedar)}
 .sj-tafsir-intro p{margin:8px 0 0}
 @media (prefers-reduced-motion:reduce){.sj-tafsir{animation:none}}
+
+/* Reading modes: Madina pages (QUL V2) and tajweed text */
+.sj-read-mode{max-width:420px;margin:0 auto 12px}
+.sj-mpage-wrap{max-width:480px;margin:0 auto;touch-action:pan-y}
+.sj-mpage{container-type:inline-size;position:relative;padding:14px 12px 10px;border-radius:22px;background:#FFFDF7;border:1px solid rgba(201,164,94,.45);
+ box-shadow:0 0 0 5px rgba(229,196,134,.16),0 18px 40px -24px rgba(10,48,40,.45),inset 0 0 0 1px rgba(255,255,255,.9)}
+.sj-mpage-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;color:var(--soft);padding:0 4px 6px;border-bottom:1px solid rgba(201,164,94,.3);margin-bottom:6px}
+.sj-mpage-head .sj-surah-name{font-size:16px;color:var(--cedar)}
+.sj-mpage-lines{color:#1d1a14}
+.sj-mline{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;font-size:5.6cqw;height:8.6cqw;line-height:1}
+.sj-mline.c{justify-content:center;gap:.18em}
+.sj-mline>span{cursor:pointer;border-radius:6px;padding:0 .02em;transition:background .2s}
+.sj-mline>span.picked{background:rgba(229,196,134,.5)}
+.sj-mline>span.playing{background:rgba(16,77,64,.14)}
+.sj-mline-surah{justify-content:center}
+.sj-mline-surah .sj-surah-name{font-family:'Amiri Quran','Amiri',serif;font-size:4.6cqw;color:var(--gold);padding:.15em 2.2em;border-radius:999px;
+ background:linear-gradient(135deg,#104D40,#0B3A30);box-shadow:inset 0 0 0 1px rgba(229,196,134,.55)}
+.sj-mline-basmala{justify-content:center;font-family:'Amiri Quran','Amiri',serif!important;font-size:5cqw;color:var(--cedar)}
+.sj-mpage-foot{text-align:center;font-size:12px;color:var(--soft);padding-top:6px;border-top:1px solid rgba(201,164,94,.3);margin-top:6px}
+.sj-mpage-nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+.sj-mpage-nav .sj-btn:disabled{opacity:.4}
+.sj-tj-key{max-width:520px;margin:0 auto 8px;font-size:13px;color:var(--soft)}
+.sj-tj-key summary{cursor:pointer;text-align:center}
+.sj-tj-key div{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;padding-top:8px;font-weight:700}
+.sj-tajweed b{font-weight:inherit}
+.tj-ham_wasl,.tj-slnt,.tj-laam_shamsiyah{color:#9AA0A6}
+.tj-madda_normal{color:#537FFF}.tj-madda_permissible{color:#4050FF}
+.tj-madda_obligatory_mottasel,.tj-madda_obligatory_monfasel{color:#2144C1}.tj-madda_necessary{color:#000EBC}
+.tj-qalaqah{color:#DD0008}.tj-ikhafa{color:#9400A8}.tj-ikhafa_shafawi{color:#D500B7}
+.tj-idgham_ghunnah{color:#169777}.tj-idgham_wo_ghunnah{color:#169200}.tj-idgham_shafawi{color:#58B800}
+.tj-idgham_mutajanisayn,.tj-idgham_mutaqaribayn{color:#A1A1A1}.tj-iqlab{color:#26BFFD}.tj-ghunnah{color:#FF7E1E}

@@ -6,6 +6,7 @@ import {beirutToday,dailyTarget,markReading,type MeState} from '../../lib/siraj-
 import {ar,StarNumber,Segmented,Sheet} from './shared';
 import {fx} from './feedback';
 import {TafsirPanel} from './tafsir';
+import {MushafPages,TajweedText} from './pages';
 import {RECITERS,DEFAULT_RECITER,audioSrc,keptCount,useDownload,reciterName} from './recitations';
 
 type Ayah={number:number;text:string;juz:number};
@@ -45,6 +46,7 @@ export function MushafTab({me,openRecitations,openReader}:{me:MeState;openRecita
 export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;ayah?:number;onClose:()=>void;update:(fn:(s:MeState)=>MeState)=>void}){
  const [data,setData]=useState<Mushaf|null>(null),[error,setError]=useState(''),[current,setCurrent]=useState(surah),[picked,setPicked]=useState<number|null>(null);
  const [playing,setPlaying]=useState<number|null>(null),[saved,setSaved]=useState(''),[keptHere,setKeptHere]=useState(0),[tafsir,setTafsir]=useState<number|null>(null);
+ const mode=me.readMode||'pages';
  const reciter=me.reciter||DEFAULT_RECITER;const dl=useDownload();const tok=useRef(0);
  const size=me.fontSize||28;const audio=useRef<HTMLAudioElement|null>(null);const body=useRef<HTMLDivElement>(null);
  useEffect(()=>{loadMushaf().then(setData).catch(e=>setError(e.message))},[]);
@@ -61,19 +63,22 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
  const mark=(n:number)=>{fx('mark');update(st=>markReading(st,beirutToday(),current,n));setPicked(null);setSaved(`علّمت وقفتك عند الآية ${ar(n)}`);window.setTimeout(()=>setSaved(''),2600)};
  const go=(n:number)=>{stop();setPicked(null);setTafsir(null);setCurrent(n);body.current?.scrollTo({top:0})};
  const font=(d:number)=>update(st=>({...st,fontSize:Math.max(20,Math.min(44,(st.fontSize||28)+d))}));
- const tools=<><button type="button" className="sj-icon" aria-label="تصغير الخط" onClick={()=>font(-2)}><Minus size={18}/></button><button type="button" className="sj-icon" aria-label="تكبير الخط" onClick={()=>font(2)}><Plus size={18}/></button></>;
+ const tools=mode==='pages'?undefined:<><button type="button" className="sj-icon" aria-label="تصغير الخط" onClick={()=>font(-2)}><Minus size={18}/></button><button type="button" className="sj-icon" aria-label="تكبير الخط" onClick={()=>font(2)}><Plus size={18}/></button></>;
  const bookmarkHere=me.pos.surah===current?me.pos.ayah:0;
  return <Sheet full title={'سورة '+SURAHS[current-1].name} onClose={onClose} tools={tools}>
   <div className="sj-reader" ref={body}>
    {error&&<p className="sj-error">{error}</p>}
    {!s&&!error&&<p className="sj-muted" role="status">عم نحمّل المصحف…</p>}
-   {s&&<>
+   <div className="sj-read-mode"><Segmented label="شكل القراءة" value={mode} onChange={m=>{stop();setPicked(null);update(st=>({...st,readMode:m}))}} options={[['pages','صفحات'],['tajweed','مجوّد'],['text','نص']]}/></div>
+   {s&&mode==='pages'&&<MushafPages surah={current} ayah={ayah&&current===surah?ayah:1} picked={picked} playing={playing} onPick={(sn,a)=>{if(sn!==current){stop();setCurrent(sn)}setPicked(picked===a&&sn===current?null:a)}} onSurah={sn=>{if(sn!==current){stop();setPicked(null);setCurrent(sn)}}}/>}
+   {s&&mode!=='pages'&&<>
     <div className="sj-surah-banner"><span className="sj-surah-name">سورة {s.name}</span><small>{ar(s.count)} آية · الجزء {ar(s.ayahs[0].juz)}</small></div>
     {current!==1&&current!==9&&<p className="sj-basmala">{data!.surahs[0].ayahs[0].text}</p>}
+    {mode==='tajweed'?<TajweedText surah={current} size={size} picked={picked} playing={playing} mark={bookmarkHere} onPick={n=>setPicked(picked===n?null:n)}/>:
     <p className="sj-ayahs" style={{fontSize:size}}>
      {s.ayahs.map(a=>{const text=current!==1&&a.number===1&&a.text.startsWith('بِسْمِ')?a.text.split(/\s+/).slice(4).join(' '):a.text;
       return <span key={a.number} data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{indic(a.number)}</i> </span>})}
-    </p>
+    </p>}
     <nav className="sj-reader-nav">
      {current<114&&<button type="button" className="sj-btn ghost" onClick={()=>go(current+1)}><ChevronRight size={16}/>سورة {SURAHS[current].name}</button>}
      {current>1&&<button type="button" className="sj-btn ghost" onClick={()=>go(current-1)}>سورة {SURAHS[current-2].name}<ChevronLeft size={16}/></button>}
@@ -91,7 +96,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
     {dl.job?<button type="button" className="sj-icon sj-dl-busy" aria-label="وقّف التحميل" onClick={dl.stop}><span>{ar(Math.floor(dl.job.done/dl.job.total*100))}%</span><X size={14}/></button>
     :keptHere>=(s?.count||1)?<span className="sj-icon sj-kept" role="img" aria-label="السورة محمّلة على جهازك"><Check size={17}/></span>
     :<button type="button" className="sj-icon" aria-label="حمّل السورة لتسمعها بلا إنترنت" onClick={()=>dl.start('s'+current,reciter,[current])}><Download size={17}/></button>}
-    <span className="sj-reader-hint">{saved||dl.msg||'كبوس على آية لتعلّم وقفتك أو تسمعها'}</span></>}
+    <span className="sj-reader-hint">{saved||dl.msg||(mode==='pages'?'كبوس على كلمة لتختار آيتها':'كبوس على آية لتعلّم وقفتك أو تسمعها')}</span></>}
   </div>
   {tafsir&&s&&<TafsirPanel surah={current} ayah={tafsir} ayahText={s.ayahs[tafsir-1].text} onAyah={n=>{setTafsir(n);setPicked(n)}} onClose={()=>setTafsir(null)}/>}
  </Sheet>;

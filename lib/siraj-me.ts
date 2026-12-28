@@ -22,6 +22,7 @@ export type MeState={
  name?:string;
  fontSize?:number;
  reciter?:string;
+ readMode?:'pages'|'tajweed'|'text';
  plan:number; // days for one khatma
  khatmaStart?:string;
  khatmaAyahs:number; // ayahs read since the khatma started
