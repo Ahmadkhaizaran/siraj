@@ -11,7 +11,7 @@ import {ar,Segmented} from './shared';
 export type TafsirKind='muyassar'|'tabari';
 const KEY='siraj:tafsir';
 const muyassarCache=new Map<number,Promise<Record<string,string>>>();
-const loadMuyassar=(s:number)=>{if(!muyassarCache.has(s))muyassarCache.set(s,fetch(`/tafsir/muyassar/${s}.json`).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(e=>{muyassarCache.delete(s);throw e}));return muyassarCache.get(s)!};
+const loadMuyassar=(s:number)=>{if(!muyassarCache.has(s))muyassarCache.set(s,fetch(`/tafsir/muyassar/${s}.json`).then(r=>{if(!r.ok)throw Error();return r.json() as Promise<Record<string,string>>}).catch(e=>{muyassarCache.delete(s);throw e}));return muyassarCache.get(s)!};
 async function loadText(kind:TafsirKind,s:number,a:number):Promise<string>{
  if(kind==='muyassar'){const m=await loadMuyassar(s);return m[String(a)]||''}
  const r=await fetch(`/tafsir/tabari/${s}/${a}.json`);if(r.status===404)return '';if(!r.ok)throw Error();return ((await r.json()) as {t:string}).t||'';
