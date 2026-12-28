@@ -460,3 +460,17 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-kept{color:#2A8B6E}
 .sj-icon:disabled{opacity:.4}
 .sj-credit{margin:0;font-size:12px;line-height:1.7;color:var(--faint);text-align:center}
+
+/* ===== Tafsir ===== */
+.sj-tafsir{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:10px;padding:12px 14px 0;background:linear-gradient(180deg,#FBF9F3,#F3EEE2);animation:sj-tafsir-in .25s ease-out both}
+@keyframes sj-tafsir-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.sj-tafsir-head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.sj-tafsir-head b{font-size:16px;text-align:center;color:var(--cedar)}
+.sj-tafsir-nav{display:flex;gap:6px}
+.sj-tafsir-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 4px calc(env(safe-area-inset-bottom) + 28px);font-size:16.5px;line-height:2;color:var(--text)}
+.sj-tafsir-body p{margin:0 0 12px}
+.sj-tafsir-ayah{font-family:'Amiri Quran','Noto Naskh Arabic',serif;font-size:22px!important;line-height:2.1!important;color:var(--cedar);padding:12px 14px;border-radius:18px;background:rgba(16,77,64,.06);border:1px solid var(--glass-line)}
+.sj-tafsir-intro{margin:0 0 12px;padding:10px 14px;border-radius:16px;background:rgba(229,196,134,.14);border:1px solid rgba(229,196,134,.35);font-size:15px}
+.sj-tafsir-intro summary{cursor:pointer;font-weight:700;color:var(--cedar)}
+.sj-tafsir-intro p{margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.sj-tafsir{animation:none}}

@@ -1,10 +1,11 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check} from 'lucide-react';
+import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check,BookText} from 'lucide-react';
 import {SURAHS,JUZ_STARTS,juzFor} from '../../lib/quran';
 import {beirutToday,dailyTarget,markReading,type MeState} from '../../lib/siraj-me';
 import {ar,StarNumber,Segmented,Sheet} from './shared';
 import {fx} from './feedback';
+import {TafsirPanel} from './tafsir';
 import {RECITERS,DEFAULT_RECITER,audioSrc,keptCount,useDownload,reciterName} from './recitations';
 
 type Ayah={number:number;text:string;juz:number};
@@ -43,7 +44,7 @@ export function MushafTab({me,openRecitations,openReader}:{me:MeState;openRecita
 
 export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;ayah?:number;onClose:()=>void;update:(fn:(s:MeState)=>MeState)=>void}){
  const [data,setData]=useState<Mushaf|null>(null),[error,setError]=useState(''),[current,setCurrent]=useState(surah),[picked,setPicked]=useState<number|null>(null);
- const [playing,setPlaying]=useState<number|null>(null),[saved,setSaved]=useState(''),[keptHere,setKeptHere]=useState(0);
+ const [playing,setPlaying]=useState<number|null>(null),[saved,setSaved]=useState(''),[keptHere,setKeptHere]=useState(0),[tafsir,setTafsir]=useState<number|null>(null);
  const reciter=me.reciter||DEFAULT_RECITER;const dl=useDownload();const tok=useRef(0);
  const size=me.fontSize||28;const audio=useRef<HTMLAudioElement|null>(null);const body=useRef<HTMLDivElement>(null);
  useEffect(()=>{loadMushaf().then(setData).catch(e=>setError(e.message))},[]);
@@ -58,7 +59,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
   a.onended=()=>{free();if(audio.current!==a)return;if(n<s.count)play(n+1);else setPlaying(null)};a.onerror=()=>{free();if(audio.current!==a)return;setPlaying(null);setSaved(local?'تعذّر تشغيل التلاوة':'ما في إنترنت، حمّل السورة لتسمعها بلا إنترنت')};a.play().catch(()=>{if(audio.current===a)setPlaying(null)})};
  const stop=()=>{tok.current++;audio.current?.pause();audio.current=null;setPlaying(null)};
  const mark=(n:number)=>{fx('mark');update(st=>markReading(st,beirutToday(),current,n));setPicked(null);setSaved(`علّمت وقفتك عند الآية ${ar(n)}`);window.setTimeout(()=>setSaved(''),2600)};
- const go=(n:number)=>{stop();setPicked(null);setCurrent(n);body.current?.scrollTo({top:0})};
+ const go=(n:number)=>{stop();setPicked(null);setTafsir(null);setCurrent(n);body.current?.scrollTo({top:0})};
  const font=(d:number)=>update(st=>({...st,fontSize:Math.max(20,Math.min(44,(st.fontSize||28)+d))}));
  const tools=<><button type="button" className="sj-icon" aria-label="تصغير الخط" onClick={()=>font(-2)}><Minus size={18}/></button><button type="button" className="sj-icon" aria-label="تكبير الخط" onClick={()=>font(2)}><Plus size={18}/></button></>;
  const bookmarkHere=me.pos.surah===current?me.pos.ayah:0;
@@ -83,6 +84,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
    {picked?<><span className="sj-reader-pick">الآية {ar(picked)}</span>
     <button type="button" className="sj-btn" onClick={()=>mark(picked)}><BookmarkCheck size={17}/>وصلت لهون</button>
     <button type="button" className="sj-btn ghost" onClick={()=>playing===picked?stop():play(picked)}>{playing===picked?<Pause size={17}/>:<Play size={17}/>}استمع</button>
+    <button type="button" className="sj-btn ghost" onClick={()=>setTafsir(picked)}><BookText size={17}/>تفسير</button>
     <button type="button" className="sj-icon" aria-label="إلغاء" onClick={()=>setPicked(null)}><X size={17}/></button></>
    :<>{playing?<button type="button" className="sj-btn" onClick={stop}><Pause size={17}/>وقّف التلاوة</button>:<button type="button" className="sj-btn" onClick={()=>play(1)}><Play size={17}/>استمع للسورة</button>}
     <select className="sj-select" value={reciter} onChange={e=>{const id=e.target.value;stop();update(st=>({...st,reciter:id}))}} aria-label="القارئ">{RECITERS.map(r=><option key={r.id} value={r.id}>{reciterName(r.id)}</option>)}</select>
@@ -91,5 +93,6 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
     :<button type="button" className="sj-icon" aria-label="حمّل السورة لتسمعها بلا إنترنت" onClick={()=>dl.start('s'+current,reciter,[current])}><Download size={17}/></button>}
     <span className="sj-reader-hint">{saved||dl.msg||'كبوس على آية لتعلّم وقفتك أو تسمعها'}</span></>}
   </div>
+  {tafsir&&s&&<TafsirPanel surah={current} ayah={tafsir} ayahText={s.ayahs[tafsir-1].text} onAyah={n=>{setTafsir(n);setPicked(n)}} onClose={()=>setTafsir(null)}/>}
  </Sheet>;
 }
