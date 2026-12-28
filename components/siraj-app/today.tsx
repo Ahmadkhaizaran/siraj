@@ -1,4 +1,5 @@
 'use client';
+import {dateLocale} from '../../lib/i18n';
 import {useEffect,useMemo,useState} from 'react';
 import {BookOpen,Sun,Moon,ChevronLeft,Users,AlertCircle,CalendarCheck,GraduationCap,LogIn,Flame,Check} from 'lucide-react';
 import {beirutToday,dailyTarget,FARD,type MeState,type DayLog,type PrayerMark} from '../../lib/siraj-me';
@@ -84,7 +85,7 @@ function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:Day
  return <section className="sj-glass sj-card sj-fast">
   <div className="sj-card-head"><h3>الصيام</h3>{suggested&&now&&<span className="sj-pill gold">{now.tags.map(t=>t.label).join(' · ')}</span>}</div>
   <div className="sj-fast-row">
-   <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?`أقرب يوم يُستحبّ صيامه: ${next.day===addDays(today,1)?'بكرا':new Date(next.day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} (${next.tags.map(t=>t.label).join(' · ')})`:'ما في يوم مستحبّ قريب.'}</p>
+   <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?`أقرب يوم يُستحبّ صيامه: ${next.day===addDays(today,1)?'بكرا':new Date(next.day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'})} (${next.tags.map(t=>t.label).join(' · ')})`:'ما في يوم مستحبّ قريب.'}</p>
    <button type="button" className={'sj-switch '+(day.fast?'on':'')} role="switch" aria-checked={!!day.fast} onClick={()=>{if(!day.fast)fx('mark');onDay(d=>({...d,fast:!d.fast}))}}><span/>{day.fast?'صايم اليوم':'صايم؟'}</button>
   </div>
  </section>;
@@ -147,7 +148,7 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
   </section>}
   {follow.length>0&&<section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>جلسات بلا تقييم</h3><AlertCircle size={18}/></div>
-   <ul className="sj-list">{follow.slice(0,5).map(({slot,day})=><li key={slot.id+day}><button type="button" onClick={()=>setOpen({id:slot.id,day})}><span className="sj-avatar">{name(slot.student_id)[0]}</span><span><b>{name(slot.student_id)}</b><small>{new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB',{timeZone:'UTC',weekday:'long'})} · <bdi>{clock(slot.minute)}</bdi></small></span><em className="sj-tag due">قيّم</em><ChevronLeft size={16}/></button></li>)}</ul>
+   <ul className="sj-list">{follow.slice(0,5).map(({slot,day})=><li key={slot.id+day}><button type="button" onClick={()=>setOpen({id:slot.id,day})}><span className="sj-avatar">{name(slot.student_id)[0]}</span><span><b>{name(slot.student_id)}</b><small>{new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'})} · <bdi>{clock(slot.minute)}</bdi></small></span><em className="sj-tag due">قيّم</em><ChevronLeft size={16}/></button></li>)}</ul>
   </section>}
   <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
   {session&&open&&user.mosque_id&&<RecitationSession mosque={user.mosque_id} role={user.role} slot={session} day={open.day} student={studentOf(session.student_id)||{name:'طالب'}} data={data} onClose={()=>setOpen(null)} onSaved={msg=>{setToast(msg);setTick(n=>n+1)}}/>}

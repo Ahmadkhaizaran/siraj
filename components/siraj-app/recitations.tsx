@@ -25,9 +25,11 @@ export const RECITERS:Reciter[]=[
  {id:'Husary_128kbps_Mujawwad',name:'محمود خليل الحصري',style:'مجوّد'},
  {id:'Minshawy_Mujawwad_192kbps',name:'محمد صدّيق المنشاوي',style:'مجوّد'},
  {id:'Abdul_Basit_Mujawwad_128kbps',name:'عبد الباسط عبد الصمد',style:'مجوّد'},
+ /* The meanings read in English (Saheeh International), ayah by ayah. */
+ {id:'English/Sahih_Intnl_Ibrahim_Walk_192kbps',name:'إبراهيم ووك',style:'ترجمة إنكليزية'},
 ];
 export const DEFAULT_RECITER=RECITERS[0].id;
-export const reciterName=(id:string)=>{const r=RECITERS.find(x=>x.id===id);return r?(r.style==='مجوّد'?r.name+' (مجوّد)':r.name):RECITERS[0].name};
+export const reciterName=(id:string)=>{const r=RECITERS.find(x=>x.id===id);return r?(r.style!=='مرتّل'?r.name+' ('+r.style+')':r.name):RECITERS[0].name};
 export const audioUrl=(r:string,s:number,a:number)=>`https://everyayah.com/data/${r}/${String(s).padStart(3,'0')}${String(a).padStart(3,'0')}.mp3`;
 
 const CACHE='siraj-recitations-v1';

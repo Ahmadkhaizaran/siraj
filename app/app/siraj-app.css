@@ -505,3 +505,37 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .tj-qalaqah{color:#DD0008}.tj-ikhafa{color:#9400A8}.tj-ikhafa_shafawi{color:#D500B7}
 .tj-idgham_ghunnah{color:#169777}.tj-idgham_wo_ghunnah{color:#169200}.tj-idgham_shafawi{color:#58B800}
 .tj-idgham_mutajanisayn,.tj-idgham_mutaqaribayn{color:#A1A1A1}.tj-iqlab{color:#26BFFD}.tj-ghunnah{color:#FF7E1E}
+
+/* ── 2.0 «مِشكاة»: welcome, languages, translation ── */
+.sj-welcome{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;overflow-y:auto;
+ background:radial-gradient(70vmax 46vmax at 92% -8%,rgba(229,196,134,.75),transparent 62%),radial-gradient(60vmax 50vmax at -12% 34%,rgba(16,77,64,.32),transparent 64%),linear-gradient(180deg,#F5F1E6,#ECE6D7);
+ animation:sj-welcome-in .35s ease-out both}
+@keyframes sj-welcome-in{from{opacity:0}to{opacity:1}}
+.sj-welcome-card{width:min(100%,440px);display:flex;flex-direction:column;gap:12px;padding:26px 20px 18px;border-radius:30px;text-align:center}
+.sj-welcome-mark{margin:0 auto;width:78px;height:78px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(160deg,#FFFDF6,#F2E7CC);box-shadow:var(--glass-shadow)}
+.sj-welcome-card h1{font-size:24px;font-weight:800;color:var(--cedar)}
+.sj-welcome-lead{color:var(--soft);font-size:14px}
+.sj-welcome-card h3{font-size:14px;font-weight:700;text-align:start;margin-top:6px}
+.sj-welcome-card .glass-input{text-align:start}
+.sj-welcome-go{min-height:50px;font-size:16px}
+.sj-welcome-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sj-welcome-row .sj-btn{justify-content:center;font-size:13px}
+.sj-welcome-card .sj-hint{margin-top:0}
+.sj-lang-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sj-lang-grid button{min-height:42px;padding:6px 10px;border-radius:14px;border:1px solid var(--glass-line);background:var(--chip);font-size:14px;font-weight:600;color:var(--text);font-family:'Noto Sans Arabic','DM Sans','Noto Sans Devanagari',system-ui,sans-serif}
+.sj-lang-grid button.on{background:linear-gradient(180deg,#1A6B57,var(--cedar));color:#FFF9EA;border-color:transparent;box-shadow:0 6px 14px -6px rgba(16,77,64,.6)}
+.sj-join.is-soon{opacity:.72}
+.sj-read-mode{display:flex;align-items:center;gap:8px}
+.sj-read-mode>:first-child{flex:1;min-width:0}
+.sj-chip-toggle{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass-solid);font-size:13px;font-weight:700;color:var(--soft)}
+.sj-chip-toggle.on{background:linear-gradient(180deg,#1A6B57,var(--cedar));color:#FFF9EA;border-color:transparent}
+.sj-tr-list{display:flex;flex-direction:column;gap:6px}
+.sj-tr-row{padding:10px 4px 12px;border-bottom:1px solid var(--glass-line)}
+.sj-tr-row .sj-ayahs{text-align:right;text-align-last:auto;line-height:2.1}
+.sj-tr{margin:4px 2px 0;font-family:'DM Sans','Noto Sans Arabic','Noto Sans Devanagari',system-ui,sans-serif;font-size:15px;line-height:1.65;color:var(--soft);unicode-bidi:plaintext}
+.sj-tafsir-text.sj-tr p{font-size:16px;color:var(--text)}
+/* Left-to-right languages: Quran text keeps its own direction, arrows point the other way. */
+[dir=ltr] .sj-app{font-family:'DM Sans','Noto Sans Arabic','Noto Sans Devanagari',system-ui,sans-serif}
+[dir=ltr] .sj-app :is(.sj-ayahs,.sj-mpage,.sj-basmala,.sj-tafsir-ayah,.sj-dhikr>p,.sj-phrase,blockquote){direction:rtl}
+[dir=ltr] .sj-app :is(.lucide-chevron-left,.lucide-chevron-right,.lucide-arrow-left,.lucide-arrow-right){transform:scaleX(-1)}
+[dir=ltr] .sj-tafsir-text:not(.sj-tr){direction:rtl}

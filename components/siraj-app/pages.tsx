@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {SURAHS,juzFor} from '../../lib/quran';
 import {ar} from './shared';
@@ -58,7 +58,7 @@ type Part=[string,string];
 const loadTajweed=(s:number)=>once(files,'t'+s,()=>json<Part[][]>(`/quran/tajweed/${s}.json`)) as Promise<Part[][]>;
 export const TAJWEED_KEY:[string,string][]=[['tj-ghunnah','غنّة'],['tj-ikhafa','إخفاء'],['tj-idgham_ghunnah','إدغام بغنّة'],['tj-idgham_wo_ghunnah','إدغام بلا غنّة'],['tj-iqlab','إقلاب'],['tj-qalaqah','قلقلة'],['tj-madda_normal','مدّ طبيعي'],['tj-madda_obligatory_mottasel','مدّ واجب أو جائز'],['tj-madda_necessary','مدّ لازم'],['tj-ham_wasl','لا يُلفظ']];
 
-export function TajweedText({surah,size,picked,playing,mark,onPick}:{surah:number;size:number;picked:number|null;playing:number|null;mark:number;onPick:(a:number)=>void}){
+export function TajweedText({surah,size,picked,playing,mark,onPick,after}:{surah:number;size:number;picked:number|null;playing:number|null;mark:number;onPick:(a:number)=>void;after?:(a:number)=>ReactNode}){
  const [ayahs,setAyahs]=useState<{s:number;a:Part[][]}|null>(null),[err,setErr]=useState('');
  useEffect(()=>{let live=true;setErr('');loadTajweed(surah).then(a=>{if(live)setAyahs({s:surah,a})}).catch(()=>{if(live)setErr('ما قدرت حمّل التجويد، تأكد من الإنترنت')});return()=>{live=false}},[surah]);
  const indic=(n:number)=>new Intl.NumberFormat('ar-EG').format(n);
@@ -66,10 +66,10 @@ export function TajweedText({surah,size,picked,playing,mark,onPick}:{surah:numbe
  if(!ayahs||ayahs.s!==surah)return <p className="sj-muted" role="status">عم نحمّل التجويد…</p>;
  return <>
   <details className="sj-tj-key"><summary>ألوان التجويد</summary><div>{TAJWEED_KEY.map(([c,t])=><span key={c} className={c}>{t}</span>)}</div></details>
-  <p className="sj-ayahs sj-tajweed" style={{fontSize:size}}>
-   {ayahs.a.map((parts,i)=>{const n=i+1;return <span key={n} data-ayah={n} className={(picked===n?'picked ':'')+(playing===n?'playing ':'')+(mark===n+1?'mark ':'')} onClick={()=>onPick(n)}>
-    {parts.map(([k,t],j)=>k?<b key={j} className={'tj-'+k}>{t}</b>:t)} <i className="sj-ayah-end">{indic(n)}</i> </span>})}
-  </p>
+  {(()=>{const one=(parts:Part[],n:number)=><span key={n} data-ayah={n} className={(picked===n?'picked ':'')+(playing===n?'playing ':'')+(mark===n+1?'mark ':'')} onClick={()=>onPick(n)}>
+    {parts.map(([k,t],j)=>k?<b key={j} className={'tj-'+k}>{t}</b>:t)} <i className="sj-ayah-end">{indic(n)}</i> </span>;
+   return after?<div className="sj-tr-list">{ayahs.a.map((parts,i)=><div key={i} className="sj-tr-row"><p className="sj-ayahs sj-tajweed" style={{fontSize:size}}>{one(parts,i+1)}</p>{after(i+1)}</div>)}</div>
+    :<p className="sj-ayahs sj-tajweed" style={{fontSize:size}}>{ayahs.a.map((parts,i)=>one(parts,i+1))}</p>})()}
   <p className="sj-credit">تجويد مجمع الملك فهد (QPC Hafs) · من مكتبة QUL</p>
  </>;
 }

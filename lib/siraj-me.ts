@@ -22,7 +22,7 @@ export type MeState={
  name?:string;
  fontSize?:number;
  reciter?:string;
- readMode?:'pages'|'tajweed'|'text';
+ readMode?:'pages'|'tajweed'|'text';lang?:'ar'|'en'|'tr'|'fa'|'hi'|'id'|'fr'|'it'|'es'|'ru';trans?:boolean;onboarded?:boolean;
  plan:number; // days for one khatma
  khatmaStart?:string;
  khatmaAyahs:number; // ayahs read since the khatma started
@@ -57,7 +57,7 @@ export function useMe(){
   return()=>{listeners.delete(fn);window.removeEventListener('storage',storage)}},[]);
  const update=useCallback((fn:(s:MeState)=>MeState)=>{const base=cache||read();write(fn(structuredClone(base)))},[]);
  const updateDay=useCallback((day:string,fn:(d:DayLog)=>DayLog)=>{update(s=>{s.days[day]=fn(s.days[day]||{});return s})},[update]);
- const reset=useCallback(()=>{write(fresh())},[]);
+ const reset=useCallback(()=>{const keep=cache||read();write({...fresh(),lang:keep.lang,onboarded:keep.onboarded})},[]);
  return {me:state,update,updateDay,reset};
 }
 

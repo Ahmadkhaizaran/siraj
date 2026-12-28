@@ -12,6 +12,9 @@ import {CITIES} from '../../lib/prayer-calc';
 import {MomentPanel} from './moment';
 import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 import {fx,type Fx} from './feedback';
+import {Welcome} from './welcome';
+import {SURAHS} from '../../lib/quran';
+import {setLang,loadLang,translateDom,langInfo,setSurahNames} from '../../lib/i18n';
 
 type Tab='today'|'mushaf'|'worship'|'me';
 type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|null;
@@ -20,8 +23,15 @@ const TABS:[Tab,string,any][]=[['today','اليوم',House],['mushaf','المص�
 export default function SirajApp(){
  const {me,update,updateDay,reset}=useMe();
  const [tab,setTab]=useState<Tab>('today'),[open,setOpen]=useState<Open>(null),[radial,setRadial]=useState(false),[toast,setToast]=useState('');
- const [user,setUser]=useState<AppUser>(null);
- useEffect(()=>{fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(d?.user)setUser({id:d.user.id,name:d.user.name,role:d.user.role,mosque_id:d.user.mosque_id})}).catch(()=>{})},[]);
+ const [user,setUser]=useState<AppUser>(null),[checked,setChecked]=useState(false),[ready,setReady]=useState(false),[welcomed,setWelcomed]=useState(false);
+ useEffect(()=>{fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(d?.user)setUser({id:d.user.id,name:d.user.name,role:d.user.role,mosque_id:d.user.mosque_id})}).catch(()=>{}).finally(()=>setChecked(true))},[]);
+ setLang(me?.lang);
+ const langCode=me?me.lang||'ar':null;
+ /* Another language: set the page direction and translate the app's words in place, then show it. */
+ useEffect(()=>{if(!langCode)return;const root=document.documentElement,info=langInfo(langCode),before=[root.lang,root.dir];root.lang=info.code;root.dir=info.dir;
+  if(langCode==='ar'){setReady(true);return()=>{root.lang=before[0];root.dir=before[1]}}
+  let stop=()=>{},live=true;setSurahNames(SURAHS);loadLang(langCode).then(()=>{if(!live)return;stop=translateDom(document.body);setReady(true)});
+  return()=>{live=false;stop();root.lang=before[0];root.dir=before[1]}},[langCode]);
  /* The app is light only for now: keep the page light while it is open, then hand the theme back. */
  useEffect(()=>{const root=document.documentElement,before=root.getAttribute('data-theme'),scheme=root.style.colorScheme;
   const force=()=>{if(root.getAttribute('data-theme')!=='light')root.setAttribute('data-theme','light');if(root.style.colorScheme!=='light')root.style.colorScheme='light'};force();
@@ -34,7 +44,7 @@ export default function SirajApp(){
  const dayUpdate=useCallback((fn:(d:DayLog)=>DayLog)=>updateDay(beirutToday(),fn),[updateDay]);
  const go=(t:Tab)=>{setTab(t);setRadial(false);window.scrollTo({top:0})};
  const openWhat=(what:string,arg?:string)=>{setRadial(false);if(what==='reader')setOpen({kind:'reader',surah:me!.pos.surah,ayah:me!.pos.ayah});else if(what==='adhkar')setOpen({kind:'adhkar',cat:arg||'morning'});else if(what==='tasbeeh')setOpen({kind:'tasbeeh'});else if(what==='qibla')setOpen({kind:'qibla'})};
- if(!me)return <div className="sj-app"><div className="sj-shell"><div className="sj-loading"><SirajMark size={44}/></div></div></div>;
+ if(!me||!ready)return <div className="sj-app"><div className="sj-shell"><div className="sj-loading"><SirajMark size={44}/></div></div></div>;
  const marks=me.days[beirutToday()]?.prayers||{};
  const waiting=FARD.filter(([k])=>{const at=prayers?.prayers.find(p=>p.key===k)?.at;return at!==undefined&&at<=now&&!marks[k]}).length;
  return <div className={'sj-app'+(radial?' radial-open':'')}>
@@ -57,5 +67,6 @@ export default function SirajApp(){
   {open?.kind==='tasbeeh'&&<TasbeehSheet me={me} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
   {open?.kind==='qibla'&&(()=>{const c=CITIES.find(x=>x.id===me.city)||CITIES[0],here=me.city==='here'&&me.coords;return <QiblaSheet lat={here?me.coords!.lat:c.lat} lng={here?me.coords!.lng:c.lng} place={here?'موقعك':c.name} onClose={()=>setOpen(null)}/>})()}
   {toast&&<p className="sj-toast" role="status">{toast}</p>}
+  {checked&&!user&&!me.onboarded&&!welcomed&&<Welcome me={me} update={update} onDone={()=>setWelcomed(true)}/>}
  </div>;
 }

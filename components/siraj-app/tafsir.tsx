@@ -3,16 +3,19 @@ import {useEffect,useState} from 'react';
 import {X,ChevronRight,ChevronLeft} from 'lucide-react';
 import {SURAHS} from '../../lib/quran';
 import {ar,Segmented} from './shared';
+import {transFor,loadTranslation} from '../../lib/translations';
+import {lang} from '../../lib/i18n';
 
 /**
  * Tafsir al-Muyassar and Tafsir al-Tabari, from the Quranic Universal Library (QUL) exports,
  * kept inside Siraj under /tafsir so they load from our own site.
  */
-export type TafsirKind='muyassar'|'tabari';
+export type TafsirKind='muyassar'|'tabari'|'tr';
 const KEY='siraj:tafsir';
 const muyassarCache=new Map<number,Promise<Record<string,string>>>();
 const loadMuyassar=(s:number)=>{if(!muyassarCache.has(s))muyassarCache.set(s,fetch(`/tafsir/muyassar/${s}.json`).then(r=>{if(!r.ok)throw Error();return r.json() as Promise<Record<string,string>>}).catch(e=>{muyassarCache.delete(s);throw e}));return muyassarCache.get(s)!};
 async function loadText(kind:TafsirKind,s:number,a:number):Promise<string>{
+ if(kind==='tr'){const t=await loadTranslation(transFor(lang()).code,s);return t[a-1]||''}
  if(kind==='muyassar'){const m=await loadMuyassar(s);return m[String(a)]||''}
  const r=await fetch(`/tafsir/tabari/${s}/${a}.json`);if(r.status===404)return '';if(!r.ok)throw Error();return ((await r.json()) as {t:string}).t||'';
 }
@@ -28,7 +31,8 @@ function Body({text}:{text:string}){
 }
 
 export function TafsirPanel({surah,ayah,ayahText,onAyah,onClose}:{surah:number;ayah:number;ayahText:string;onAyah:(n:number)=>void;onClose:()=>void}){
- const [kind,setKind]=useState<TafsirKind>(()=>{try{return localStorage.getItem(KEY)==='tabari'?'tabari':'muyassar'}catch{return 'muyassar'}});
+ const [kind,setKind]=useState<TafsirKind>(()=>{try{const k=localStorage.getItem(KEY);return k==='tabari'||k==='tr'?k:lang()!=='ar'?'tr':'muyassar'}catch{return 'muyassar'}});
+ const tr=transFor(lang());
  const [text,setText]=useState<string|null>(null),[err,setErr]=useState('');
  const count=SURAHS[surah-1].count;
  useEffect(()=>{let live=true;setText(null);setErr('');loadText(kind,surah,ayah).then(t=>{if(live)setText(t)}).catch(()=>{if(live)setErr('تعذّر تحميل التفسير، تأكّد من الإنترنت')});return()=>{live=false}},[kind,surah,ayah]);
@@ -42,11 +46,11 @@ export function TafsirPanel({surah,ayah,ayahText,onAyah,onClose}:{surah:number;a
     <button type="button" className="sj-icon" aria-label="الآية الجاية" disabled={ayah>=count} onClick={()=>onAyah(ayah+1)}><ChevronLeft size={18}/></button>
    </span>
   </header>
-  <Segmented label="التفسير" value={kind} onChange={pick} options={[['muyassar','الميسّر'],['tabari','الطبري']]}/>
+  <Segmented label="التفسير" value={kind} onChange={pick} options={[['muyassar','الميسّر'],['tabari','الطبري'],['tr','الترجمة']]}/>
   <div className="sj-tafsir-body">
    <p className="sj-tafsir-ayah">{ayahText}</p>
-   {err?<p className="sj-error">{err}</p>:text===null?<p className="sj-muted" role="status">عم نحمّل التفسير…</p>:text?<Body text={text}/>:<p className="sj-muted">ما في تفسير لهالآية بهالكتاب، شوف الآية اللي قبلها أو بعدها.</p>}
-   <p className="sj-credit">{kind==='tabari'?'جامع البيان عن تأويل آي القرآن، للإمام الطبري':'التفسير الميسّر، مجمع الملك فهد'} · من مكتبة QUL</p>
+   {err?<p className="sj-error">{err}</p>:text===null?<p className="sj-muted" role="status">عم نحمّل التفسير…</p>:text?(kind==='tr'?<div className="sj-tafsir-text sj-tr" lang={tr.code} dir="auto"><p>{text}</p></div>:<div className="sj-tafsir-text"><Body text={text}/></div>):<p className="sj-muted">ما في تفسير لهالآية بهالكتاب، شوف الآية اللي قبلها أو بعدها.</p>}
+   <p className="sj-credit">{kind==='tr'?<>ترجمة معاني القرآن: {tr.by} · من QuranEnc عبر مكتبة QUL</>:<>{kind==='tabari'?'جامع البيان عن تأويل آي القرآن، للإمام الطبري':'التفسير الميسّر، مجمع الملك فهد'} · من مكتبة QUL</>}</p>
   </div>
  </div>;
 }

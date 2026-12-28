@@ -1,4 +1,5 @@
 'use client';
+import {dateLocale} from '../../lib/i18n';
 import {useEffect,useState,type ReactNode} from 'react';
 import {X} from 'lucide-react';
 import {CITIES,computePrayers,type CalcPrayer} from '../../lib/prayer-calc';
@@ -9,8 +10,8 @@ export type Row=Record<string,any>;
 export type AppUser={id:string;name:string;role:string;mosque_id?:string|null}|null;
 export const ar=(n:number)=>new Intl.NumberFormat('en-US').format(n);
 export const to12=(t:string)=>{const m=/^(\d{1,2}):(\d{2})/.exec(t);if(!m)return t;const h=Number(m[1]);return `${h%12||12}:${m[2]} ${h<12?'ص':'م'}`};
-export const gregLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB-u-nu-latn',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
-export const hijriShort=(day:string)=>new Intl.DateTimeFormat('ar-LB-u-ca-islamic-umalqura-nu-latn',{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(day+'T12:00:00Z'));
+export const gregLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
+export const hijriShort=(day:string)=>new Intl.DateTimeFormat(dateLocale('islamic'),{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(day+'T12:00:00Z'));
 export const wait=(minutes:number)=>{if(minutes<1)return 'هلّق';const h=Math.floor(minutes/60),m=minutes%60;if(!h)return `بعد ${ar(m)} دقيقة`;return `بعد ${h===1?'ساعة':h===2?'ساعتين':ar(h)+' ساعات'}${m?` و${ar(m)} دقيقة`:''}`};
 
 /** The Siraj lamp (book + flame), drawn from the identity kit. */

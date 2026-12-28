@@ -1,4 +1,5 @@
 'use client';
+import {dateLocale} from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {BookOpenCheck,Gauge,Mic,Lock,Check,UserX,Undo2,Map as MapIcon,ChevronDown} from 'lucide-react';
 import EncounterMemoryInput from '../encounter-memory-input';
@@ -12,7 +13,7 @@ import {Sheet,ar,type Row} from './shared';
  * saved through the same endpoint and actions. Only the look is new. */
 const AXES=[['memorization','الحفظ والثبات',BookOpenCheck],['tajweed','أحكام التجويد',Mic],['performance','جودة الأداء',Gauge]] as const;
 const clock=(minute:number)=>`${Math.floor(minute/60)%12||12}:${String(minute%60).padStart(2,'0')} ${minute<720?'ص':'م'}`;
-const dayLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString('ar-LB-u-nu-latn',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
+const dayLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
 
 async function post(mosque:string,body:Row){
  const r=await fetch('/api/individual-recitation',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,mosque_id:mosque})});

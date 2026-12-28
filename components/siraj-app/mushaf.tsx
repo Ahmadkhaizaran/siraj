@@ -1,6 +1,8 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check,BookText} from 'lucide-react';
+import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check,BookText,Languages} from 'lucide-react';
+import {transFor,loadTranslation} from '../../lib/translations';
+import {SURAH_EN} from '../../lib/i18n';
 import {SURAHS,JUZ_STARTS,juzFor} from '../../lib/quran';
 import {beirutToday,dailyTarget,markReading,type MeState} from '../../lib/siraj-me';
 import {ar,StarNumber,Segmented,Sheet} from './shared';
@@ -19,7 +21,8 @@ export function MushafTab({me,openRecitations,openReader}:{me:MeState;openRecita
  const [view,setView]=useState<'surah'|'juz'>('surah'),[q,setQ]=useState('');
  const today=beirutToday(),read=me.days[today]?.ayahs||0,target=dailyTarget(me.plan);
  const pos=SURAHS[me.pos.surah-1];
- const list=SURAHS.filter(s=>!q||s.name.includes(q.trim())||String(s.id)===q.trim());
+ const latin=q.toLowerCase().replace(/[^a-z]/g,'');
+ const list=SURAHS.filter(s=>!q||s.name.includes(q.trim())||String(s.id)===q.trim()||(latin.length>1&&SURAH_EN[s.id-1].toLowerCase().replace(/[^a-z]/g,'').includes(latin)));
  return <div className="sj-page">
   <header className="sj-top"><div><h1>المصحف</h1><p className="sj-date">رواية حفص عن عاصم</p></div>
    <button type="button" className="sj-chip-btn" onClick={openRecitations}><Headphones size={17}/><span>التلاوات</span></button></header>
@@ -47,6 +50,8 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
  const [data,setData]=useState<Mushaf|null>(null),[error,setError]=useState(''),[current,setCurrent]=useState(surah),[picked,setPicked]=useState<number|null>(null);
  const [playing,setPlaying]=useState<number|null>(null),[saved,setSaved]=useState(''),[keptHere,setKeptHere]=useState(0),[tafsir,setTafsir]=useState<number|null>(null);
  const mode=me.readMode||'pages';
+ const tr=transFor(me.lang),showTr=mode!=='pages'&&(me.trans??(!!me.lang&&me.lang!=='ar'));
+ const [trText,setTrText]=useState<{s:number;t:string[]}|null>(null),[trErr,setTrErr]=useState(false);
  const reciter=me.reciter||DEFAULT_RECITER;const dl=useDownload();const tok=useRef(0);
  const size=me.fontSize||28;const audio=useRef<HTMLAudioElement|null>(null);const body=useRef<HTMLDivElement>(null);
  useEffect(()=>{loadMushaf().then(setData).catch(e=>setError(e.message))},[]);
@@ -54,6 +59,8 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
  useEffect(()=>()=>{audio.current?.pause()},[]);
  const s=data?.surahs[current-1];
  useEffect(()=>{keptCount(reciter,current).then(setKeptHere)},[reciter,current,dl.job]);
+ useEffect(()=>{if(!showTr)return;let live=true;setTrErr(false);loadTranslation(tr.code,current).then(t=>{if(live)setTrText({s:current,t})}).catch(()=>{if(live)setTrErr(true)});return()=>{live=false}},[showTr,tr.code,current]);
+ const trLine=(n:number)=>trText&&trText.s===current?<p className="sj-tr" lang={tr.code} dir="auto">{trText.t[n-1]}</p>:null;
  const play=async(n:number)=>{if(!s)return;audio.current?.pause();setPlaying(n);const my=++tok.current;
   body.current?.querySelector(`[data-ayah="${n}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});
   const {src,local}=await audioSrc(reciter,current,n);if(my!==tok.current){if(local)URL.revokeObjectURL(src);return}const a=new Audio(src);audio.current=a;
@@ -69,16 +76,21 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
   <div className="sj-reader" ref={body}>
    {error&&<p className="sj-error">{error}</p>}
    {!s&&!error&&<p className="sj-muted" role="status">عم نحمّل المصحف…</p>}
-   <div className="sj-read-mode"><Segmented label="شكل القراءة" value={mode} onChange={m=>{stop();setPicked(null);update(st=>({...st,readMode:m}))}} options={[['pages','صفحات'],['tajweed','مجوّد'],['text','نص']]}/></div>
+   <div className="sj-read-mode"><Segmented label="شكل القراءة" value={mode} onChange={m=>{stop();setPicked(null);update(st=>({...st,readMode:m}))}} options={[['pages','صفحات'],['tajweed','مجوّد'],['text','نص']]}/>
+    {mode!=='pages'&&<button type="button" className={'sj-chip-toggle'+(showTr?' on':'')} aria-pressed={showTr} onClick={()=>update(st=>({...st,trans:!showTr}))}><Languages size={15}/>ترجمة</button>}</div>
    {s&&mode==='pages'&&<MushafPages surah={current} ayah={ayah&&current===surah?ayah:1} picked={picked} playing={playing} onPick={(sn,a)=>{if(sn!==current){stop();setCurrent(sn)}setPicked(picked===a&&sn===current?null:a)}} onSurah={sn=>{if(sn!==current){stop();setPicked(null);setCurrent(sn)}}}/>}
    {s&&mode!=='pages'&&<>
     <div className="sj-surah-banner"><span className="sj-surah-name">سورة {s.name}</span><small>{ar(s.count)} آية · الجزء {ar(s.ayahs[0].juz)}</small></div>
     {current!==1&&current!==9&&<p className="sj-basmala">{data!.surahs[0].ayahs[0].text}</p>}
-    {mode==='tajweed'?<TajweedText surah={current} size={size} picked={picked} playing={playing} mark={bookmarkHere} onPick={n=>setPicked(picked===n?null:n)}/>:
+    {showTr&&(trErr?<p className="sj-error">ما قدرت حمّل الترجمة، تأكد من الإنترنت</p>:!trText||trText.s!==current?<p className="sj-muted" role="status">عم نحمّل الترجمة…</p>:null)}
+    {mode==='tajweed'?<TajweedText surah={current} size={size} picked={picked} playing={playing} mark={bookmarkHere} onPick={n=>setPicked(picked===n?null:n)} after={showTr?trLine:undefined}/>:showTr?
+    <div className="sj-tr-list">{s.ayahs.map(a=>{const text=current!==1&&a.number===1&&a.text.startsWith('بِسْمِ')?a.text.split(/\s+/).slice(4).join(' '):a.text;
+     return <div key={a.number} className="sj-tr-row"><p className="sj-ayahs" style={{fontSize:size}}><span data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{indic(a.number)}</i></span></p>{trLine(a.number)}</div>})}</div>:
     <p className="sj-ayahs" style={{fontSize:size}}>
      {s.ayahs.map(a=>{const text=current!==1&&a.number===1&&a.text.startsWith('بِسْمِ')?a.text.split(/\s+/).slice(4).join(' '):a.text;
       return <span key={a.number} data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{indic(a.number)}</i> </span>})}
     </p>}
+    {showTr&&<p className="sj-credit">ترجمة معاني القرآن: {tr.by} · من QuranEnc عبر مكتبة QUL</p>}
     <nav className="sj-reader-nav">
      {current<114&&<button type="button" className="sj-btn ghost" onClick={()=>go(current+1)}><ChevronRight size={16}/>سورة {SURAHS[current].name}</button>}
      {current>1&&<button type="button" className="sj-btn ghost" onClick={()=>go(current-1)}>سورة {SURAHS[current-2].name}<ChevronLeft size={16}/></button>}

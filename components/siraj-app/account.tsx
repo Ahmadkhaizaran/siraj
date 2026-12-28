@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
-import {LogIn,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Compass,Volume2,VolumeX} from 'lucide-react';
+import {LogIn,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Compass,Volume2,VolumeX,Languages,MailPlus} from 'lucide-react';
+import {LangChips,pickLang,versionLabel} from './welcome';
 import {fx,soundOn,setSoundOn} from './feedback';
 import {CITIES} from '../../lib/prayer-calc';
 import {type MeState} from '../../lib/siraj-me';
@@ -27,10 +28,12 @@ export function AccountTab({me,user,update,reset,openQibla}:{me:MeState;user:App
    <div className="sj-chips">{CITIES.map(c=><button key={c.id} type="button" className={me.city===c.id?'on':''} onClick={()=>update(s=>({...s,city:c.id}))}>{c.name}</button>)}<button type="button" className={me.city==='here'?'on':''} onClick={locate}><LocateFixed size={15}/>موقعي</button></div>
    <p className="sj-hint">{locating||'المواقيت محسوبة على الجهاز وتقريبية. لما تدخل بحساب مسجدك بتطلعلك مواقيت مسجدك.'}</p>
   </section>}
+  <section className="sj-glass sj-card"><div className="sj-card-head"><h3>اللغة</h3><Languages size={18}/></div><LangChips value={me.lang||'ar'} onPick={l=>pickLang(update,l)}/></section>
+  {!user&&<div className="sj-glass sj-card sj-join is-soon" aria-disabled="true"><span className="sj-join-icon"><MailPlus size={20}/></span><span><b>احفظ سجلّك بحساب</b><small>حساب بالإيميل وكلمة سر، وسجلّك بيضلّ معك على أي جهاز. قريبًا.</small></span></div>}
   <SoundRow/>
   <button type="button" className="sj-glass sj-card sj-join" onClick={openQibla}><span className="sj-join-icon"><Compass size={20}/></span><span><b>اتجاه القبلة</b><small>بوصلة بتدلّك عالكعبة من مكانك</small></span><ChevronLeft size={18}/></button>
   <button type="button" className="sj-btn danger wide" onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);reset()}}><Trash2 size={16}/>{sure?'متأكد؟ كبوس كمان مرّة، ما بيرجع':'امسح سجلّي من هالجهاز'}</button>
-  <p className="sj-source">سِراج · نسخة تجريبية</p>
+  <p className="sj-source">{versionLabel()}</p>
  </div>;
 }
 
