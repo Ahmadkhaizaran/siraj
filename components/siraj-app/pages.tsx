@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {SURAHS,juzFor} from '../../lib/quran';
 import {ar} from './shared';
@@ -16,11 +16,26 @@ const files=new Map<string,Promise<unknown>>();
 const loadIndex=()=>once(files,'idx',()=>json<number[][]>('/quran/v2/index.json')) as Promise<number[][]>;
 const loadPage=(p:number)=>once(files,'p'+p,()=>json<PageData>(`/quran/v2/${p}.json`)) as Promise<PageData>;
 const loadFont=(p:number)=>once(files,'f'+p,()=>new FontFace(`qpc-v2-p${p}`,`url(/qfont/v2/p${p}.woff2) format("woff2")`,{display:'block'}).load().then(f=>{document.fonts.add(f)})) as Promise<void>;
+/**
+ * Each mushaf line must fit the page width. Some pages carry longer lines than the
+ * font size allows, so after the page font loads (and whenever the page resizes)
+ * the lines get one shared scale that keeps the widest line inside the page.
+ */
+function useFitLines(ref:{current:HTMLDivElement|null},key:unknown){
+ useLayoutEffect(()=>{const box=ref.current;if(!box)return;
+  const fit=()=>{box.style.setProperty('--fit','1');let worst=1;
+   box.querySelectorAll<HTMLElement>('.sj-mline:not(.sj-mline-surah):not(.sj-mline-basmala)').forEach(line=>{
+    const room=line.clientWidth;if(!room)return;let used=0;line.childNodes.forEach(n=>{if(n instanceof HTMLElement)used+=n.getBoundingClientRect().width});
+    if(used>room)worst=Math.min(worst,room/used)});
+   if(worst<1)box.style.setProperty('--fit',String(Math.floor(worst*1000)/1000-0.004))};
+  fit();const ro=new ResizeObserver(fit);ro.observe(box);document.fonts?.ready.then(fit).catch(()=>{});
+  return()=>ro.disconnect()},[key]);
+}
 const BASMALA='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 
 export function MushafPages({surah,ayah,picked,playing,onPick,onSurah}:{surah:number;ayah:number;picked:number|null;playing:number|null;onPick:(s:number,a:number)=>void;onSurah:(s:number)=>void}){
  const [idx,setIdx]=useState<number[][]|null>(null),[page,setPage]=useState(0),[data,setData]=useState<PageData|null>(null),[err,setErr]=useState('');
- const touch=useRef<number|null>(null);
+ const touch=useRef<number|null>(null),lines=useRef<HTMLDivElement|null>(null);
  useEffect(()=>{loadIndex().then(i=>{setIdx(i);setPage(i[surah-1]?.[Math.max(1,ayah)-1]||1)}).catch(()=>setErr('ما قدرت حمّل صفحات المصحف، تأكد من الإنترنت'))},[]);
  useEffect(()=>{if(!idx||!playing)return;const p=idx[surah-1]?.[playing-1];if(p&&p!==page)setPage(p)},[playing,surah]);
  useEffect(()=>{if(!page)return;let live=true;setErr('');
@@ -32,6 +47,7 @@ export function MushafPages({surah,ayah,picked,playing,onPick,onSurah}:{surah:nu
   return()=>{live=false}},[page]);
  const turn=(d:number)=>setPage(p=>Math.min(604,Math.max(1,p+d)));
  const shown=data&&data.p===page?data:null;
+ useFitLines(lines,shown);
  const firstAyah=shown?.l.find(l=>l.t==='a') as {w:Seg[]}|undefined;
  const names=shown?[...new Set(shown.l.flatMap(l=>l.t==='a'?l.w.map(w=>w[0]):l.t==='s'?[l.s]:[]))].map(s=>SURAHS[s-1].name).join(' · '):'';
  return <div className="sj-mpage-wrap" onTouchStart={e=>{touch.current=e.touches[0].clientX}} onTouchEnd={e=>{const x=touch.current;touch.current=null;if(x===null)return;const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60)turn(dx>0?1:-1)}}>
@@ -39,7 +55,7 @@ export function MushafPages({surah,ayah,picked,playing,onPick,onSurah}:{surah:nu
   {!shown&&!err&&<p className="sj-muted" role="status">عم نحمّل الصفحة…</p>}
   {shown&&<article className="sj-mpage" aria-label={`صفحة ${page}`}>
    <header className="sj-mpage-head"><span className="sj-surah-name">{names}</span><span>الجزء {ar(firstAyah?juzFor(firstAyah.w[0][0],firstAyah.w[0][1]):1)}</span></header>
-   <div className="sj-mpage-lines" style={{fontFamily:`qpc-v2-p${page}`}}>
+   <div className="sj-mpage-lines" ref={lines} style={{fontFamily:`qpc-v2-p${page}`}}>
     {shown.l.map((l,i)=>l.t==='s'?<div key={i} className="sj-mline sj-mline-surah"><span className="sj-surah-name">سورة {SURAHS[l.s-1].name}</span></div>
      :l.t==='b'?<div key={i} className="sj-mline sj-mline-basmala">{BASMALA}</div>
      :<div key={i} className={'sj-mline'+(l.c?' c':'')}>{l.w.flatMap(([s,a,ws])=>ws.map((g,k)=><span key={s+':'+a+':'+k} className={s===surah&&a===picked?'picked':s===surah&&a===playing?'playing':''} onClick={()=>onPick(s,a)}>{g}</span>))}</div>)}
