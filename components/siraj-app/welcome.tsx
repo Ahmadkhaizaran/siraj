@@ -4,6 +4,7 @@ import {LogIn,MailPlus,ArrowLeft} from 'lucide-react';
 import {LANGS,VERSION,type Lang} from '../../lib/i18n';
 import {type MeState} from '../../lib/siraj-me';
 import {SirajMark} from './shared';
+import {EmailSheet} from './email-account';
 
 /** Picking a language saves it and opens the app again in that language. */
 export function pickLang(update:(fn:(s:MeState)=>MeState)=>void,l:Lang){update(s=>({...s,lang:l,trans:l!=='ar'}));window.setTimeout(()=>location.reload(),60)}
@@ -16,7 +17,7 @@ export const versionLabel=()=>`سِراج ${VERSION.number} «${VERSION.name}»`
 
 /** First open without an account: pick a language, say your name, and start. Nothing here goes to the server. */
 export function Welcome({me,update,onDone}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void;onDone:()=>void}){
- const [name,setName]=useState(me.name||'');
+ const [name,setName]=useState(me.name||''),[sheet,setSheet]=useState<'signup'|'login'|null>(null);
  const start=()=>{update(s=>({...s,name:name.trim().slice(0,40)||undefined,onboarded:true}));onDone()};
  return <div className="sj-welcome" role="dialog" aria-modal="true" aria-label="أهلا فيك بسِراج">
   <div className="sj-welcome-card sj-glass">
@@ -30,10 +31,11 @@ export function Welcome({me,update,onDone}:{me:MeState;update:(fn:(s:MeState)=>M
    <button type="button" className="sj-btn wide sj-welcome-go" onClick={start}>ابدأ بدون حساب<ArrowLeft size={17}/></button>
    <p className="sj-hint">بدون حساب، سجلّك بيضلّ محفوظ على هالجهاز بس.</p>
    <div className="sj-welcome-row">
-    <a className="sj-btn ghost" href="/?login=1"><LogIn size={16}/>ادخل بحسابك</a>
-    <button type="button" className="sj-btn ghost" disabled title="قريبًا"><MailPlus size={16}/>حساب بالإيميل · قريبًا</button>
+    <button type="button" className="sj-btn ghost" onClick={()=>setSheet('login')}><LogIn size={16}/>ادخل بحسابك</button>
+    <button type="button" className="sj-btn ghost" onClick={()=>setSheet('signup')}><MailPlus size={16}/>حساب بالإيميل</button>
    </div>
    <p className="sj-source">{versionLabel()}</p>
   </div>
+  {sheet&&<EmailSheet start={sheet} name={name} onClose={()=>setSheet(null)}/>}
  </div>;
 }

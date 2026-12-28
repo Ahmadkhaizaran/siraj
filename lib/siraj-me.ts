@@ -23,6 +23,7 @@ export type MeState={
  fontSize?:number;
  reciter?:string;
  readMode?:'pages'|'tajweed'|'text';lang?:'ar'|'en'|'tr'|'fa'|'hi'|'id'|'fr'|'it'|'es'|'ru';trans?:boolean;onboarded?:boolean;
+ savedAt?:number; // last change on this device, for syncing with the account
  plan:number; // days for one khatma
  khatmaStart?:string;
  khatmaAyahs:number; // ayahs read since the khatma started
@@ -44,11 +45,30 @@ function read():MeState{
  try{const raw=localStorage.getItem(KEY);if(!raw)return fresh();const v=JSON.parse(raw);return {...fresh(),...v,days:v.days||{}}}catch{return fresh()}
 }
 let cache:MeState|null=null;const listeners=new Set<(s:MeState)=>void>();
-function write(next:MeState){
+// With an account, every change is also saved on the server (a short pause groups quick taps).
+let syncing=false,timer:ReturnType<typeof setTimeout>|undefined;
+function push(){
+ if(!syncing||!cache)return;
+ if(timer)clearTimeout(timer);
+ timer=setTimeout(()=>{const data=cache;fetch('/api/account/data',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({data})}).catch(()=>{})},1500);
+}
+/** Starts saving to the signed-in account: takes the account's copy when it is newer, otherwise sends this device's. */
+export async function startSync(){
+ if(syncing)return;syncing=true;
+ try{
+  const r=await fetch('/api/account/data',{credentials:'same-origin',cache:'no-store'});if(!r.ok){syncing=false;return}
+  const d=await r.json();const local=cache||read();
+  if(d.data&&Number(d.updated_at)>(local.savedAt||0)){
+   write({...fresh(),...d.data,days:d.data.days||{},lang:local.lang??d.data.lang,trans:local.trans??d.data.trans,onboarded:true,savedAt:Number(d.updated_at)},false);
+  }else{if(!local.savedAt)local.savedAt=Date.now();cache=local;push()}
+ }catch{syncing=false}
+}
+function write(next:MeState,mark=true){if(mark&&syncing)next.savedAt=Date.now();
  // keep about four months of days so the device copy stays small
  const keys=Object.keys(next.days).sort();if(keys.length>130)for(const k of keys.slice(0,keys.length-130))delete next.days[k];
  cache=next;try{localStorage.setItem(KEY,JSON.stringify(next))}catch{}
  listeners.forEach(fn=>fn(next));
+ if(mark)push();
 }
 export function useMe(){
  const [state,setState]=useState<MeState|null>(null);

@@ -41,6 +41,8 @@ Deno.serve(async request=>{
       DB,SIRAJ_PASSWORD_PEPPER:request.headers.get('x-siraj-password-pepper')||'',
       SIRAJ_SETUP_TOKEN_HASH:request.headers.get('x-siraj-setup-hash')||'',
       SIRAJ_LEGACY_AUTH_URL:'https://siraj.ahmadkh28.chatgpt.site',
+      BREVO_API_KEY:Deno.env.get('BREVO_API_KEY')||'',
+      SIRAJ_MAIL_FROM:Deno.env.get('SIRAJ_MAIL_FROM')||'',
     });
   }catch{return Response.json({error:'Invalid request'},{status:400});}
 });

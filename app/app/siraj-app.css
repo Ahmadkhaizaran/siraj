@@ -539,3 +539,16 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 [dir=ltr] .sj-app :is(.sj-ayahs,.sj-mpage,.sj-basmala,.sj-tafsir-ayah,.sj-dhikr>p,.sj-phrase,blockquote){direction:rtl}
 [dir=ltr] .sj-app :is(.lucide-chevron-left,.lucide-chevron-right,.lucide-arrow-left,.lucide-arrow-right){transform:scaleX(-1)}
 [dir=ltr] .sj-tafsir-text:not(.sj-tr){direction:rtl}
+/* 2.0: account by email */
+.sj-email{z-index:70}
+.sj-email .sj-welcome-card{position:relative}
+.sj-email .sj-welcome-mark{color:var(--cedar)}
+.sj-email-close{position:absolute;top:14px;inset-inline-end:14px;width:36px;height:36px;border-radius:12px;border:1px solid var(--glass-edge);background:var(--glass-solid);display:grid;place-items:center;color:var(--soft)}
+.sj-email-tabs{margin:2px 0}
+.sj-email-to{font-weight:700;color:var(--cedar);font-size:15px;word-break:break-all}
+.sj-code-input{text-align:center;font-size:26px;letter-spacing:10px;font-weight:700}
+.sj-email-error{color:#B3261E;font-size:14px;font-weight:600}
+.sj-email-link{text-decoration:underline;text-underline-offset:3px}
+.sj-join.is-member .sj-join-icon{color:var(--cedar)}
+.sj-account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sj-account-actions .sj-btn{justify-content:center}

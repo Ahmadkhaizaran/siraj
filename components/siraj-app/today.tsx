@@ -93,7 +93,7 @@ function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:Day
 
 /* ───────── المسجد والحلقة ───────── */
 function MosqueCard({user,now}:{user:AppUser;now:number}){
- if(!user)return <a className="sj-glass sj-card sj-join" href="/?login=1">
+ if(!user||user.role==='member')return <a className="sj-glass sj-card sj-join" href="/?login=1">
   <span className="sj-join-icon"><GraduationCap size={22}/></span>
   <span><b>إنت طالب أو معلّم بمسجد؟</b><small>ادخل بحساب مسجدك لتتابع حلقتك وتسميعك من نفس التطبيق.</small></span>
   <LogIn size={18}/>
