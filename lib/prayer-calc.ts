@@ -47,3 +47,12 @@ export function computePrayers(day:string,lat:number,lng:number):CalcPrayer[]{
  const midnightUtc=Date.UTC(y,mo-1,d)-tz*3600000;
  return PRAYER_NAMES.map(([key,name])=>{const minutes=Math.ceil(hours[key]*60+precaution[key]);return {key,name,time:clock(minutes),at:midnightUtc+minutes*60000}});
 }
+
+/**
+ * A mosque's published times come from the server as Fajr, Sunrise, Dhuhr…, while the
+ * app's own times use fajr, sunrise, dhuhr…. Both pass through here so that «نور الوقت»,
+ * the prayer counter and the next-prayer strip read them the same way.
+ */
+export function fromSchedule(list:{key:unknown;name?:unknown;time:string;at:unknown}[],format:(time:string)=>string):CalcPrayer[]{
+ return list.map(p=>({key:String(p.key).toLowerCase(),name:String(p.name??''),time:format(p.time),at:Number(p.at)}));
+}

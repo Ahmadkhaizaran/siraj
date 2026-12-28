@@ -2,7 +2,7 @@
 import {dateLocale} from '../../lib/i18n';
 import {useEffect,useState,type ReactNode} from 'react';
 import {X} from 'lucide-react';
-import {CITIES,computePrayers,type CalcPrayer} from '../../lib/prayer-calc';
+import {CITIES,computePrayers,fromSchedule,type CalcPrayer} from '../../lib/prayer-calc';
 import {beirutToday,type MeState} from '../../lib/siraj-me';
 import {addDays} from '../../lib/islamic-calendar';
 
@@ -53,7 +53,7 @@ export function usePrayers(me:MeState|null,user:AppUser):DayPrayers|null{
  useEffect(()=>{if(!user||user.role==='member')return;let live=true;
   fetch('/api/prayer-times',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{
    const s=d?.schedule;if(!live||!s?.prayers?.length)return;
-   setRemote({prayers:s.prayers.map((p:Row)=>({key:p.key,name:p.name,time:to12(p.time),at:p.at})),source:s.mosque?'توقيت '+s.mosque:'توقيت مسجدك'});
+   setRemote({prayers:fromSchedule(s.prayers,to12),source:s.mosque?'توقيت '+s.mosque:'توقيت مسجدك'});
   }).catch(()=>{});return()=>{live=false}},[user?.id]);
  if(!me)return null;
  const city=CITIES.find(c=>c.id===me.city)||CITIES[0];
