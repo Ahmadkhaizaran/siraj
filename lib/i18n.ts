@@ -46,7 +46,7 @@ const EXACT:Record<string,string>={
  'اليوم':'Today','المصحف':'Quran','عباداتي':'My worship','حسابي':'Account','أقسام سراج':'Siraj sections','نور الوقت':'Time light','إغلاق نور الوقت':'Close time light','نور الوقت: عمل هالوقت':'Time light: what to do now','صلوات ما سجّلتها':'prayers not logged yet',
  'سِراج | قرآنك وصلاتك وحلقتك':'Siraj | Your Quran, prayers and circle','انتقل إلى المحتوى':'Skip to content','إغلاق':'Close','سكّر':'Close','إلغاء':'Cancel','تراجع':'Undo','ابدأ':'Start','أكّد':'Confirm','هلّق':'now','بكرا':'tomorrow','بعدها':'Next','أدوات':'Tools',
  // today
- 'صباح الخير':'Good morning','مساء الخير':'Good evening','السلام عليكم':'Assalamu alaykum','الصلاة القادمة':'Next prayer','بكرا':'tomorrow','صلواتي اليوم':'My prayers today','بجماعة':'In congregation','صلّيت':'Prayed','سجّل':'Log','لسّا':'Not yet','كبسة وحدة: صلّيت · كبستين: بجماعة':'One tap: prayed · two taps: in congregation',
+ 'صباح الخير':'Good morning','مساء الخير':'Good evening','السلام عليكم':'Assalamu alaykum','الصلاة القادمة':'Next prayer','صلواتي اليوم':'My prayers today','بجماعة':'In congregation','صلّيت':'Prayed','سجّل':'Log','لسّا':'Not yet','كبسة وحدة: صلّيت · كبستين: بجماعة':'One tap: prayed · two taps: in congregation',
  'صليتها بجماعة':'prayed in congregation','صليتها':'prayed','ما سجّلتها':'not logged',
  'وِردي':'My wird','أذكار المساء':'Evening adhkar','أذكار الصباح':'Morning adhkar','خلّصتها اليوم':'Done today','ما خلّصتها بعد':'Not done yet','✓ الصباح':'✓ Morning','○ الصباح':'○ Morning','✓ المساء':'✓ Evening','○ المساء':'○ Evening',
  'الصيام':'Fasting','اليوم من الأيام اللي يُستحبّ صيامها.':'Today is a recommended day to fast.','ما في يوم مستحبّ قريب.':'No recommended fasting day soon.','صايم اليوم':'Fasting today','صايم؟':'Fasting?',
