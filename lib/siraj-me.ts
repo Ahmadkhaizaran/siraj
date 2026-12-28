@@ -57,7 +57,7 @@ export async function startSync(){
  if(syncing)return;syncing=true;
  try{
   const r=await fetch('/api/account/data',{credentials:'same-origin',cache:'no-store'});if(!r.ok){syncing=false;return}
-  const d=await r.json();const local=cache||read();
+  const d:any=await r.json();const local=cache||read();
   if(d.data&&Number(d.updated_at)>(local.savedAt||0)){
    write({...fresh(),...d.data,days:d.data.days||{},lang:local.lang??d.data.lang,trans:local.trans??d.data.trans,onboarded:true,savedAt:Number(d.updated_at)},false);
   }else{if(!local.savedAt)local.savedAt=Date.now();cache=local;push()}

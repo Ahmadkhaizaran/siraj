@@ -55,7 +55,7 @@ function MemberDanger(){
  const [open,setOpen]=useState(false),[pw,setPw]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const remove=async()=>{if(busy)return;setBusy(true);setError('');
   try{const r=await fetch('/api/account/delete',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
-   if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(String(d?.error||'صار خطأ. جرّب كمان مرّة.'))}
+   if(!r.ok){const d:any=await r.json().catch(()=>({}));throw new Error(String(d?.error||'صار خطأ. جرّب كمان مرّة.'))}
    location.replace('/app?tab=me')}catch(e){setError((e as Error).message);setBusy(false)}};
  if(!open)return <button type="button" className="sj-btn ghost wide" onClick={()=>setOpen(true)}><Trash2 size={16}/>امسح حسابي</button>;
  return <section className="sj-glass sj-card"><div className="sj-card-head"><h3>امسح حسابي</h3></div>

@@ -7,7 +7,7 @@ type Mode='signup'|'code'|'login';
 
 async function post(path:string,body:Record<string,unknown>){
  const r=await fetch('/api/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const d=await r.json().catch(()=>({}));
+ const d:any=await r.json().catch(()=>({}));
  if(!r.ok){throw new Error(String(d?.error||'صار خطأ. جرّب كمان مرّة.').split('\n')[0])}
  return d;
 }
