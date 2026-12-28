@@ -14,7 +14,7 @@ import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 import {fx,type Fx} from './feedback';
 import {Welcome} from './welcome';
 import {SURAHS} from '../../lib/quran';
-import {setLang,loadLang,translateDom,langInfo,setSurahNames} from '../../lib/i18n';
+import {setLang,loadLang,translateDom,langInfo,setSurahNames,toEnglish} from '../../lib/i18n';
 
 type Tab='today'|'mushaf'|'worship'|'me';
 type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|null;
@@ -30,7 +30,7 @@ export default function SirajApp(){
  /* Another language: set the page direction and translate the app's words in place, then show it. */
  useEffect(()=>{if(!langCode)return;const root=document.documentElement,info=langInfo(langCode),before=[root.lang,root.dir];root.lang=info.code;root.dir=info.dir;
   if(langCode==='ar'){setReady(true);return()=>{root.lang=before[0];root.dir=before[1]}}
-  let stop=()=>{},live=true;setSurahNames(SURAHS);loadLang(langCode).then(()=>{if(!live)return;stop=translateDom(document.body);setReady(true)});
+  let stop=()=>{},live=true;setSurahNames(SURAHS);loadLang(langCode).then(()=>{if(!live)return;stop=translateDom(document.body);const tt=toEnglish(document.title);if(tt)document.title=tt;setReady(true)});
   return()=>{live=false;stop();root.lang=before[0];root.dir=before[1]}},[langCode]);
  /* The app is light only for now: keep the page light while it is open, then hand the theme back. */
  useEffect(()=>{const root=document.documentElement,before=root.getAttribute('data-theme'),scheme=root.style.colorScheme;

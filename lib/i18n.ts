@@ -118,7 +118,7 @@ const PATTERNS:[RegExp,string][]=[
  [/^باقيلك (\d[\d,]*) آية لتخلّص وردك\.$/,'$1 ayahs left to finish your wird.'],[/^علّمت وقفتك عند الآية (\d+)$/,'Your place is marked at ayah $1'],
  [/^قرأت (\d[\d,]*) آية من (\d[\d,]*)\. إذا ضلّيت (\d[\d,]*) آية باليوم بتختم بعد (\d[\d,]*) يوم\.$/,'You have read $1 of $2 ayahs. At $3 ayahs a day you will finish in $4 days.'],
  [/^تحمّلوا كلّهن إلا (\d[\d,]*) آية، جرّب كمان مرّة لتكمّلهن$/,'All downloaded except $1 ayahs; try again to finish them'],[/^محمّل (\d+)%$/,'$1% downloaded'],
- [/^تفسير الآية (\d+)$/,'Tafsir of ayah $1'],[/^ذكر (\d+) من (\d+)$/,'Dhikr $1 of $2'],[/^من (\d+) يوم$/,'of $1 days'],
+ [/^تفسير الآية (\d+)$/,'Tafsir of ayah $1'],[/^(\d+) صلوات ما سجّلتها$/,'$1 prayers not logged yet'],[/^ذكر (\d+) من (\d+)$/,'Dhikr $1 of $2'],[/^من (\d+) يوم$/,'of $1 days'],
  [/^سورة (\S.*)$/,'Surah $1'],[/^تقبّل الله، صلاة (\S+) بجماعة$/,'May Allah accept: $1 in congregation'],[/^تقبّل الله، سجّلت صلاة (\S+)$/,'May Allah accept: $1 logged'],
  [/^ترجمة معاني القرآن: (\S.*)$/,'Translation of the meanings: $1'],[/^تسبيحة، العدد (\d+)$/,'Tasbeeh, count $1'],[/^سبّح، العدد (\d+)$/,'Tasbeeh, count $1'],[/^(\S+): (\d+)$/,'$1 $2'],
  [/^خلّصت أذكار (\S.*)$/,'You finished the $1 adhkar'],[/^توقيت (\S.*)$/,'Times of $1'],[/^صيام (\S.*)$/,'Fast of $1'],
@@ -147,6 +147,7 @@ function core(t:string):string|null{
  for(const [re,rep] of PATTERNS){const m=re.exec(t);if(!m)continue;
   const args=m.slice(1).map(v=>surahName(v)??(v in EXACT?say(EXACT[v]):v));
   const out=say(rep).replace(/\$(\d)/g,(_,n)=>args[+n-1]??'');return AR.test(out)&&current!=='fa'?null:out}
+ const two=t.split(' ');if(two.length===2&&two.every(w=>w in EXACT))return two.map(w=>say(EXACT[w])).join(' ');
  if(current==='fa')return null;
  let w=swapDigits(t);for(const [a,b] of WORDS)w=w.split(a).join(say(b));
  return AR.test(w)?null:w;
@@ -171,7 +172,7 @@ const ATTRS=['aria-label','placeholder','title'];
 /** Translate the app in place while it shows in English. Returns a stop function. */
 export function translateDom(root:HTMLElement):()=>void{
  const done=new WeakMap<Node,string>();
- const fixText=(n:Text)=>{const p=n.parentElement;if(!p||p.closest(KEEP))return;const v=n.nodeValue||'';if(done.get(n)===v)return;const e=toEnglish(v);if(e!==null&&e!==v){done.set(n,e);n.nodeValue=e}};
+ const fixText=(n:Text)=>{const p=n.parentElement;if(!p||p.closest(KEEP))return;const v=n.nodeValue||'';if(done.get(n)===v)return;const sn=p.closest('.sj-surah-name,[data-surah]')&&current!=='ar'?surahName(v.trim()):null;const e=sn?v.replace(v.trim(),sn):toEnglish(v);if(e!==null&&e!==v){done.set(n,e);n.nodeValue=e}};
  const fixEl=(el:Element)=>{if(el.closest(KEEP))return;for(const a of ATTRS){const v=el.getAttribute(a);if(v){const e=toEnglish(v);if(e!==null&&e!==v)el.setAttribute(a,e)}}
   if(el instanceof HTMLOptionElement){const e=toEnglish(el.text);if(e!==null)el.text=e}};
  const walk=(node:Node)=>{if(node.nodeType===3){fixText(node as Text);return}if(node.nodeType!==1)return;const el=node as Element;fixEl(el);
