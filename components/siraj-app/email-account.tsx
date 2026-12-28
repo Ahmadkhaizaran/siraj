@@ -2,6 +2,7 @@
 import {useState,type KeyboardEvent} from 'react';
 import {X,MailCheck,LogIn,UserPlus} from 'lucide-react';
 import {lang} from '../../lib/i18n';
+import {PasswordField} from './password-field';
 
 type Mode='signup'|'code'|'login';
 
@@ -39,7 +40,7 @@ export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:st
     <p className="sj-welcome-lead">سجلّك على هالجهاز بينحفظ بحسابك، وبيضلّ معك على أي جهاز.</p>
     <label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} placeholder="اسمك" aria-label="اسمك" autoComplete="name"/></label>
     <label className="glass-input"><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="الإيميل" aria-label="الإيميل" type="email" inputMode="email" autoComplete="email" dir="ltr"/></label>
-    <label className="glass-input"><input value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={enter(signup)} placeholder="كلمة السر (8 أحرف أو أكثر)" aria-label="كلمة السر" type="password" autoComplete="new-password" dir="ltr"/></label>
+    <PasswordField value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={enter(signup)} placeholder="كلمة السر (8 أحرف أو أكثر)" aria-label="كلمة السر" autoComplete="new-password"/>
     <button type="button" className="sj-btn wide sj-welcome-go" disabled={busy} onClick={signup}>{busy?'لحظة…':'ابعتلي رمز التأكيد'}</button>
    </>}
    {mode==='code'&&<>
@@ -57,7 +58,7 @@ export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:st
    {mode==='login'&&<>
     <h1>ادخل بحسابك</h1>
     <label className="glass-input"><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="الإيميل أو اسم المستخدم" aria-label="الإيميل أو اسم المستخدم" autoComplete="username" dir="ltr"/></label>
-    <label className="glass-input"><input value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={enter(login)} placeholder="كلمة السر" aria-label="كلمة السر" type="password" autoComplete="current-password" dir="ltr"/></label>
+    <PasswordField value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={enter(login)} placeholder="كلمة السر" aria-label="كلمة السر" autoComplete="current-password"/>
     <button type="button" className="sj-btn wide sj-welcome-go" disabled={busy} onClick={login}>{busy?'لحظة…':'ادخل'}</button>
     <a className="sj-hint sj-email-link" href="/?login=1">حساب مسجد؟ ادخل من صفحة المسجد</a>
    </>}

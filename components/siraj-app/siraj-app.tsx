@@ -4,7 +4,7 @@ import {House,BookOpen,Sprout,UserRound} from 'lucide-react';
 import {useMe,beirutToday,FARD,startSync,type DayLog} from '../../lib/siraj-me';
 import {Today} from './today';
 import {MushafTab,Reader} from './mushaf';
-import {RecitationsSheet,DEFAULT_RECITER} from './recitations';
+import {RecitationsSheet,usableReciter} from './recitations';
 import {WorshipTab} from './worship';
 import {AccountTab} from './account';
 import {AdhkarSheet,TasbeehSheet,QiblaSheet} from './sheets';
@@ -62,7 +62,7 @@ export default function SirajApp(){
    {TABS.slice(2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
   </nav>
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}
-  {open?.kind==='recite'&&<RecitationsSheet value={me.reciter||DEFAULT_RECITER} onPick={id=>update(st=>({...st,reciter:id}))} onClose={()=>setOpen(null)}/>}
+  {open?.kind==='recite'&&<RecitationsSheet value={usableReciter(me.reciter)} onPick={id=>update(st=>({...st,reciter:id}))} onClose={()=>setOpen(null)}/>}
   {open?.kind==='adhkar'&&<AdhkarSheet start={open.cat} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
   {open?.kind==='tasbeeh'&&<TasbeehSheet me={me} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
   {open?.kind==='qibla'&&(()=>{const c=CITIES.find(x=>x.id===me.city)||CITIES[0],here=me.city==='here'&&me.coords;return <QiblaSheet lat={here?me.coords!.lat:c.lat} lng={here?me.coords!.lng:c.lng} place={here?'موقعك':c.name} onClose={()=>setOpen(null)}/>})()}

@@ -555,3 +555,7 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-email{background:rgba(246,242,233,.86);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
 .sj-email .sj-welcome-card{background:linear-gradient(180deg,#FFFEFA,#F8F4EA)}
 .sj-tafsir-level{margin:-2px 2px 0;font-size:12.5px}
+.sj-password{display:flex;align-items:center;gap:6px}
+.sj-password>input{flex:1;min-width:0}
+.sj-eye{flex-shrink:0;width:36px;height:36px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--soft);cursor:pointer}
+.sj-eye[aria-pressed=true]{color:var(--cedar)}

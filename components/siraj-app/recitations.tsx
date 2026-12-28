@@ -20,7 +20,6 @@ export const RECITERS:Reciter[]=[
  {id:'Yasser_Ad-Dussary_128kbps',name:'ياسر الدوسري',style:'مرتّل'},
  {id:'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',name:'أحمد بن علي العجمي',style:'مرتّل'},
  {id:'khalefa_al_tunaiji_64kbps',name:'خليفة الطنيجي',style:'مرتّل'},
- {id:'Alafasy_128kbps',name:'مشاري العفاسي',style:'مرتّل'},
  {id:'Abdul_Basit_Murattal_192kbps',name:'عبد الباسط عبد الصمد',style:'مرتّل'},
  {id:'Husary_128kbps_Mujawwad',name:'محمود خليل الحصري',style:'مجوّد'},
  {id:'Minshawy_Mujawwad_192kbps',name:'محمد صدّيق المنشاوي',style:'مجوّد'},
@@ -29,6 +28,8 @@ export const RECITERS:Reciter[]=[
  {id:'English/Sahih_Intnl_Ibrahim_Walk_192kbps',name:'إبراهيم ووك',style:'ترجمة إنكليزية'},
 ];
 export const DEFAULT_RECITER=RECITERS[0].id;
+/** A saved reciter that is no longer offered falls back to the default. */
+export const usableReciter=(id?:string)=>id&&RECITERS.some(r=>r.id===id)?id:DEFAULT_RECITER;
 export const reciterName=(id:string)=>{const r=RECITERS.find(x=>x.id===id);return r?(r.style!=='مرتّل'?r.name+' ('+r.style+')':r.name):RECITERS[0].name};
 export const audioUrl=(r:string,s:number,a:number)=>`https://everyayah.com/data/${r}/${String(s).padStart(3,'0')}${String(a).padStart(3,'0')}.mp3`;
 

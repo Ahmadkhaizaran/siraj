@@ -6,6 +6,7 @@ import {LangChips,pickLang,versionLabel} from './welcome';
 import {fx,soundOn,setSoundOn} from './feedback';
 import {CITIES} from '../../lib/prayer-calc';
 import {type MeState} from '../../lib/siraj-me';
+import {PasswordField} from './password-field';
 import {SirajMark,type AppUser} from './shared';
 
 const ROLE:Record<string,string>={student:'طالب',teacher:'معلّم',supervisor:'مشرف',primary:'المشرف الأساسي',admin:'مدير المنصّة',platform_supervisor:'مشرف المنصّة',member:'حساب شخصي'};
@@ -60,7 +61,7 @@ function MemberDanger(){
  if(!open)return <button type="button" className="sj-btn ghost wide" onClick={()=>setOpen(true)}><Trash2 size={16}/>امسح حسابي</button>;
  return <section className="sj-glass sj-card"><div className="sj-card-head"><h3>امسح حسابي</h3></div>
   <p className="sj-hint">بينمسح الحساب وسجلّك المحفوظ فيه. اكتب كلمة السر لتأكّد.</p>
-  <label className="glass-input"><input value={pw} onChange={e=>setPw(e.target.value)} type="password" placeholder="كلمة السر" aria-label="كلمة السر" autoComplete="current-password" dir="ltr"/></label>
+  <PasswordField value={pw} onChange={e=>setPw(e.target.value)} placeholder="كلمة السر" aria-label="كلمة السر" autoComplete="current-password"/>
   {error&&<p className="sj-email-error" role="alert">{error}</p>}
   <div className="sj-account-actions"><button type="button" className="sj-btn danger" disabled={busy||!pw} onClick={remove}>امسح الحساب نهائيًا</button><button type="button" className="sj-btn ghost" onClick={()=>{setOpen(false);setPw('');setError('')}}>رجوع</button></div>
  </section>;

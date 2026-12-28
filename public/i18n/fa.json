@@ -449,7 +449,6 @@
 "Yasser Ad-Dossary": "یاسر الدوسری",
 "Ahmad Al-Ajmy": "احمد العجمی",
 "Khalifa At-Tunaiji": "خلیفه الطنیجی",
-"Mishary Alafasy": "مشاری العفاسی",
 "Abdul Basit Abdus-Samad": "عبدالباسط عبدالصمد",
 "Mahmoud Khalil Al-Husary (Mujawwad)": "محمود خلیل الحصری (مجوّد)",
 "Muhammad Siddiq Al-Minshawi (Mujawwad)": "محمد صدیق المنشاوی (مجوّد)",
@@ -500,5 +499,7 @@
 "Write your name": "نامتان را بنویسید",
 "Wrong password": "رمز عبور اشتباه است",
 "Tabari (advanced)": "طبری (پیشرفته)",
-"A detailed tafsir for advanced readers. If you are just starting, Al-Muyassar is easier.": "تفسیری مفصّل برای پیشرفته‌ها. اگر تازه شروع کرده‌اید، المیسّر آسان‌تر است."
+"A detailed tafsir for advanced readers. If you are just starting, Al-Muyassar is easier.": "تفسیری مفصّل برای پیشرفته‌ها. اگر تازه شروع کرده‌اید، المیسّر آسان‌تر است.",
+"Show password": "نمایش رمز عبور",
+"Hide password": "پنهان کردن رمز عبور"
 }

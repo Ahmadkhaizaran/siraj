@@ -9,7 +9,7 @@ import {ar,StarNumber,Segmented,Sheet} from './shared';
 import {fx} from './feedback';
 import {TafsirPanel} from './tafsir';
 import {MushafPages,TajweedText} from './pages';
-import {RECITERS,DEFAULT_RECITER,audioSrc,keptCount,useDownload,reciterName} from './recitations';
+import {RECITERS,DEFAULT_RECITER,usableReciter,audioSrc,keptCount,useDownload,reciterName} from './recitations';
 
 type Ayah={number:number;text:string;juz:number};
 type Mushaf={surahs:{id:number;name:string;count:number;ayahs:Ayah[]}[]};
@@ -52,7 +52,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
  const mode=me.readMode||'pages';
  const tr=transFor(me.lang),showTr=mode!=='pages'&&(me.trans??(!!me.lang&&me.lang!=='ar'));
  const [trText,setTrText]=useState<{s:number;t:string[]}|null>(null),[trErr,setTrErr]=useState(false);
- const reciter=me.reciter||DEFAULT_RECITER;const dl=useDownload();const tok=useRef(0);
+ const reciter=usableReciter(me.reciter);const dl=useDownload();const tok=useRef(0);
  const size=me.fontSize||28;const audio=useRef<HTMLAudioElement|null>(null);const body=useRef<HTMLDivElement>(null);
  useEffect(()=>{loadMushaf().then(setData).catch(e=>setError(e.message))},[]);
  useEffect(()=>{if(!data||!ayah||current!==surah)return;const el=body.current?.querySelector(`[data-ayah="${ayah}"]`);el?.scrollIntoView({block:'center'})},[data]);
