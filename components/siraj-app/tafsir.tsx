@@ -46,7 +46,8 @@ export function TafsirPanel({surah,ayah,ayahText,onAyah,onClose}:{surah:number;a
     <button type="button" className="sj-icon" aria-label="الآية الجاية" disabled={ayah>=count} onClick={()=>onAyah(ayah+1)}><ChevronLeft size={18}/></button>
    </span>
   </header>
-  <Segmented label="التفسير" value={kind} onChange={pick} options={[['muyassar','الميسّر'],['tabari','الطبري'],['tr','الترجمة']]}/>
+  <Segmented label="التفسير" value={kind} onChange={pick} options={[['muyassar','الميسّر'],['tabari','الطبري للمتقدّمين'],['tr','الترجمة']]}/>
+  {kind==='tabari'&&<p className="sj-hint sj-tafsir-level">تفسير موسّع للمتقدّمين. إذا بعدك عم تبلّش، الميسّر أسهل.</p>}
   <div className="sj-tafsir-body">
    <p className="sj-tafsir-ayah">{ayahText}</p>
    {err?<p className="sj-error">{err}</p>:text===null?<p className="sj-muted" role="status">عم نحمّل التفسير…</p>:text?(kind==='tr'?<div className="sj-tafsir-text sj-tr" lang={tr.code} dir="auto"><p>{text}</p></div>:<div className="sj-tafsir-text"><Body text={text}/></div>):<p className="sj-muted">ما في تفسير لهالآية بهالكتاب، شوف الآية اللي قبلها أو بعدها.</p>}
