@@ -552,3 +552,5 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-join.is-member .sj-join-icon{color:var(--cedar)}
 .sj-account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sj-account-actions .sj-btn{justify-content:center}
+.sj-email{background:rgba(246,242,233,.86);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%)}
+.sj-email .sj-welcome-card{background:linear-gradient(180deg,#FFFEFA,#F8F4EA)}
