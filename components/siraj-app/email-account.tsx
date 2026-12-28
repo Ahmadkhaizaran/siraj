@@ -27,7 +27,7 @@ export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:st
  const resend=()=>run(async()=>{await post('account/resend',{email:email.trim()});setNote('بعتنالك رمز جديد.')});
  const login=()=>run(async()=>{await post('auth/login',{username:email.trim(),password:pw});location.replace('/app?tab=me')});
  const enter=(fn:()=>void)=>(e:KeyboardEvent)=>{if(e.key==='Enter')fn()};
- return <div className="sj-welcome sj-email" role="dialog" aria-modal="true" aria-label="حساب بالإيميل" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}}>
+ return <div className="sj-welcome sj-email" role="dialog" aria-modal="true" aria-label="حساب بالإيميل" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}} onKeyDown={e=>{if(e.key==="Escape"&&!busy){e.stopPropagation();onClose()}}}>
   <div className="sj-welcome-card sj-glass">
    <button type="button" className="sj-email-close" aria-label="إغلاق" onClick={onClose}><X size={18}/></button>
    <span className="sj-welcome-mark">{mode==='code'?<MailCheck size={30}/>:mode==='login'?<LogIn size={28}/>:<UserPlus size={28}/>}</span>

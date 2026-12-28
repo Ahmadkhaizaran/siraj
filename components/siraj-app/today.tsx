@@ -77,6 +77,12 @@ function AdhkarTile({day,hour,onOpen}:{day:DayLog;hour:number;onOpen:(cat:string
  </button>;
 }
 
+/* Each piece in its own span, so every language can translate it; the weekday tag is not repeated after the weekday. */
+function NextFast({next,today}:{next:{day:string;tags:{label:string}[]};today:string}){
+ const day=next.day===addDays(today,1)?'بكرا':new Date(next.day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'});
+ const extra=next.tags.map(t=>t.label).filter(l=>l!=='الإثنين'&&l!=='الخميس');
+ return <><span>أقرب يوم يُستحبّ صيامه:</span> <span>{day}</span>{extra.length>0&&<> (<span>{extra.join(' · ')}</span>)</>}</>;
+}
 function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:DayLog)=>DayLog)=>void}){
  const plan=useMemo(()=>fastingPlan(today,30),[today]);
  const now=plan[0]?.day===today?plan[0]:undefined,next=plan.find(d=>d.day>today&&d.tags.length&&!d.forbidden);
@@ -85,7 +91,7 @@ function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:Day
  return <section className="sj-glass sj-card sj-fast">
   <div className="sj-card-head"><h3>الصيام</h3>{suggested&&now&&<span className="sj-pill gold">{now.tags.map(t=>t.label).join(' · ')}</span>}</div>
   <div className="sj-fast-row">
-   <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?`أقرب يوم يُستحبّ صيامه: ${next.day===addDays(today,1)?'بكرا':new Date(next.day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'})} (${next.tags.map(t=>t.label).join(' · ')})`:'ما في يوم مستحبّ قريب.'}</p>
+   <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?<NextFast next={next} today={today}/>:'ما في يوم مستحبّ قريب.'}</p>
    <button type="button" className={'sj-switch '+(day.fast?'on':'')} role="switch" aria-checked={!!day.fast} onClick={()=>{if(!day.fast)fx('mark');onDay(d=>({...d,fast:!d.fast}))}}><span/>{day.fast?'صايم اليوم':'صايم؟'}</button>
   </div>
  </section>;

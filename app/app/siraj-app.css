@@ -1,5 +1,5 @@
 /* سِراج لي — the glass app shell. Everything is scoped under .sj-app. */
-.sj-app{
+.sj-app{overflow-wrap:break-word;
  --cedar:#104D40;--cedar-2:#0B3B31;--cedar-3:#072A23;--gold:#E5C486;--gold-2:#C9A45E;--paper:#FAF8F2;
  --text:#17302A;--soft:#4E625A;--faint:#7C8B84;
  --glass:linear-gradient(160deg,rgba(255,255,255,.78),rgba(255,255,255,.52));
@@ -231,6 +231,7 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-grid tr,.sj-grid tr:hover{background:none}
 .sj-grid th,.sj-grid td{border:0;background:transparent}
 .sj-grid th{font-size:11px;color:var(--faint);font-weight:600;padding:0}
+.sj-grid thead th{text-align:center}
 .sj-grid thead th span,.sj-grid thead th b{display:block;line-height:1.3}
 .sj-grid thead th b{font-family:'DM Sans',sans-serif;font-size:13px;color:var(--soft)}
 .sj-grid thead th.today b{color:var(--cedar)}
@@ -489,7 +490,7 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-mline>span.picked{background:rgba(229,196,134,.5)}
 .sj-mline>span.playing{background:rgba(16,77,64,.14)}
 .sj-mline-surah{justify-content:center}
-.sj-mline-surah .sj-surah-name{font-family:'Amiri Quran','Amiri',serif;font-size:4.6cqw;color:var(--gold);padding:.15em 2.2em;border-radius:999px;
+.sj-mline-surah .sj-surah-name{display:inline-flex;align-items:center;justify-content:center;font-family:'Amiri Quran','Amiri',serif;font-size:4.2cqw;line-height:1.7;height:7.8cqw;max-width:100%;box-sizing:border-box;color:var(--gold);padding:0 2.2em;border-radius:999px;overflow:hidden;
  background:linear-gradient(135deg,#104D40,#0B3A30);box-shadow:inset 0 0 0 1px rgba(229,196,134,.55)}
 .sj-mline-basmala{justify-content:center;font-family:'Amiri Quran','Amiri',serif!important;font-size:5cqw;color:var(--cedar)}
 .sj-mpage-foot{text-align:center;font-size:12px;color:var(--soft);padding-top:6px;border-top:1px solid rgba(201,164,94,.3);margin-top:6px}

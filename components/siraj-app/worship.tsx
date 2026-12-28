@@ -82,11 +82,11 @@ function Khatma({me,update}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void})
  const [sure,setSure]=useState(false);
  return <>
   <section className="sj-glass sj-card sj-khatma">
-   <Ring value={me.khatmaAyahs} max={TOTAL_AYAHS} size={150} stroke={12}><b>{ar(pct)}٪</b><small>من الختمة</small></Ring>
+   <Ring value={me.khatmaAyahs} max={TOTAL_AYAHS} size={150} stroke={12}><b>{`${ar(pct)}٪`}</b><small>من الختمة</small></Ring>
    <p>{me.khatmaAyahs?`قرأت ${ar(me.khatmaAyahs)} آية من ${ar(TOTAL_AYAHS)}. إذا ضلّيت ${ar(target)} آية باليوم بتختم بعد ${ar(daysLeft)} يوم.`:'علّم وقفتك بالمصحف كل ما تقرأ، وسراج بيحسبلك الختمة.'}</p>
   </section>
   <section className="sj-glass sj-card">
-   <div className="sj-card-head"><h3>ختمة كل</h3><span className="sj-pill">{ar(target)} آية باليوم</span></div>
+   <div className="sj-card-head"><h3>ختمة كل</h3><span className="sj-pill">{`${ar(target)} آية باليوم`}</span></div>
    <div className="sj-chips">{PLANS.map(([d,t])=><button key={d} type="button" className={me.plan===d?'on':''} onClick={()=>update(s=>({...s,plan:d}))}>{t}</button>)}</div>
    {me.khatmaAyahs>0&&<button type="button" className={'sj-btn wide '+(sure?'danger':'ghost')} onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);update(s=>({...s,khatmaAyahs:0,khatmaStart:beirutToday(),pos:{surah:1,ayah:1}}))}}><RotateCcw size={16}/>{sure?'متأكد؟ كبوس كمان مرّة لتبدأ من الفاتحة':'ابدأ ختمة جديدة'}</button>}
   </section>
