@@ -17,7 +17,7 @@ const KINDS:[Kind,string][]=[['mixed','اختبار متنوع'],['complete','أ
 type Question={kind:Kind;title:string;ask:string;shown:string|null;answer:number[];hint:string|null;where:string};
 
 let pageIndex:Promise<number[][]>|null=null;
-const loadPages=()=>{if(!pageIndex)pageIndex=fetch('/quran/v2/index.json').then(r=>{if(!r.ok)throw Error('');return r.json()}).catch(e=>{pageIndex=null;throw e});return pageIndex!};
+const loadPages=()=>{if(!pageIndex)pageIndex=fetch('/quran/v2/index.json').then(r=>{if(!r.ok)throw Error('');return r.json() as Promise<number[][]>}).catch(e=>{pageIndex=null;throw e});return pageIndex!};
 
 /** The approved memorisation of a mosque student, as ayah positions in the whole mushaf. */
 function useMemorised(user:AppUser){
@@ -42,7 +42,7 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
  const [quiz,setQuiz]=useState<Question[]|null>(null),[at,setAt]=useState(0),[shown,setShown]=useState(false),[hint,setHint]=useState(false),[marks,setMarks]=useState<boolean[]>([]);
  const [note,setNote]=useState('');
 
- const text=(i:number)=>{const p=fromIndex(i),a=mushaf!.surahs[p.surah-1].ayahs[p.ayah-1].text;return p.surah!==1&&p.ayah===1&&a.startsWith('بِسْمِ')?a.split(/\s+/).slice(4).join(' '):a};
+ const text=(i:number)=>{const p=fromIndex(i),a=mushaf!.surahs[p.surah-1].ayahs[p.ayah-1].text;return Number(p.surah)!==1&&p.ayah===1&&a.startsWith('بِسْمِ')?a.split(/\s+/).slice(4).join(' '):a};
  const label=(i:number)=>{const p=fromIndex(i);return `${SURAHS[p.surah-1].name}، الآية ${ar(p.ayah)}`};
  const pageOf=(i:number)=>{const p=fromIndex(i);return pages![p.surah-1][p.ayah-1]};
  const firstWords=(i:number,n=2)=>text(i).split(/\s+/).slice(0,n).join(' ')+'…';
