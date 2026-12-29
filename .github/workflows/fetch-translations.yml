@@ -1,0 +1,28 @@
+name: Fetch Quran translations (QuranEnc)
+
+# Runs when this file changes on the preview branch. With KEYS empty it only lists QuranEnc keys;
+# with KEYS set it downloads those translations and commits them to the same branch.
+on:
+  push:
+    branches: [design/siraj-glass-app]
+    paths: ['.github/workflows/fetch-translations.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    env:
+      KEYS: '{}'
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/fetch-translations.py
+      - name: Commit new files
+        run: |
+          git add public/quran/tr
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git commit -m "Quran translations from QuranEnc for the app languages" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+          git push
