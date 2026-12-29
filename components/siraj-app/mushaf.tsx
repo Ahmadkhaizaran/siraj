@@ -14,9 +14,9 @@ import {MushafPages,TajweedText} from './pages';
 import {RECITERS,DEFAULT_RECITER,usableReciter,audioSrc,keptCount,useDownload,reciterName} from './recitations';
 
 type Ayah={number:number;text:string;juz:number};
-type Mushaf={surahs:{id:number;name:string;count:number;ayahs:Ayah[]}[]};
+export type Mushaf={surahs:{id:number;name:string;count:number;ayahs:Ayah[]}[]};
 let mushafCache:Promise<Mushaf>|null=null;
-const loadMushaf=():Promise<Mushaf>=>{if(!mushafCache)mushafCache=fetch('/quran/hafs.json').then(r=>{if(!r.ok)throw Error('تعذّر تحميل المصحف');return r.json() as Promise<Mushaf>}).catch(e=>{mushafCache=null;throw e});return mushafCache!};
+export const loadMushaf=():Promise<Mushaf>=>{if(!mushafCache)mushafCache=fetch('/quran/hafs.json').then(r=>{if(!r.ok)throw Error('تعذّر تحميل المصحف');return r.json() as Promise<Mushaf>}).catch(e=>{mushafCache=null;throw e});return mushafCache!};
 const indic=(n:number)=>new Intl.NumberFormat('ar-EG').format(n);
 
 export function MushafTab({me,user,openRecitations,openReader,openTest}:{me:MeState;user:AppUser;openRecitations:()=>void;openReader:(surah:number,ayah?:number)=>void;openTest:()=>void}){

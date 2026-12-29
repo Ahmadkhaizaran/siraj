@@ -10,6 +10,7 @@ import {AccountTab} from './account';
 import {AdhkarSheet,TasbeehSheet,QiblaSheet} from './sheets';
 import {CITIES} from '../../lib/prayer-calc';
 import {MomentPanel} from './moment';
+import {MemorizeTest} from './memorize-test';
 import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 import {fx,type Fx} from './feedback';
 import {Welcome} from './welcome';
@@ -63,6 +64,7 @@ export default function SirajApp(){
    {TABS.slice(2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
   </nav>
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}
+  {open?.kind==='test'&&<MemorizeTest user={user} onClose={()=>setOpen(null)} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
   {open?.kind==='recite'&&<RecitationsSheet value={usableReciter(me.reciter)} onPick={id=>update(st=>({...st,reciter:id}))} onClose={()=>setOpen(null)}/>}
   {open?.kind==='adhkar'&&<AdhkarSheet start={open.cat} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
   {open?.kind==='tasbeeh'&&<TasbeehSheet me={me} onClose={()=>setOpen(null)} updateDay={updateDay}/>}
