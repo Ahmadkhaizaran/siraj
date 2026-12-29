@@ -20,6 +20,8 @@ export type MeState={
  city:string;
  coords?:{lat:number;lng:number};
  name?:string;
+ age?:number;
+ welcomeStep?:number; // where the first-open steps stopped when the language changed
  fontSize?:number;
  reciter?:string;
  readMode?:'pages'|'tajweed'|'text';lang?:'ar'|'en'|'tr'|'fa'|'hi'|'id'|'fr'|'it'|'es'|'ru';trans?:boolean;pageColor?:boolean;onboarded?:boolean;

@@ -560,3 +560,39 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-password>input{flex:1;min-width:0}
 .sj-eye{flex-shrink:0;width:36px;height:36px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--soft);cursor:pointer}
 .sj-eye[aria-pressed=true]{color:var(--cedar)}
+
+/* ───── Dec 29 batch: first-open steps, «اليوم» cards ───── */
+.sj-steps{display:flex;justify-content:center;gap:6px;margin:-2px 0 2px;padding:0;list-style:none}
+.sj-steps li{width:22px;height:5px;border-radius:99px;background:var(--glass-line)}
+.sj-steps li.on{background:linear-gradient(90deg,var(--gold-2),var(--gold))}
+.sj-city-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sj-city-grid button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:14px;border:1px solid var(--glass-line);background:var(--chip);font-size:14px;font-weight:600;color:var(--text)}
+.sj-city-grid button svg{color:var(--gold-2)}
+.sj-city-grid button.on{background:linear-gradient(180deg,#1A6B57,var(--cedar));color:#FFF9EA;border-color:transparent;box-shadow:0 6px 14px -6px rgba(16,77,64,.6)}
+.sj-city-grid button.on svg{color:var(--gold)}
+.sj-choice{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:14px;border-radius:20px;border:1px solid var(--glass-line);background:var(--glass-solid);text-align:start;color:var(--text);text-decoration:none}
+.sj-choice>svg:first-child{color:var(--cedar)}
+.sj-choice b{display:block;font-size:15px;font-weight:700}
+.sj-choice small{display:block;font-size:12px;color:var(--soft)}
+.sj-welcome-row.one{grid-template-columns:1fr}
+.sj-welcome-back{align-self:center;justify-content:center}
+.sj-email-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:none;border:0;color:var(--cedar);font-weight:600}
+/* Wird card: a soft gold-to-green wash over the glass, so it stands out from the other tiles. */
+.sj-tile-wird{background:linear-gradient(150deg,rgba(229,196,134,.42),rgba(255,253,246,.55) 45%,rgba(26,107,87,.16)),var(--glass-solid);border:1px solid rgba(201,164,94,.45)}
+.sj-save{display:grid;gap:12px}
+.sj-save-head{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px}
+.sj-save-head b{display:block;font-size:15px}
+.sj-save-head small{display:block;font-size:12px;color:var(--soft)}
+.sj-save .sj-btn{justify-content:center}
+.sj-study{display:grid;gap:12px}
+.sj-study-card{display:grid;gap:6px;align-content:start}
+.sj-study-when{font-size:15px}
+.sj-study-when bdi{font-weight:700;color:var(--cedar)}
+.sj-study-who{font-size:12px;color:var(--soft)}
+.sj-study-card .sj-pill{justify-self:start}
+.sj-study-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sj-study-list li{display:grid;gap:1px;padding-bottom:8px;border-bottom:1px solid var(--glass-line)}
+.sj-study-list li:last-child{border-bottom:0;padding-bottom:0}
+.sj-study-list b{font-size:14px}
+.sj-study-list small{font-size:12px;color:var(--soft)}
+.sj-study-list em{font-style:normal;font-size:11px;color:#7A5A1C}

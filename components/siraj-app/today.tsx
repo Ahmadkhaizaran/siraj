@@ -1,7 +1,7 @@
 'use client';
 import {dateLocale} from '../../lib/i18n';
 import {useEffect,useMemo,useState} from 'react';
-import {BookOpen,Sun,Moon,ChevronLeft,Users,AlertCircle,CalendarCheck,GraduationCap,LogIn,Flame,Check} from 'lucide-react';
+import {BookOpen,Sun,Moon,ChevronLeft,Users,AlertCircle,CalendarCheck,GraduationCap,LogIn,Flame,Check,HandHeart,CloudUpload,MailPlus,Mic,UsersRound} from 'lucide-react';
 import {beirutToday,dailyTarget,FARD,type MeState,type DayLog,type PrayerMark} from '../../lib/siraj-me';
 import {fastingPlan} from '../siraj-tools';
 import {addDays} from '../../lib/islamic-calendar';
@@ -9,6 +9,8 @@ import {SURAHS} from '../../lib/quran';
 import {ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
 import {RecitationSession} from './session';
 import {fx} from './feedback';
+import {EmailSheet} from './email-account';
+import {nextRecitationDay,beirutStart,type Slot} from '../../lib/individual-recitation';
 
 export function Today({me,user,prayers,now,onDay,open}:{me:MeState;user:AppUser;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void;open:(what:string,arg?:string)=>void}){
  const today=beirutToday(),day=me.days[today]||{};
@@ -24,9 +26,10 @@ export function Today({me,user,prayers,now,onDay,open}:{me:MeState;user:AppUser;
   <PrayerChecklist day={day} prayers={prayers} now={now} onDay={onDay}/>
   <div className="sj-duo">
    <WirdTile me={me} day={day} onOpen={()=>open('reader')}/>
-   <AdhkarTile day={day} hour={hour} onOpen={cat=>open('adhkar',cat)}/>
+   <AdhkarTile day={day} prayers={prayers} now={now} onOpen={cat=>open('adhkar',cat)}/>
   </div>
   <FastingCard day={day} today={today} onDay={onDay}/>
+  {user?.role==='student'&&<StudentWeek now={now}/>}
   <MosqueCard user={user} now={now}/>
  </div>;
 }
@@ -63,17 +66,22 @@ function PrayerChecklist({day,prayers,now,onDay}:{day:DayLog;prayers:DayPrayers|
 function WirdTile({me,day,onOpen}:{me:MeState;day:DayLog;onOpen:()=>void}){
  const target=dailyTarget(me.plan),read=day.ayahs||0;
  const surah=SURAHS[me.pos.surah-1];
- return <button type="button" className="sj-glass sj-tile" onClick={onOpen}>
+ return <button type="button" className="sj-glass sj-tile sj-tile-wird" onClick={onOpen}>
   <Ring value={read} max={target} size={58} stroke={6}><BookOpen size={20}/></Ring>
   <span className="sj-tile-text"><b>وِردي</b><small>{ar(read)} من {ar(target)} آية</small><em>تابع من {surah.name} · {ar(me.pos.ayah)}</em></span>
  </button>;
 }
-function AdhkarTile({day,hour,onOpen}:{day:DayLog;hour:number;onOpen:(cat:string)=>void}){
- const evening=hour>=15||hour<3,cat=evening?'evening':'morning';
+/** The adhkar card follows the time: morning from Fajr to Dhuhr, after-prayer adhkar until Asr, then evening. */
+function AdhkarTile({day,prayers,now,onOpen}:{day:DayLog;prayers:DayPrayers|null;now:number;onOpen:(cat:string)=>void}){
+ const at=(k:string)=>prayers?.prayers.find(p=>p.key===k)?.at;
+ const fajr=at('fajr'),dhuhr=at('dhuhr'),asr=at('asr');
+ const part=!fajr||!dhuhr||!asr?'morning':now<fajr?'evening':now<dhuhr?'morning':now<asr?'after':'evening';
+ const cat=part==='after'?'prayer-fajr':part;
  const a=day.adhkar||{},both=(a.morning?1:0)+(a.evening?1:0);
+ const title=part==='after'?'أذكار بعد الصلاة':part==='evening'?'أذكار المساء':'أذكار الصباح';
  return <button type="button" className="sj-glass sj-tile" onClick={()=>onOpen(cat)}>
-  <Ring value={both} max={2} size={58} stroke={6}>{evening?<Moon size={20}/>:<Sun size={20}/>}</Ring>
-  <span className="sj-tile-text"><b>{evening?'أذكار المساء':'أذكار الصباح'}</b><small>{a[cat]?'خلّصتها اليوم':'ما خلّصتها بعد'}</small><em>{a.morning?'✓ الصباح':'○ الصباح'} · {a.evening?'✓ المساء':'○ المساء'}</em></span>
+  <Ring value={both} max={2} size={58} stroke={6}>{part==='after'?<HandHeart size={20}/>:part==='evening'?<Moon size={20}/>:<Sun size={20}/>}</Ring>
+  <span className="sj-tile-text"><b>{title}</b><small>{part==='after'?'بعد الظهر والعصر':a[cat]?'خلّصتها اليوم':'ما خلّصتها بعد'}</small><em>{a.morning?'✓ الصباح':'○ الصباح'} · {a.evening?'✓ المساء':'○ المساء'}</em></span>
  </button>;
 }
 
@@ -99,7 +107,8 @@ function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:Day
 
 /* ───────── المسجد والحلقة ───────── */
 function MosqueCard({user,now}:{user:AppUser;now:number}){
- if(!user||user.role==='member')return <a className="sj-glass sj-card sj-join" href="/?login=1">
+ if(!user)return <SaveCard/>;
+ if(user.role==='member')return <a className="sj-glass sj-card sj-join" href="/?login=1">
   <span className="sj-join-icon"><GraduationCap size={22}/></span>
   <span><b>إنت طالب أو معلّم بمسجد؟</b><small>ادخل بحساب مسجدك لتتابع حلقتك وتسميعك من نفس التطبيق.</small></span>
   <LogIn size={18}/>
@@ -160,4 +169,62 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
   {session&&open&&user.mosque_id&&<RecitationSession mosque={user.mosque_id} role={user.role} slot={session} day={open.day} student={studentOf(session.student_id)||{name:'طالب'}} data={data} onClose={()=>setOpen(null)} onSaved={msg=>{setToast(msg);setTick(n=>n+1)}}/>}
   {toast&&<div className="sj-toast" role="status">{toast}</div>}
  </>;
+}
+
+/** For guests: what they log stays on this phone only, so offer an account to keep it. */
+function SaveCard(){
+ const [sheet,setSheet]=useState(false);
+ return <section className="sj-glass sj-card sj-save">
+  <div className="sj-save-head"><span className="sj-join-icon"><CloudUpload size={22}/></span><span><b>احفظ نشاطك</b><small>صلاتك ووردك ونقاطك محفوظين على هالجهاز بس. بحساب، بيضلّوا معك على أي جهاز.</small></span></div>
+  <div className="sj-welcome-row">
+   <button type="button" className="sj-btn" onClick={()=>setSheet(true)}><MailPlus size={16}/>حساب شخصي</button>
+   <a className="sj-btn ghost" href="/?login=1"><GraduationCap size={16}/>حساب المسجد</a>
+  </div>
+  {sheet&&<EmailSheet start="signup" onClose={()=>setSheet(false)}/>}
+ </section>;
+}
+
+/* ───────── طالب العلم: تسميعه الفردي وحلقاته هالأسبوع ───────── */
+type Lesson={title:string;content:string};
+type CircleAppt={id:string;name:string;teacher_name:string|null;day:string|null;minute:number|null;lesson:Lesson|null};
+type StudentSlot=Slot&{teacher_name?:string};
+const clock24=(minute:number)=>`${String(Math.floor(minute/60)).padStart(2,'0')}:${String(minute%60).padStart(2,'0')}`;
+const weekday=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'});
+/** Time left as days and hours, like «4 أيام و5 ساعات». */
+function leftLabel(ms:number){
+ const minutes=Math.max(0,Math.round(ms/60000));
+ if(minutes<60)return minutes<=1?'دقيقة':`${ar(minutes)} دقيقة`;
+ const days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60);
+ const d=days===1?'يوم':days===2?'يومين':days>=3&&days<=10?`${ar(days)} أيام`:`${ar(days)} يوم`;
+ const h=hours===1?'ساعة':hours===2?'ساعتين':hours>=3&&hours<=10?`${ar(hours)} ساعات`:`${ar(hours)} ساعة`;
+ return days&&hours?`${d} و${h}`:days?d:h;
+}
+function StudentWeek({now}:{now:number}){
+ const [circles,setCircles]=useState<CircleAppt[]|null>(null),[slots,setSlots]=useState<StudentSlot[]|null>(null);
+ useEffect(()=>{let live=true;
+  fetch('/api/student-circle-appointments',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(live)setCircles(Array.isArray(d?.appointments)?d.appointments:[])}).catch(()=>{if(live)setCircles([])});
+  fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{const m=d?.user?.mosque_id;if(!m){if(live)setSlots([]);return null}
+   return fetch('/api/individual-recitation?mosque='+encodeURIComponent(m),{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((x:any)=>{if(live)setSlots(Array.isArray(x?.slots)?x.slots:[])})}).catch(()=>{if(live)setSlots([])});
+  return()=>{live=false}},[]);
+ if(circles===null||slots===null)return null;
+ const week=addDays(beirutToday(),7);
+ const recite=slots.map(s=>{const day=nextRecitationDay(s,now);return {slot:s,day,at:beirutStart(day,s.minute)}}).sort((a,b)=>a.at-b.at)[0];
+ const halaqat=circles.filter(c=>c.day&&c.day<=week).sort((a,b)=>a.day!.localeCompare(b.day!)||(a.minute??1440)-(b.minute??1440));
+ if(!recite&&!halaqat.length)return null;
+ return <div className={recite&&halaqat.length?'sj-duo sj-study':'sj-study'}>
+  {recite&&<section className="sj-glass sj-card sj-study-card">
+   <div className="sj-card-head"><h3>تسميعك الفردي</h3><Mic size={18}/></div>
+   <p className="sj-study-when"><b>{weekday(recite.day)}</b> <bdi>{clock24(recite.slot.minute)}</bdi></p>
+   {recite.slot.teacher_name&&<p className="sj-study-who">مع {recite.slot.teacher_name}</p>}
+   <span className="sj-pill gold">بعد {leftLabel(recite.at-now)}</span>
+  </section>}
+  {halaqat.length>0&&<section className="sj-glass sj-card sj-study-card">
+   <div className="sj-card-head"><h3>حلقاتك لهذا الأسبوع</h3><UsersRound size={18}/></div>
+   <ul className="sj-study-list">{halaqat.slice(0,4).map(c=>{const at=c.minute!==null?beirutStart(c.day!,c.minute):null;return <li key={c.id}>
+    <b>{c.name}</b>
+    <small>{weekday(c.day!)}{c.minute!==null&&<> <bdi>{clock24(c.minute)}</bdi></>}{c.teacher_name&&<> · {c.teacher_name}</>}</small>
+    {at!==null&&<em>بعد {leftLabel(at-now)}</em>}
+   </li>})}</ul>
+  </section>}
+ </div>;
 }

@@ -18,7 +18,8 @@ import {setLang,loadLang,translateDom,langInfo,setSurahNames,toEnglish} from '..
 
 type Tab='today'|'mushaf'|'worship'|'me';
 type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|null;
-const TABS:[Tab,string,any][]=[['today','اليوم',House],['mushaf','المصحف',BookOpen],['worship','عباداتي',Sprout],['me','حسابي',UserRound]];
+/* Right to left: اليوم، عباداتي، then the lamp, then المصحف، حسابي. */
+const TABS:[Tab,string,any][]=[['today','اليوم',House],['worship','عباداتي',Sprout],['mushaf','المصحف',BookOpen],['me','حسابي',UserRound]];
 
 export default function SirajApp(){
  const {me,update,updateDay,reset}=useMe();
