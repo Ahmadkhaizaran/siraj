@@ -2,6 +2,7 @@
 import {useState,useEffect} from 'react';
 import {LogIn,LogOut,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Compass,Volume2,VolumeX,Languages,MailPlus,BadgeCheck,Settings} from 'lucide-react';
 import {EmailSheet} from './email-account';
+import {StudentRows,type StudentPage} from './student-space';
 import {LangChips,pickLang,versionLabel} from './welcome';
 import {fx,soundOn,setSoundOn} from './feedback';
 import {CITIES} from '../../lib/prayer-calc';
@@ -10,7 +11,7 @@ import {PasswordField} from './password-field';
 import {SirajMark,type AppUser} from './shared';
 
 const ROLE:Record<string,string>={student:'طالب',teacher:'معلّم',supervisor:'مشرف',primary:'المشرف الأساسي',admin:'مدير المنصّة',platform_supervisor:'مشرف المنصّة',member:'حساب شخصي'};
-export function AccountTab({me,user,update,reset,openQibla,openSettings}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;reset:()=>void;openQibla:()=>void;openSettings:()=>void}){
+export function AccountTab({me,user,update,reset,openQibla,openSettings,openStudent}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;reset:()=>void;openQibla:()=>void;openSettings:()=>void;openStudent:(p:StudentPage)=>void}){
  const [locating,setLocating]=useState(''),[name,setName]=useState(me.name||''),[sure,setSure]=useState(false),[sheet,setSheet]=useState<'signup'|'login'|null>(null);
  const member=user?.role==='member',personal=!user||member;
  const locate=()=>{if(!navigator.geolocation){setLocating('جهازك ما بيدعم تحديد الموقع');return}setLocating('عم نحدّد موقعك…');
@@ -23,7 +24,7 @@ export function AccountTab({me,user,update,reset,openQibla,openSettings}:{me:MeS
    <span className="sj-profile-mark">{display?display.trim()[0]:<SirajMark size={34} light/>}</span>
    <div><h2>{display||'زائر'}</h2><p>{user?ROLE[user.role]||'حساب سراج':'عم تتصفّح سراج زائر. سجلّك محفوظ على هالجهاز.'}</p></div>
   </section>
-  {member?<MemberCard/>:user?<a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>لوحة سراج</b><small>حلقاتك وإدارة المسجد</small></span><ChevronLeft size={18}/></a>
+  {member?<MemberCard/>:user?.role==='student'?<StudentRows onOpen={openStudent}/>:user?<a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>لوحة سراج</b><small>حلقاتك وإدارة المسجد</small></span><ChevronLeft size={18}/></a>
   :<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('login')}><span className="sj-join-icon"><LogIn size={20}/></span><span><b>ادخل بحسابك</b><small>حساب بالإيميل، أو حساب مسجدك لتتابع حلقتك.</small></span><ChevronLeft size={18}/></button>}
   {!user&&<section className="sj-glass sj-card"><div className="sj-card-head"><h3>شو منناديك؟</h3></div><label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} onBlur={()=>update(s=>({...s,name:name.trim().slice(0,40)||undefined}))} placeholder="اسمك (اختياري)" aria-label="اسمك"/></label></section>}
   {personal&&<section className="sj-glass sj-card">

@@ -37,7 +37,6 @@ const IndividualRecitation=dynamic(()=>import('../components/individual-recitati
 const IslamicTools=dynamic(()=>import('../components/islamic-tools'),{ssr:false});
 const SupportChat=dynamic(()=>import('../components/support-chat'),{ssr:false});
 const SirajAssistant=dynamic(()=>import('../components/siraj-assistant'),{ssr:false});
-const StudentHome=dynamic(()=>import('../components/student-home'),{ssr:false});
 const RegistrationForms=dynamic(()=>import('../components/registration-forms'),{ssr:false});
 const StudentInvite=dynamic(()=>import('../components/student-invite'),{ssr:false});
 type Row=Record<string,any>;
@@ -172,7 +171,8 @@ function PageContent(){
  }
  if(!data)return <main id="siraj-main" tabIndex={-1} className="loading"><LoaderCircle className="spin"/><p>{error||'جارٍ تحميل مساحتك...'}</p><button className="btn" onClick={()=>load()}>إعادة المحاولة</button><button className="text-button" onClick={logout}>العودة للدخول</button></main>;
  if(admin)return <PlatformHome data={data} reload={()=>load('')} onLogout={logout} onMyMosque={user?.role==='platform_supervisor'&&user?.mosque_id?()=>switchWorkspace(true):undefined}/>;
- if(user?.role==='student')return <StudentHome data={data} onLogout={logout} community={community} onSeen={markCommunitySeen}/>;
+ // A student has no dashboard: everything of theirs is in the app.
+ if(user?.role==='student'){if(typeof window!=='undefined')location.replace('/app?tab=me');return null}
  const circleSelect=<select aria-label="تصفية حسب الحلقة" value={circleFilter} onChange={e=>setCircleFilter(e.target.value)}><option value="">كل الحلقات</option>{data.circles.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>;
  const studentTable=<div className="table-wrap"><table className="list-students"><thead><tr><th>الطالب</th><th>الحلقة</th><th>المدرّس المسؤول</th><th>العمر</th><th>الحالة</th><th/></tr></thead><tbody>{filteredStudents.map((s,i)=><tr key={s.id}><td><button className="person" onClick={()=>open('profile',s)}><Avatar name={s.name} color={i}/><span><strong>{s.name}</strong>{!teacher&&<small className="student-code" dir="ltr">{s.student_code}</small>}</span></button></td><td>{s.circle_name||<span className="muted">غير مسند</span>}</td><td>{s.teacher_name||<span className="muted">بانتظار التوزيع</span>}</td><td>{s.age?number(s.age)+' سنة':'—'}</td><td><span className={'badge '+(s.status==='active'?'green':'neutral')}>{STATUS[s.status]}</span></td><td>{['primary','supervisor'].includes(user!.role)&&<StudentAccountRecovery student={s} mosqueId={mid}/>}{!teacher&&<button className="icon-btn" aria-label={'تعديل '+s.name} onClick={()=>open('student',s)}><MoreHorizontal size={20}/></button>}{manager&&<button className="icon-btn danger-text" aria-label={'إزالة ملف '+s.name} onClick={()=>setRemoval({type:'student',item:s})}><Trash2 size={16}/></button>}</td></tr>)}</tbody></table>{!filteredStudents.length&&<Empty icon={Users} title={search?'لم نعثر على نتائج':'مكانٌ ينتظر طلابك'} body={search?'جرّب اسم طالب أو حلقة أخرى.':'أضف أول طالب لبدء متابعة رحلته التعليمية.'} action={!search&&!teacher&&<button className="btn primary" onClick={()=>open('student')}><Plus size={16}/>إضافة طالب</button>}/>}</div>;
  return <div className="app-shell staff-shell" dir="rtl">
@@ -181,7 +181,7 @@ function PageContent(){
  <PlatformNotice role={user!.role} onOpen={()=>navigate('support')}/><main id="siraj-main" tabIndex={-1} className="content">{page==='overview'&&<MosquePulse data={data} role={user!.role} onOpen={p=>navigate(p as any)}/>}{page==='overview'&&<StaffUpcoming mosqueId={mid} userId={user!.id} circles={data.circles} recitationEnabled={Boolean(data.features?.individual_recitation)&&pageAllowed('individual-recitation')} circlesEnabled={pageAllowed('my-circles')} onRecitation={day=>navigate('individual-recitation',day)} onCircles={()=>navigate('my-circles')}/>}{groupCircles&&circlePages.includes(page)&&<nav className="platform-section-tabs" aria-label="أقسام الحلقات">{circlePages.filter(pageAllowed).map(key=><button type="button" key={key} className={'btn '+(page===key?'primary':'secondary')} aria-current={page===key?'page':undefined} onClick={()=>navigate(key)}>{nav.find(item=>item[0]===key)?.[1]}</button>)}</nav>}{error&&<div className="error app-error" role="alert">{error}<button onClick={()=>load()}>إعادة المحاولة</button></div>}
  {administrativeTools.includes(page)&&<button type="button" className="text-button staff-tools-back" onClick={()=>navigate('tools')}><ArrowRight size={17}/>العودة إلى الأدوات</button>}
  {(page==='tools'||page==='quran'||page==='calendar'||(page as string)==='about')&&
-  <IslamicTools userId={user?.id} key={page+':'+toolsVisit} initialTool={page==='calendar'?'calendar':page==='quran'?'quran':(page as string)==='about'?'about':undefined} onBack={page==='tools'?undefined:()=>navigate('tools')}>
+  <IslamicTools only={['calendar','about']} userId={user?.id} key={page+':'+toolsVisit} initialTool={page==='calendar'?'calendar':page==='quran'?'quran':(page as string)==='about'?'about':undefined} onBack={page==='tools'?undefined:()=>navigate('tools')}>
    {page==='tools'&&nav.some(([key])=>administrativeTools.includes(key)&&pageAllowed(key))&&
     <section className="staff-administration" aria-labelledby="staff-administration-title">
      <h2 id="staff-administration-title">الإداريات</h2>

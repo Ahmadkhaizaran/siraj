@@ -12,6 +12,7 @@ import {CITIES} from '../../lib/prayer-calc';
 import {MomentPanel} from './moment';
 import {MemorizeTest} from './memorize-test';
 import {SettingsSheet,LockScreen,useLook,lockId} from './settings';
+import {StudentSheet,type StudentPage} from './student-space';
 import {Sheet,SirajMark,usePrayers,useNow,type AppUser} from './shared';
 import {fx,type Fx} from './feedback';
 import {Welcome} from './welcome';
@@ -19,7 +20,7 @@ import {SURAHS} from '../../lib/quran';
 import {setLang,loadLang,translateDom,langInfo,setSurahNames,toEnglish} from '../../lib/i18n';
 
 type Tab='today'|'mushaf'|'worship'|'me';
-type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|{kind:'test'}|{kind:'settings'}|null;
+type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|{kind:'test'}|{kind:'settings'}|{kind:'student';page:StudentPage}|null;
 /* Right to left: اليوم، عباداتي، then the lamp, then المصحف، حسابي. */
 const TABS:[Tab,string,any][]=[['today','اليوم',House],['worship','عباداتي',Sprout],['mushaf','المصحف',BookOpen],['me','حسابي',UserRound]];
 
@@ -59,7 +60,7 @@ export default function SirajApp(){
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} update={update} open={openWhat}/>}
    {tab==='mushaf'&&<MushafTab me={me} user={user} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})} openTest={()=>setOpen({kind:'test'})}/>}
    {tab==='worship'&&<WorshipTab me={me} signedIn={!!user} update={update} updateDay={updateDay} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
-   {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')} openSettings={()=>setOpen({kind:'settings'})}/>}
+   {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')} openSettings={()=>setOpen({kind:'settings'})} openStudent={page=>setOpen({kind:'student',page})}/>}
   </main>
   {radial&&<MomentPanel me={me} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat} onClose={()=>setRadial(false)} tell={tell}/>}
   <nav className="sj-dock" aria-label="أقسام سراج">
@@ -68,6 +69,7 @@ export default function SirajApp(){
    {TABS.slice(2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
   </nav>
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}
+  {open?.kind==='student'&&<StudentSheet page={open.page} onClose={()=>setOpen(null)}/>}
   {open?.kind==='settings'&&<SettingsSheet me={me} update={update} onClose={()=>setOpen(null)} openRecitations={()=>setOpen({kind:'recite'})}/>}
   {open?.kind==='test'&&<MemorizeTest user={user} onClose={()=>setOpen(null)} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
   {open?.kind==='recite'&&<RecitationsSheet value={usableReciter(me.reciter)} onPick={id=>update(st=>({...st,reciter:id}))} onClose={()=>setOpen(null)}/>}
