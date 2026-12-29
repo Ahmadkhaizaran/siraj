@@ -17,6 +17,6 @@ export const transFor=(lang?:string)=>TRANSLATIONS.find(t=>t.code===lang)||TRANS
 const cache=new Map<string,Promise<string[]>>();
 export function loadTranslation(code:string,surah:number):Promise<string[]>{
  const k=code+surah;
- if(!cache.has(k))cache.set(k,fetch(`/quran/tr/${code}/${surah}.json`).then(r=>{if(!r.ok)throw Error();return r.json().then((rows:string[])=>rows.map(t=>t.replace(/\s*\[\d+\]/g,'')))}).catch(e=>{cache.delete(k);throw e}));
+ if(!cache.has(k))cache.set(k,fetch(`/quran/tr/${code}/${surah}.json`).then(r=>{if(!r.ok)throw Error();return (r.json() as Promise<string[]>).then(rows=>rows.map(t=>t.replace(/\s*\[\d+\]/g,'')))}).catch(e=>{cache.delete(k);throw e}));
  return cache.get(k)!;
 }
