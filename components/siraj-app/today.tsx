@@ -1,7 +1,7 @@
 'use client';
 import {dateLocale} from '../../lib/i18n';
 import {useEffect,useMemo,useState} from 'react';
-import {BookOpen,Sun,Moon,ChevronLeft,Users,AlertCircle,CalendarCheck,GraduationCap,LogIn,Flame,Check,HandHeart,CloudUpload,MailPlus,Mic,UsersRound} from 'lucide-react';
+import {BookOpen,Sun,Moon,ChevronLeft,Users,AlertCircle,CalendarCheck,GraduationCap,LogIn,Flame,Check,HandHeart,CalendarX,CloudUpload,MailPlus,Mic,UsersRound} from 'lucide-react';
 import {beirutToday,dailyTarget,FARD,type MeState,type DayLog,type PrayerMark} from '../../lib/siraj-me';
 import {fastingPlan} from '../siraj-tools';
 import {addDays} from '../../lib/islamic-calendar';
@@ -12,7 +12,7 @@ import {fx} from './feedback';
 import {EmailSheet} from './email-account';
 import {nextRecitationDay,beirutStart,type Slot} from '../../lib/individual-recitation';
 
-export function Today({me,user,prayers,now,onDay,open}:{me:MeState;user:AppUser;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void;open:(what:string,arg?:string)=>void}){
+export function Today({me,user,prayers,now,onDay,update,open}:{me:MeState;user:AppUser;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void;update:(fn:(s:MeState)=>MeState)=>void;open:(what:string,arg?:string)=>void}){
  const today=beirutToday(),day=me.days[today]||{};
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Beirut',hour:'2-digit',hourCycle:'h23'}).format(new Date(now)));
  const greeting=hour<12?'صباح الخير':'مساء الخير';
@@ -28,6 +28,7 @@ export function Today({me,user,prayers,now,onDay,open}:{me:MeState;user:AppUser;
    <WirdTile me={me} day={day} onOpen={()=>open('reader')}/>
    <AdhkarTile day={day} prayers={prayers} now={now} onOpen={cat=>open('adhkar',cat)}/>
   </div>
+  {(me.qada||0)>0&&me.qadaSeen!==today.slice(0,7)&&<section className="sj-glass sj-card sj-remind"><span className="sj-join-icon"><CalendarX size={20}/></span><span><b>{`عليك ${ar(me.qada!)} ${me.qada===1?'يوم':me.qada===2?'يومين':'أيام'} قضاء صيام`}</b><small>تذكير أول الشهر. فيك تسجّلهن من عباداتي.</small></span><button type="button" className="sj-btn ghost" onClick={()=>update(s=>({...s,qadaSeen:today.slice(0,7)}))}>تمام</button></section>}
   <FastingCard day={day} today={today} onDay={onDay}/>
   {user?.role==='student'&&<StudentWeek now={now}/>}
   <MosqueCard user={user} now={now}/>

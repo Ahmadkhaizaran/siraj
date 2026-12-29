@@ -14,6 +14,7 @@ export type DayLog={
  adhkar?:Record<string,boolean>;
  ayahs?:number;
  tasbeeh?:number;
+ qada?:'owed'|'made'; // a Ramadan day not fasted (owed), or a day fasted to make one up (made)
 };
 export type MeState={
  v:1;
@@ -29,6 +30,10 @@ export type MeState={
  plan:number; // days for one khatma
  khatmaStart?:string;
  khatmaAyahs:number; // ayahs read since the khatma started
+ khatmaOn?:boolean; // a planned khatma (start date + length) is running
+ wirdDone?:number[]; // which daily portions of that khatma are marked done
+ qada?:number; // fasting days still owed
+ qadaSeen?:string; // month (YYYY-MM) the reminder about them was last shown
  pos:{surah:number;ayah:number};
  days:Record<string,DayLog>;
 };
@@ -104,3 +109,15 @@ export const SUNNAH:[string,string,string][]=[
  ['qiyam','قيام الليل','ولو ركعتين'],
 ];
 export const FARD:[string,string][]=[['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
+
+/* ───────── النقاط ───────── */
+/** Points per act, as Siraj counts them. They start again at zero every month. Ramadan fasting is decided later, so it earns none for now. */
+export const POINTS={fard:{fajr:10,dhuhr:5,asr:5,maghrib:5,isha:5} as Record<string,number>,sunnah:{fajr_before:5,duha:2,dhuhr:2,maghrib_after:2,isha_after:2,witr:2,qiyam:5} as Record<string,number>,fast:5};
+export const POINT_ROWS:[string,string][]=[['صلاة الفجر','10'],['الظهر، العصر، المغرب، العشاء','5 لكل صلاة'],['سنّة الفجر','5'],['الضحى','2'],['سنّة الظهر، بعدية المغرب، بعدية العشاء، الوتر','2 لكل صلاة'],['قيام الليل، ولو ركعتين','5'],['صيام يوم بالأيام العادية','5']];
+export function dayPoints(d:DayLog|undefined,ramadan:boolean){
+ if(!d)return 0;let n=0;
+ for(const [k,v] of Object.entries(d.prayers||{}))if(v)n+=POINTS.fard[k]||0;
+ for(const [k,v] of Object.entries(d.sunnah||{}))if(v)n+=POINTS.sunnah[k]||0;
+ if(d.fast&&!ramadan)n+=POINTS.fast;
+ return n;
+}

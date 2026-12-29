@@ -596,3 +596,30 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-study-list b{font-size:14px}
 .sj-study-list small{font-size:12px;color:var(--soft)}
 .sj-study-list em{font-style:normal;font-size:11px;color:#7A5A1C}
+/* عباداتي: points, qada, khatma portions */
+.sj-points{padding:0;overflow:hidden}
+.sj-points-head{width:100%;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;padding:14px 16px;background:linear-gradient(150deg,rgba(229,196,134,.38),rgba(255,253,246,.4) 55%,rgba(26,107,87,.12));border:0;text-align:start;color:var(--text)}
+.sj-points-head b{display:block;font-size:15px}
+.sj-points-head small{display:block;font-size:12px;color:var(--soft)}
+.sj-points-head strong{font-size:26px;font-weight:800;color:var(--cedar)}
+.sj-points-head svg.up{transform:rotate(180deg)}
+.sj-points-star{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:var(--gold);background:linear-gradient(155deg,#13604F,var(--cedar-2))}
+.sj-points-table{width:calc(100% - 32px);margin:4px 16px 0;border-collapse:collapse;font-size:13px}
+.sj-points-table td{padding:7px 0;border-bottom:1px solid var(--glass-line)}
+.sj-points-table td:last-child{text-align:end;font-weight:700;color:var(--cedar);white-space:nowrap;padding-inline-start:10px}
+.sj-points .sj-hint{padding:8px 16px 14px}
+.sj-qada{display:grid;gap:10px}
+.sj-qada-adjust{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft)}
+.sj-qada-adjust span{flex:1}
+.sj-qada-adjust b{min-width:24px;text-align:center;font-size:16px;color:var(--text)}
+.sj-plan-preview{margin:12px 0;padding:12px;border-radius:16px;background:rgba(229,196,134,.18);border:1px solid rgba(201,164,94,.3)}
+.sj-plan-preview small{color:var(--soft)}
+.sj-wird-now{display:grid;gap:10px}
+.sj-wird-now .sj-progress{margin-top:0;background:var(--glass-line)}
+.sj-wird-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sj-wird-list li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding-bottom:8px;border-bottom:1px solid var(--glass-line)}
+.sj-wird-list li:last-child{border-bottom:0;padding-bottom:0}
+.sj-wird-list small{color:var(--soft);text-align:end}
+.sj-remind{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+.sj-remind b{display:block;font-size:14px}
+.sj-remind small{display:block;font-size:12px;color:var(--soft)}

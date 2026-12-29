@@ -51,9 +51,9 @@ export default function SirajApp(){
  return <div className={'sj-app'+(radial?' radial-open':'')}>
   <span className="sj-bg" aria-hidden="true"/>
   <main className="sj-shell" id="siraj-main">
-   {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat}/>}
+   {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} update={update} open={openWhat}/>}
    {tab==='mushaf'&&<MushafTab me={me} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
-   {tab==='worship'&&<WorshipTab me={me} update={update} updateDay={updateDay}/>}
+   {tab==='worship'&&<WorshipTab me={me} signedIn={!!user} update={update} updateDay={updateDay} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
    {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')}/>}
   </main>
   {radial&&<MomentPanel me={me} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat} onClose={()=>setRadial(false)} tell={tell}/>}
