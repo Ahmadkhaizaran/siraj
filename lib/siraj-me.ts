@@ -22,7 +22,7 @@ export type MeState={
  name?:string;
  fontSize?:number;
  reciter?:string;
- readMode?:'pages'|'tajweed'|'text';lang?:'ar'|'en'|'tr'|'fa'|'hi'|'id'|'fr'|'it'|'es'|'ru';trans?:boolean;onboarded?:boolean;
+ readMode?:'pages'|'tajweed'|'text';lang?:'ar'|'en'|'tr'|'fa'|'hi'|'id'|'fr'|'it'|'es'|'ru';trans?:boolean;pageColor?:boolean;onboarded?:boolean;
  savedAt?:number; // last change on this device, for syncing with the account
  plan:number; // days for one khatma
  khatmaStart?:string;

@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check,BookText,Languages} from 'lucide-react';
+import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check,BookText,Languages,Palette} from 'lucide-react';
 import {transFor,loadTranslation} from '../../lib/translations';
 import {SURAH_EN} from '../../lib/i18n';
 import {SURAHS,JUZ_STARTS,juzFor} from '../../lib/quran';
@@ -49,7 +49,7 @@ export function MushafTab({me,openRecitations,openReader}:{me:MeState;openRecita
 export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;ayah?:number;onClose:()=>void;update:(fn:(s:MeState)=>MeState)=>void}){
  const [data,setData]=useState<Mushaf|null>(null),[error,setError]=useState(''),[current,setCurrent]=useState(surah),[picked,setPicked]=useState<number|null>(null);
  const [playing,setPlaying]=useState<number|null>(null),[saved,setSaved]=useState(''),[keptHere,setKeptHere]=useState(0),[tafsir,setTafsir]=useState<number|null>(null);
- const mode=me.readMode||'pages';
+ const mode=me.readMode||'pages',pageColor=me.pageColor??true;
  const tr=transFor(me.lang),showTr=mode!=='pages'&&(me.trans??(!!me.lang&&me.lang!=='ar'));
  const [trText,setTrText]=useState<{s:number;t:string[]}|null>(null),[trErr,setTrErr]=useState(false);
  const reciter=usableReciter(me.reciter);const dl=useDownload();const tok=useRef(0);
@@ -77,8 +77,9 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
    {error&&<p className="sj-error">{error}</p>}
    {!s&&!error&&<p className="sj-muted" role="status">عم نحمّل المصحف…</p>}
    <div className="sj-read-mode"><Segmented label="شكل القراءة" value={mode} onChange={m=>{stop();setPicked(null);update(st=>({...st,readMode:m}))}} options={[['pages','صفحات'],['tajweed','مجوّد'],['text','نص']]}/>
+    {mode==='pages'&&<button type="button" className={'sj-chip-toggle'+(pageColor?' on':'')} aria-pressed={pageColor} onClick={()=>update(st=>({...st,pageColor:!pageColor}))}><Palette size={15}/>ملوّن</button>}
     {mode!=='pages'&&<button type="button" className={'sj-chip-toggle'+(showTr?' on':'')} aria-pressed={showTr} onClick={()=>update(st=>({...st,trans:!showTr}))}><Languages size={15}/>ترجمة</button>}</div>
-   {s&&mode==='pages'&&<MushafPages surah={current} ayah={ayah&&current===surah?ayah:1} picked={picked} playing={playing} onPick={(sn,a)=>{if(sn!==current){stop();setCurrent(sn)}setPicked(picked===a&&sn===current?null:a)}} onSurah={sn=>{if(sn!==current){stop();setPicked(null);setCurrent(sn)}}}/>}
+   {s&&mode==='pages'&&<MushafPages color={pageColor} surah={current} ayah={ayah&&current===surah?ayah:1} picked={picked} playing={playing} onPick={(sn,a)=>{if(sn!==current){stop();setCurrent(sn)}setPicked(picked===a&&sn===current?null:a)}} onSurah={sn=>{if(sn!==current){stop();setPicked(null);setCurrent(sn)}}}/>}
    {s&&mode!=='pages'&&<>
     <div className="sj-surah-banner"><span className="sj-surah-name">سورة {s.name}</span><small>{ar(s.count)} آية · الجزء {ar(s.ayahs[0].juz)}</small></div>
     {current!==1&&current!==9&&<p className="sj-basmala">{data!.surahs[0].ayahs[0].text}</p>}
