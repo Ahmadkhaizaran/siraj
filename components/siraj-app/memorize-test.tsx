@@ -14,7 +14,7 @@ import {fx} from './feedback';
 
 type Kind='mixed'|'complete'|'link2'|'linkMany'|'pages'|'pageFirst'|'pageLast'|'next'|'prev'|'start';
 const KINDS:[Kind,string][]=[['mixed','اختبار متنوع'],['complete','أكمل من قوله تعالى'],['link2','ربط آيتين'],['linkMany','ربط عدة آيات'],['pages','انتقال الصفحات'],['pageFirst','أول آية في الصفحة'],['pageLast','آخر آية في الصفحة'],['next','ماذا بعد؟'],['prev','ماذا قبل؟ (متقدم)'],['start','ابدأ من موضع دون تلميح']];
-type Question={kind:Kind;title:string;ask:string;shown:string|null;answer:number[];hint:string|null;where:string};
+type Question={kind:Kind;title:string;ask:string;shown:string|null;answer:number[];hint:string|null;where:string;place?:string};
 
 let pageIndex:Promise<number[][]>|null=null;
 const loadPages=()=>{if(!pageIndex)pageIndex=fetch('/quran/v2/index.json').then(r=>{if(!r.ok)throw Error('');return r.json() as Promise<number[][]>}).catch(e=>{pageIndex=null;throw e});return pageIndex!};
@@ -55,7 +55,7 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
   if(k==='link2'&&inPool(i+1)){const w=text(i).split(/\s+/);return {kind:k,title:'ربط آيتين',ask:'كمّل الآية واربطها باللي بعدها.',shown:'…'+w.slice(-3).join(' '),answer:[i,i+1],hint:firstWords(i+1),where:label(i)}}
   if(k==='linkMany'&&inPool(i+1)&&inPool(i+2)&&inPool(i+3))return {kind:k,title:'ربط عدة آيات',ask:'اقرأ الآيات التلاتة اللي بعد هالآية.',shown:text(i),answer:[i+1,i+2,i+3],hint:firstWords(i+1),where:label(i+1)};
   if(k==='complete'){const w=text(i).split(/\s+/);if(w.length<4)return null;const cut=Math.max(2,Math.floor(w.length/2));return {kind:k,title:'أكمل من قوله تعالى',ask:'كمّل الآية.',shown:w.slice(0,cut).join(' ')+' …',answer:[i],hint:w.slice(cut,cut+2).join(' ')+'…',where:label(i)}}
-  if(k==='start')return {kind:k,title:'ابدأ من موضع',ask:`اقرأ ${label(i)} من غير تلميح.`,shown:null,answer:[i],hint:null,where:label(i)};
+  if(k==='start')return {kind:k,title:'ابدأ من موضع',ask:'اقرأ هالآية من غير تلميح:',shown:null,place:label(i),answer:[i],hint:null,where:label(i)};
   const pg=pageOf(i);
   const onPage=[...pool].filter(n=>pageOf(n)===pg).sort((a,b)=>a-b);
   const first=onPage[0],last=onPage[onPage.length-1];
@@ -104,9 +104,10 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
     <span className="sj-test-bar" aria-hidden="true"><i style={{width:(at+1)/quiz.length*100+'%'}}/></span>
     <h2 className="sj-test-title">{q.title}</h2>
     <p className="sj-test-ask">{q.ask}</p>
+    {q.place&&<p className="sj-test-place">{q.place}</p>}
     {q.shown&&<div className="sj-test-card"><p className="sj-ayahs">{q.shown}</p></div>}
     {hint&&q.hint&&!shown&&<div className="sj-test-card hint"><small>تلميح</small><p className="sj-ayahs">{q.hint}</p></div>}
-    {shown&&<div className="sj-test-card answer"><small>{`الجواب · ${q.where}`}</small>{q.answer.map(n=><p key={n} className="sj-ayahs">{text(n)} <span className="sj-test-num">{ar(fromIndex(n).ayah)}</span></p>)}</div>}
+    {shown&&<div className="sj-test-card answer"><small>الجواب · {q.where}</small>{q.answer.map(n=><p key={n} className="sj-ayahs">{text(n)} <span className="sj-test-num">{ar(fromIndex(n).ayah)}</span></p>)}</div>}
     {shown&&<button type="button" className="sj-test-open" onClick={()=>{const p=fromIndex(q.answer[0]);onClose();openReader(p.surah,p.ayah)}}><BookOpen size={15}/>افتحها بالمصحف</button>}
     <div className="sj-test-actions">
      {!shown?<><button type="button" className="sj-btn wide" onClick={()=>setShown(true)}>أظهر الجواب</button>

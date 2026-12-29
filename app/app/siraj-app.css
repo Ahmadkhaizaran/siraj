@@ -752,3 +752,4 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-app[data-mushaf=white] .sj-mpage{background:#FFFFFF}
 .sj-app[data-mushaf=cream] .sj-mpage{background:#FFFDF7}
 .sj-app[data-mushaf=night] .sj-mpage{background:#FFFDF7;filter:invert(.9) hue-rotate(180deg)}
+.sj-test-place{font-size:20px;font-weight:800;color:var(--gold-2);text-align:center;padding:14px;border-radius:20px;background:var(--chip)}
