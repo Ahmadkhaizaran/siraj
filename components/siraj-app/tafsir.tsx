@@ -51,7 +51,7 @@ export function TafsirPanel({surah,ayah,ayahText,onAyah,onClose}:{surah:number;a
   <div className="sj-tafsir-body">
    <p className="sj-tafsir-ayah">{ayahText}</p>
    {err?<p className="sj-error">{err}</p>:text===null?<p className="sj-muted" role="status">عم نحمّل التفسير…</p>:text?(kind==='tr'?<div className="sj-tafsir-text sj-tr" lang={tr.code} dir="auto"><p>{text}</p></div>:<div className="sj-tafsir-text"><Body text={text}/></div>):<p className="sj-muted">ما في تفسير لهالآية بهالكتاب، شوف الآية اللي قبلها أو بعدها.</p>}
-   <p className="sj-credit">{kind==='tr'?<>ترجمة معاني القرآن: {tr.by} · من QuranEnc عبر مكتبة QUL</>:<>{kind==='tabari'?'جامع البيان عن تأويل آي القرآن، للإمام الطبري':'التفسير الميسّر، مجمع الملك فهد'} · من مكتبة QUL</>}</p>
+   <p className="sj-credit">{kind==='tr'?<>ترجمة معاني القرآن: {tr.by} · من {tr.via||'QuranEnc'}</>:<>{kind==='tabari'?'جامع البيان عن تأويل آي القرآن، للإمام الطبري':'التفسير الميسّر، مجمع الملك فهد'} · من مكتبة QUL</>}</p>
   </div>
  </div>;
 }

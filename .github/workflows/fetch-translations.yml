@@ -1,7 +1,7 @@
 name: Fetch Quran translations (QuranEnc)
 
 # Runs when this file changes on the preview branch. With KEYS empty it only lists QuranEnc keys;
-# (run 2: named client). With KEYS set it downloads those translations and commits them to the same branch.
+# With KEYS set it downloads those translations and commits them to the same branch.
 on:
   push:
     branches: [design/siraj-glass-app]
@@ -25,4 +25,5 @@ jobs:
           git config user.name "Claude"
           git config user.email "noreply@anthropic.com"
           git commit -m "Quran translations from QuranEnc for the app languages" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+          git pull --rebase origin design/siraj-glass-app
           git push

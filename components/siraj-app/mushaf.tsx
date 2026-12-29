@@ -105,7 +105,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
      {s.ayahs.map(a=>{const text=current!==1&&a.number===1&&a.text.startsWith('بِسْمِ')?a.text.split(/\s+/).slice(4).join(' '):a.text;
       return <span key={a.number} data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{indic(a.number)}</i> </span>})}
     </p>}
-    {showTr&&<p className="sj-credit">ترجمة معاني القرآن: {tr.by} · من QuranEnc عبر مكتبة QUL</p>}
+    {showTr&&<p className="sj-credit">ترجمة معاني القرآن: {tr.by} · من {tr.via||'QuranEnc'}</p>}
     <nav className="sj-reader-nav">
      {current<114&&<button type="button" className="sj-btn ghost" onClick={()=>go(current+1)}><ChevronRight size={16}/>سورة {SURAHS[current].name}</button>}
      {current>1&&<button type="button" className="sj-btn ghost" onClick={()=>go(current-1)}>سورة {SURAHS[current-2].name}<ChevronLeft size={16}/></button>}
