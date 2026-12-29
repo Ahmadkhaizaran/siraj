@@ -17,7 +17,7 @@ import {SURAHS} from '../../lib/quran';
 import {setLang,loadLang,translateDom,langInfo,setSurahNames,toEnglish} from '../../lib/i18n';
 
 type Tab='today'|'mushaf'|'worship'|'me';
-type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|null;
+type Open={kind:'reader';surah:number;ayah?:number}|{kind:'adhkar';cat:string}|{kind:'tasbeeh'}|{kind:'qibla'}|{kind:'recite'}|{kind:'test'}|null;
 /* Right to left: اليوم، عباداتي، then the lamp, then المصحف، حسابي. */
 const TABS:[Tab,string,any][]=[['today','اليوم',House],['worship','عباداتي',Sprout],['mushaf','المصحف',BookOpen],['me','حسابي',UserRound]];
 
@@ -52,7 +52,7 @@ export default function SirajApp(){
   <span className="sj-bg" aria-hidden="true"/>
   <main className="sj-shell" id="siraj-main">
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} update={update} open={openWhat}/>}
-   {tab==='mushaf'&&<MushafTab me={me} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
+   {tab==='mushaf'&&<MushafTab me={me} user={user} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})} openTest={()=>setOpen({kind:'test'})}/>}
    {tab==='worship'&&<WorshipTab me={me} signedIn={!!user} update={update} updateDay={updateDay} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})}/>}
    {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')}/>}
   </main>

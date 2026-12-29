@@ -6,7 +6,7 @@ import {beirutToday,dailyTarget,FARD,SUNNAH,TOTAL_AYAHS,POINT_ROWS,dayPoints,fro
 import {SURAHS} from '../../lib/quran';
 import {fx} from './feedback';
 import {fastingPlan} from '../siraj-tools';
-import {ar,hijriShort,Ring,Segmented} from './shared';
+import {ar,hijriShort,gregLabel,Ring,Segmented} from './shared';
 
 type Part='prayer'|'nawafil'|'fasting'|'khatma';
 const SHORT=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
@@ -164,7 +164,7 @@ function Khatma({me,update,openReader}:{me:MeState;update:(fn:(s:MeState)=>MeSta
  return <>
   <section className="sj-glass sj-card sj-khatma">
    <Ring value={done.size} max={total} size={140} stroke={12}><b>{`${ar(done.size)}/${ar(total)}`}</b><small>ورد</small></Ring>
-   <p>{finished?'خلّصت الختمة، تقبّل الله منك.':`ختمة ${PLANS.find(([d])=>d===days)?.[1]||ar(days)+' يوم'} · بلّشت ${me.khatmaStart||''}`}</p>
+   <p>{finished?'خلّصت الختمة، تقبّل الله منك.':`ختمة ${PLANS.find(([d])=>d===days)?.[1]||ar(days)+' يوم'} · بلّشت ${me.khatmaStart?gregLabel(me.khatmaStart):''}`}</p>
   </section>
   {!finished&&<section className="sj-glass sj-card sj-wird-now">
    <div className="sj-card-head"><h3>{`الورد ${ar(current+1)}`}</h3><span className="sj-pill gold">{`${ar(b-a)} آية`}</span></div>

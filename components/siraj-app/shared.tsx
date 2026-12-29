@@ -24,8 +24,9 @@ export function SirajMark({size=28,light=false}:{size?:number;light?:boolean}){
  </svg>;
 }
 /** Eight-point star (Rub el Hizb) that frames surah and juz numbers. */
+/** Surah number in a small niche topped by the lamp's flame, after Siraj's mark; the number sits clear in the middle. */
 export function StarNumber({n}:{n:number}){
- return <span className="sj-star" aria-hidden="true"><svg viewBox="0 0 40 40"><g fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="9" y="9" width="22" height="22" rx="2"/><rect x="9" y="9" width="22" height="22" rx="2" transform="rotate(45 20 20)"/></g></svg><b>{ar(n)}</b></span>;
+ return <span className="sj-star" aria-hidden="true"><svg viewBox="0 0 40 44"><path className="sj-star-frame" d="M8 41V19C8 12.4 13.4 8 20 8s12 4.4 12 11v22Z"/><path className="sj-star-flame" d="M20 1.2c2.6 2.4 3.5 4.3 3.5 5.9 0 2-1.6 3.4-3.5 3.4s-3.5-1.4-3.5-3.4c0-1.6.9-3.5 3.5-5.9Z"/></svg><b>{ar(n)}</b></span>;
 }
 export function Ring({value,max,size=64,stroke=6,children}:{value:number;max:number;size?:number;stroke?:number;children?:ReactNode}){
  const r=(size-stroke)/2,c=2*Math.PI*r,p=max?Math.min(1,value/max):0;

@@ -36,7 +36,7 @@ function useFitLines(ref:{current:HTMLDivElement|null},key:unknown){
 }
 const BASMALA='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 
-export function MushafPages({surah,ayah,picked,playing,color,onPick,onSurah}:{surah:number;ayah:number;picked:number|null;playing:number|null;color:boolean;onPick:(s:number,a:number)=>void;onSurah:(s:number)=>void}){
+export function MushafPages({surah,ayah,picked,playing,color,onPick,onSurah,onPage}:{surah:number;ayah:number;picked:number|null;playing:number|null;color:boolean;onPick:(s:number,a:number)=>void;onSurah:(s:number)=>void;onPage?:(page:number,surah:number,ayah:number)=>void}){
  const ver:Ver=color?'v4':'v2';
  const [shownVer,setShownVer]=useState<Ver>(ver);
  const [idx,setIdx]=useState<number[][]|null>(null),[page,setPage]=useState(0),[data,setData]=useState<PageData|null>(null),[err,setErr]=useState('');
@@ -46,7 +46,9 @@ export function MushafPages({surah,ayah,picked,playing,color,onPick,onSurah}:{su
  useEffect(()=>{if(!page)return;let live=true;setErr('');
   Promise.all([loadPage(page),loadFont(page,ver)]).then(([d])=>{if(!live)return;setData(d);setShownVer(ver);
    const here=new Set<number>();d.l.forEach(l=>{if(l.t==='s')here.add(l.s);if(l.t==='a')l.w.forEach(w=>here.add(w[0]))});
-   if(!here.has(surah)){const first=d.l.find(l=>l.t==='a') as {w:Seg[]}|undefined;if(first)onSurah(first.w[0][0])}})
+   const first=d.l.find(l=>l.t==='a') as {w:Seg[]}|undefined;
+   if(first)onPage?.(page,first.w[0][0],first.w[0][1]);
+   if(!here.has(surah)&&first)onSurah(first.w[0][0])})
   .catch(()=>{if(live)setErr('ما قدرت حمّل الصفحة، تأكد من الإنترنت')});
   [page+1,page-1,page+2].filter(p=>p>=1&&p<=604).forEach(p=>{loadPage(p).catch(()=>{});loadFont(p,ver).catch(()=>{})});
   return()=>{live=false}},[page,ver]);

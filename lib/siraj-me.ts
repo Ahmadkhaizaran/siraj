@@ -35,6 +35,7 @@ export type MeState={
  qada?:number; // fasting days still owed
  qadaSeen?:string; // month (YYYY-MM) the reminder about them was last shown
  pos:{surah:number;ayah:number};
+ lastPage?:{page:number;surah:number;ayah:number}; // last mushaf page opened
  days:Record<string,DayLog>;
 };
 const KEY='siraj:me:v1';
