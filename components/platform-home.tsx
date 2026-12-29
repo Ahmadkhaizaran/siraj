@@ -61,15 +61,15 @@ export default function PlatformHome({data,reload,onLogout,onMyMosque}:{data:Row
  const nav=[['overview','إدارة المنصّة',LayoutDashboard],['achievements','إنجازات للتهنئة',ShieldCheck],['broadcast','التعاميم',MessageCircle],...(owner?[['service-controls','لوحة التحكم',Settings] as const,['access','صلاحيات الأشخاص',KeyRound] as const,['platform-team','فريق المنصّة',ShieldCheck] as const]:[]),['institutions','المساجد والمراكز',Landmark],['team','إدارة الحسابات',Users],['race','سباق الاجتهاد',Trophy],...(owner?[['individual-recitation','التسميع الفردي',BookOpen] as const]:[]),['tools','الأدوات',BookOpen],...(data.user.profile?.books?[['binaa','البناء المنهجي',Library] as const]:[]),...(owner?[['store-preview','متجر النور',Gift] as const]:[]),['calendar','التقويم والنشاطات',CalendarDays],['support','مراسلات الجهات',MessageCircle],['settings','حسابي',Settings]] as const;
  const currentGroup=platformGroup(page);
  const [person,setPerson]=useState<Row|null>(null),[accessFor,setAccessFor]=useState('');
- const docked=true;
- const dockTools=['tools','quran','calendar','about','broadcast','support','institutions','institution','achievements','race','team'];
- const dockTab=owner?ownerTab:dockTools.includes(page)?'tools':page==='settings'?'settings':page==='binaa'?'binaa':'overview';
- const shortcuts:[string,string,any][]=[['support','التواصل والمراسلات',MessageCircle],['broadcast','التعاميم',MessageCircle],['institutions','الجهات',Landmark],['achievements','الإنجازات',ShieldCheck],['race','سباق الاجتهاد',Trophy],['team','الحسابات والفريق',Users]];
  const OWNER_TABS:[string,string,any,string[]][]=[['home','الرئيسية',LayoutDashboard,['overview']],['mosques','المساجد',Landmark,['institutions','race','achievements','individual-recitation','calendar']],['people','الناس',Users,['team','platform-team','access']],['talk','التواصل',MessageCircle,['support','broadcast']],['admin','الإدارة',Settings,['service-controls','store-preview','binaa','about','settings']]];
  const EXTRA_LABELS:Row={about:['عن سراج',Info]};
  const label=(key:string)=>nav.find(n=>n[0]===key)||(EXTRA_LABELS[key]?[key,...EXTRA_LABELS[key]]:null);
  const ownerTab=OWNER_TABS.find(t=>t[3].includes(page==='institution'?'institutions':page==='tools'||page==='quran'?'about':page))?.[0]||'home';
  const tabPages=(t:[string,string,any,string[]])=>t[3].filter(k=>(k==='about'||pageAllowed(k))&&label(k));
+ const docked=true;
+ const dockTools=['tools','quran','calendar','about','broadcast','support','institutions','institution','achievements','race','team'];
+ const dockTab=owner?ownerTab:dockTools.includes(page)?'tools':page==='settings'?'settings':page==='binaa'?'binaa':'overview';
+ const shortcuts:[string,string,any][]=[['support','التواصل والمراسلات',MessageCircle],['broadcast','التعاميم',MessageCircle],['institutions','الجهات',Landmark],['achievements','الإنجازات',ShieldCheck],['race','سباق الاجتهاد',Trophy],['team','الحسابات والفريق',Users]];
  const sidebarNav=[nav[0],...PLATFORM_GROUPS.filter(group=>group.pages.some(pageAllowed)).map(group=>[group.id,group.label,group.id==='communication'?MessageCircle:group.id==='accounts'?Users:Landmark] as const),...nav.filter(([key])=>['tools','binaa','store-preview','settings','individual-recitation','service-controls','access'].includes(key)&&pageAllowed(key))];
  function go(key:string){if(key==='about'){setPage('about');setMenu(false);return;}if(!pageAllowed(key))return;setPage(key);setMenu(false);setError('');setNotice('');if(key!=='institution')setSelected('');if(key==='support')setSupportId('')}
  function enter(mid:string){setSelected(mid);setHealth(null);setPage('institution');setMenu(false)}
