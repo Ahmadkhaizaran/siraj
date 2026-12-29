@@ -14,7 +14,7 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     env:
-      KEYS: '{}'
+      KEYS: '{"tr":"turkish_shaban","fa":"persian_ih","hi":"hindi_omari","id":"indonesian_complex","fr":"french_rashid","es":"spanish_garcia"}'
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/fetch-translations.py

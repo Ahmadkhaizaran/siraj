@@ -13,7 +13,7 @@ def get(url):
     sys.exit('failed ' + url)
 lst = get(API + '/translations/list')['translations']
 for t in lst:
-    if t.get('language_iso_code') in LANGS:
+    if t.get('language_iso_code') in LANGS or t['key'].split('_')[0] in ('italian','russian','persian'):
         print('KEY', t['language_iso_code'], t['key'], '|', t.get('title'), '|', t.get('version'), '|', t.get('last_update'))
 keys = json.loads(os.environ.get('KEYS') or '{}')
 for code, key in keys.items():
