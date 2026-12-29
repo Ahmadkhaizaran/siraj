@@ -67,6 +67,10 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
  useEffect(()=>{loadMushaf().then(setData).catch(e=>setError(e.message))},[]);
  useEffect(()=>{if(!data||!ayah||current!==surah)return;const el=body.current?.querySelector(`[data-ayah="${ayah}"]`);el?.scrollIntoView({block:'center'})},[data]);
  useEffect(()=>()=>{audio.current?.pause()},[]);
+ useEffect(()=>{if(me.awake===false||!('wakeLock' in navigator))return;let lock:any=null,live=true;
+  const take=()=>{(navigator as any).wakeLock.request('screen').then((l:any)=>{if(live)lock=l;else l.release()}).catch(()=>{})};
+  const again=()=>{if(!document.hidden)take()};take();document.addEventListener('visibilitychange',again);
+  return()=>{live=false;document.removeEventListener('visibilitychange',again);lock?.release?.().catch?.(()=>{})}},[me.awake]);
  const s=data?.surahs[current-1];
  useEffect(()=>{keptCount(reciter,current).then(setKeptHere)},[reciter,current,dl.job]);
  useEffect(()=>{if(!showTr)return;let live=true;setTrErr(false);loadTranslation(tr.code,current).then(t=>{if(live)setTrText({s:current,t})}).catch(()=>{if(live)setTrErr(true)});return()=>{live=false}},[showTr,tr.code,current]);

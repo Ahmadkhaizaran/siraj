@@ -9,6 +9,7 @@ import {SURAHS} from '../../lib/quran';
 import {ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
 import {RecitationSession} from './session';
 import {fx} from './feedback';
+import {season} from './settings';
 import {EmailSheet} from './email-account';
 import {nextRecitationDay,beirutStart,type Slot} from '../../lib/individual-recitation';
 
@@ -22,6 +23,7 @@ export function Today({me,user,prayers,now,onDay,update,open}:{me:MeState;user:A
    <div><p className="sj-eyebrow">{greeting}{first?'، '+first:''}</p><h1>السلام عليكم</h1><p className="sj-date">{gregLabel(today)} · {hijriShort(today)}</p></div>
    <span className="sj-top-mark"><SirajMark size={30}/></span>
   </header>
+  {me.seasonal!==false&&<SeasonCard today={today}/>}
   <NextPrayer prayers={prayers} now={now}/>
   <PrayerChecklist day={day} prayers={prayers} now={now} onDay={onDay}/>
   <div className="sj-duo">
@@ -228,4 +230,16 @@ function StudentWeek({now}:{now:number}){
    </li>})}</ul>
   </section>}
  </div>;
+}
+
+/** A light greeting in Ramadan, the two Eids and the first ten of Dhul Hijja (turned off in settings). */
+function SeasonCard({today}:{today:string}){
+ const s=season(today);if(!s)return null;
+ return <section className={'sj-season '+s.key} aria-label={s.title}>
+  <svg className="sj-season-art" viewBox="0 0 120 60" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.2">
+   <path d="M18 0v14M58 0v8M98 0v18"/><path d="M12 14h12l-2 4v10a4 4 0 0 1-8 0V18z"/><path d="M52 8h12l-2 4v12a4 4 0 0 1-8 0V12z"/><path d="M92 18h12l-2 4v8a4 4 0 0 1-8 0v-8z"/></g>
+   <g fill="currentColor"><circle cx="18" cy="24" r="2"/><circle cx="58" cy="20" r="2"/><circle cx="98" cy="28" r="2"/></g>
+   <path d="M80 44a10 10 0 1 0 9-14 8 8 0 1 1-9 14z" fill="currentColor" opacity=".8"/></svg>
+  <b>{s.title}</b><small>{s.line}</small>
+ </section>;
 }

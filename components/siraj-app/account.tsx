@@ -1,6 +1,6 @@
 'use client';
 import {useState,useEffect} from 'react';
-import {LogIn,LogOut,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Compass,Volume2,VolumeX,Languages,MailPlus,BadgeCheck} from 'lucide-react';
+import {LogIn,LogOut,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Compass,Volume2,VolumeX,Languages,MailPlus,BadgeCheck,Settings} from 'lucide-react';
 import {EmailSheet} from './email-account';
 import {LangChips,pickLang,versionLabel} from './welcome';
 import {fx,soundOn,setSoundOn} from './feedback';
@@ -10,7 +10,7 @@ import {PasswordField} from './password-field';
 import {SirajMark,type AppUser} from './shared';
 
 const ROLE:Record<string,string>={student:'طالب',teacher:'معلّم',supervisor:'مشرف',primary:'المشرف الأساسي',admin:'مدير المنصّة',platform_supervisor:'مشرف المنصّة',member:'حساب شخصي'};
-export function AccountTab({me,user,update,reset,openQibla}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;reset:()=>void;openQibla:()=>void}){
+export function AccountTab({me,user,update,reset,openQibla,openSettings}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;reset:()=>void;openQibla:()=>void;openSettings:()=>void}){
  const [locating,setLocating]=useState(''),[name,setName]=useState(me.name||''),[sure,setSure]=useState(false),[sheet,setSheet]=useState<'signup'|'login'|null>(null);
  const member=user?.role==='member',personal=!user||member;
  const locate=()=>{if(!navigator.geolocation){setLocating('جهازك ما بيدعم تحديد الموقع');return}setLocating('عم نحدّد موقعك…');
@@ -34,6 +34,7 @@ export function AccountTab({me,user,update,reset,openQibla}:{me:MeState;user:App
   <section className="sj-glass sj-card"><div className="sj-card-head"><h3>اللغة</h3><Languages size={18}/></div><LangChips value={me.lang||'ar'} onPick={l=>pickLang(update,l)}/></section>
   {!user&&<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('signup')}><span className="sj-join-icon"><MailPlus size={20}/></span><span><b>احفظ سجلّك بحساب</b><small>حساب بالإيميل وكلمة سر، وسجلّك بيضلّ معك على أي جهاز.</small></span><ChevronLeft size={18}/></button>}
   <SoundRow/>
+  <button type="button" className="sj-glass sj-card sj-join" onClick={openSettings}><span className="sj-join-icon"><Settings size={20}/></span><span><b>الإعدادات</b><small>المظهر وحجم النص، الجهاز، وعن سراج</small></span><ChevronLeft size={18}/></button>
   <button type="button" className="sj-glass sj-card sj-join" onClick={openQibla}><span className="sj-join-icon"><Compass size={20}/></span><span><b>اتجاه القبلة</b><small>بوصلة بتدلّك عالكعبة من مكانك</small></span><ChevronLeft size={18}/></button>
   <button type="button" className="sj-btn danger wide" onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);reset()}}><Trash2 size={16}/>{sure?'متأكد؟ كبوس كمان مرّة، ما بيرجع':'امسح سجلّي من هالجهاز'}</button>
   {member&&<MemberDanger/>}

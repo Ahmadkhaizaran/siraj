@@ -36,6 +36,8 @@ export type MeState={
  qadaSeen?:string; // month (YYYY-MM) the reminder about them was last shown
  pos:{surah:number;ayah:number};
  lastPage?:{page:number;surah:number;ayah:number}; // last mushaf page opened
+ look?:'white'|'cream'|'night'|'phone'; uiSize?:'phone'|'small'|'normal'|'large'|'larger'; seasonal?:boolean;
+ awake?:boolean; mushafLook?:'app'|'white'|'cream'|'night';
  days:Record<string,DayLog>;
 };
 const KEY='siraj:me:v1';
