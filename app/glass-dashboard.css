@@ -24,3 +24,21 @@ body:has(.app-shell){background:
 .app-shell tbody tr:hover{background:color-mix(in srgb,var(--green) 4%,transparent)}
 .app-shell .welcome-banner{border-radius:28px;box-shadow:0 24px 50px -28px rgba(10,48,40,.55)}
 .app-shell .modal,.modal{border-radius:26px}
+
+/* Owner dashboard: one bottom tab bar like the app's, section chips under the title, quick actions on the home page. */
+.siraj-dock.owner-dock.student-bottom-nav{background:linear-gradient(160deg,color-mix(in srgb,var(--white) 84%,transparent),color-mix(in srgb,var(--white) 60%,transparent));
+ border:1px solid color-mix(in srgb,var(--white) 80%,transparent);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);
+ box-shadow:0 1px 0 color-mix(in srgb,var(--white) 90%,transparent) inset,0 20px 40px -18px rgba(10,48,40,.45)}
+.siraj-dock.owner-dock.student-bottom-nav button{color:var(--muted);min-width:0;font-size:12px}
+.siraj-dock.owner-dock.student-bottom-nav button.active{background:color-mix(in srgb,var(--green) 10%,transparent);color:var(--green)}
+.siraj-dock.owner-dock.student-bottom-nav button.active svg{filter:none}
+.owner-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;scrollbar-width:none}
+.owner-chips::-webkit-scrollbar{display:none}
+.owner-chips .btn{flex:0 0 auto;border-radius:999px;min-height:40px;white-space:nowrap}
+.owner-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.owner-quick-btn{display:grid;justify-items:center;gap:8px;padding:18px 10px;font:inherit;color:inherit;cursor:pointer;text-align:center}
+.owner-quick-btn svg{color:var(--green)}
+.owner-quick-btn strong{font-size:14px}
+.owner-settings-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.owner-settings-actions .btn{display:inline-flex;align-items:center;gap:8px}
+@media(max-width:600px){.owner-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.owner-quick-btn{padding:14px 4px}.owner-quick-btn strong{font-size:12px}}
