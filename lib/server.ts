@@ -24,7 +24,7 @@ import {rankFor} from './student-ranks';
 import { ENTITY_KINDS } from './entity-kinds';
 import {MEMBER_ROLE,emailAddress,memberPublicRoutes,memberRoutes,personalData} from './member-accounts';
 type Row = Record<string, any>;
-type User = {id:string;mosque_id:string|null;name:string;username:string;role:string;staff_gender?:"female"|"male";active:number;student_id:string|null;created_at:string};
+type User = {id:string;mosque_id:string|null;name:string;username:string;role:string;staff_gender?:"female"|"male";active:number;student_id:string|null;created_at:string;platform_partner?:boolean};
 class APIError extends Error { constructor(public status:number,message:string){super(message);} }
 function fail(status:number,message:string):never{throw new APIError(status,message)}
 const id=()=>crypto.randomUUID();
@@ -37,7 +37,7 @@ function studentPassword(name:string){
 }
 const SESSION_SECONDS=365*24*60*60;
 
-const publicUser=(u:Row):User=>({id:u.id,mosque_id:u.mosque_id,name:u.name,username:u.role==='student'&&u.student_number?'SRG-'+u.student_number:u.username,role:u.role,staff_gender:u.staff_gender??undefined,active:u.active,created_at:u.created_at,student_id:u.student_id||null});
+const publicUser=(u:Row):User=>({id:u.id,mosque_id:u.mosque_id,name:u.name,username:u.role==='student'&&u.student_number?'SRG-'+u.student_number:u.username,role:u.role,staff_gender:u.staff_gender??undefined,active:u.active,created_at:u.created_at,student_id:u.student_id||null,...(u.role==='platform_supervisor'&&u.platform_partner?{platform_partner:true}:{})});
 function text(v:unknown,label:string,max=150,required=true){if(v==null&&!required)return '';if(typeof v!=='string'||(required&&!v.trim())||v.length>max)fail(400,`تحقّق من ${label}`);return (v as string).trim();}
 function entityKind(v:unknown){if(typeof v!=='string'||!Object.prototype.hasOwnProperty.call(ENTITY_KINDS,v))fail(400,'اختر نوع الجهة التعليمية');return v as string;}
 function date(v:unknown){const s=text(v,'التاريخ',10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(new Date(s).getTime())||new Date(s).toISOString().slice(0,10)!==s)fail(400,'التاريخ غير صالح');return s;}
@@ -83,7 +83,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   const newSession=async(userId:string,loginMosque?:string)=>{const account=await one('SELECT role FROM users WHERE id=?',userId);issuedSessionAge=account?.role==='student'?SESSION_SECONDS:2592000;const t=token();const session=q('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)',await digest(t),userId,Date.now()+issuedSessionAge*1000);if(loginMosque)await db.batch([session,q('INSERT INTO activity (id,mosque_id,actor_id,message,created_at) VALUES (?,?,?,?,?)',id(),loginMosque,userId,'auth:successful-login',now())]);else await session.run();return t;};
   const current=async()=>{
    const t=cookieToken(req);if(!t)return null;const hash=await digest(t);
-   const u=await one('SELECT u.*,(SELECT value FROM settings WHERE key=\'staff-gender:\'||u.id) AS staff_gender,n.number AS student_number,s.expires_at AS session_expires FROM users u JOIN sessions s ON s.user_id=u.id LEFT JOIN student_codes n ON n.student_id=u.student_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1 AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR EXISTS (SELECT 1 FROM mosques m WHERE m.id=u.mosque_id AND m.cancelled_at IS NULL))',hash,Date.now());
+   const u=await one('SELECT u.*,(SELECT value FROM settings WHERE key=\'staff-gender:\'||u.id) AS staff_gender,(SELECT value FROM settings WHERE key=\'platform-partner:\'||u.id) AS platform_partner,n.number AS student_number,s.expires_at AS session_expires FROM users u JOIN sessions s ON s.user_id=u.id LEFT JOIN student_codes n ON n.student_id=u.student_id WHERE s.token_hash=? AND s.expires_at>? AND u.active=1 AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR EXISTS (SELECT 1 FROM mosques m WHERE m.id=u.mosque_id AND m.cancelled_at IS NULL))',hash,Date.now());
    if(!u)return null;
    if(u.role==='student'&&u.session_expires-Date.now()<30*24*60*60*1000){await q('UPDATE sessions SET expires_at=? WHERE token_hash=?',Date.now()+SESSION_SECONDS*1000,hash).run();refreshedCookie=sessionCookie(req,t,SESSION_SECONDS);}
    return publicUser(u);
@@ -169,6 +169,9 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   const user=u!;
   if(path==='account/data')return await personalData({user,method,body,fail,json,one,q});
   if(user.role===MEMBER_ROLE)return await memberRoutes({user,path,method,body,fail,json,one,q,db,throttle,hashPassword,verifyPassword,pepper});
+  // A platform partner is a platform supervisor whom the owner gave all of the owner's powers. Only the owner
+  // (role admin) names or removes partners, and nobody can delete the owner's account.
+  const realOwner=user.role==='admin',isPartner=user.role==='platform_supervisor'&&user.platform_partner===true;
   if(user.role==='platform_supervisor'&&user.mosque_id&&req.headers.get('x-siraj-workspace')==='home'){(user as Row).platform_role='platform_supervisor';(user as Row).role='primary'}
 
   // Deleted team accounts can be restored for 30 days. After that the account is anonymised, not erased, so halaqat and ratings history stays.
@@ -183,7 +186,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
     q('DELETE FROM sessions WHERE user_id=?',aid),
     q('DELETE FROM settings WHERE key IN (?,?,?,?)','staff-credential:'+aid,'staff-recovery:'+aid,'staff-gender:'+aid,'user-profile:'+aid)]);}
   };
-  const isOwner=user.role==='admin',isAdmin=['admin','platform_supervisor'].includes(user.role),manager=isAdmin||user.role==='primary',isTeacher=user.role==='teacher',isStudent=user.role==='student';
+  const isOwner=realOwner||isPartner,isAdmin=['admin','platform_supervisor'].includes(user.role),manager=isAdmin||user.role==='primary',isTeacher=user.role==='teacher',isStudent=user.role==='student';
   const controlRow=await one('SELECT value FROM settings WHERE key=?',CONTROL_KEY);
   const controls:ServiceConfig=controlRow?JSON.parse(controlRow.value):emptyControls();
   const grantsRow=await one('SELECT value FROM settings WHERE key=?',GRANTS_KEY);
@@ -290,6 +293,14 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   }
   if(path==='platform-users'&&['POST','PATCH'].includes(method)){
    if(!isOwner)fail(403,'إدارة فريق المنصّة من صلاحيات المدير فقط');
+   if(method==='POST'&&body.partner_id){
+    if(!realOwner)fail(403,'تسمية شريك بالمنصّة من صلاحيات صاحب المنصّة بس');
+    const target=await one("SELECT id,name FROM users WHERE id=? AND role='platform_supervisor' AND cancelled_at IS NULL",text(body.partner_id,'الحساب',80));
+    if(!target)fail(404,'مشرف المنصّة غير موجود');
+    const on=body.partner===true;
+    await db.batch([on?q("INSERT INTO settings (key,value) VALUES (?,'1') ON CONFLICT(key) DO UPDATE SET value='1'",'platform-partner:'+target.id):q('DELETE FROM settings WHERE key=?','platform-partner:'+target.id),q('DELETE FROM sessions WHERE user_id=?',target.id),audit(null,(on?'صار ':'ما عاد ')+target.name+' شريك بالمنصّة')]);
+    return json({ok:true,partner:on});
+   }
    if(method==='POST'&&body.promote_id){
     const target=await one("SELECT id,name,mosque_id FROM users WHERE id=? AND cancelled_at IS NULL AND role IN ('primary','supervisor','teacher')",text(body.promote_id,'الحساب',80));
     if(!target)fail(404,'الحساب غير متاح للإضافة لفريق المنصّة');
@@ -309,8 +320,9 @@ export async function handle(req:Request,runtime?:SirajRuntime){
     await db.batch([q("INSERT INTO users (id,name,english_name,username,password_hash,role,mosque_id,phone,active,created_at) VALUES (?,?,?,?,?,'platform_supervisor',?,?,1,?)",uid,name,englishName,login,hashed,homeMosque,phone,now()),q('INSERT INTO settings (key,value) VALUES (?,?)','staff-credential:'+uid,await sealStudentPassword('staff:'+uid,hashed,secret,pepper())),audit(null,'أُضيف مشرف منصّة '+name)]);
     return json({ok:true,id:uid,...(automatic?{credentials:{username:login,password:secret}}:{})},201);
    }
-   const target=await one("SELECT id FROM users WHERE id=? AND role='platform_supervisor' AND cancelled_at IS NULL",text(body.id,'الحساب',80));
+   const target=await one("SELECT id,(SELECT value FROM settings WHERE key='platform-partner:'||users.id) AS partner FROM users WHERE id=? AND role='platform_supervisor' AND cancelled_at IS NULL",text(body.id,'الحساب',80));
    if(!target)fail(404,'مشرف المنصّة غير موجود');
+   if(target.partner&&!realOwner&&target.id!==user.id)fail(403,'تعديل حساب شريك المنصّة من صلاحيات صاحب المنصّة بس');
    const statements=[q('UPDATE users SET name=?,username=?,phone=?,active=?,mosque_id=? WHERE id=?',name,login,phone,body.active===0?0:1,homeMosque,target.id),q('DELETE FROM sessions WHERE user_id=?',target.id),audit(null,'حُدّث مشرف منصّة '+name)];
    if(body.password){const secret=password(body.password),hashed=await hashPassword(secret,pepper());statements.push(q('UPDATE users SET password_hash=? WHERE id=?',hashed,target.id),q('DELETE FROM auth_attempts WHERE key=?',loginAttemptsKey(target.id)),q('INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','staff-credential:'+target.id,await sealStudentPassword('staff:'+target.id,hashed,secret,pepper())))}
    await db.batch(statements);return json({ok:true});
@@ -352,6 +364,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
     const target=await one('SELECT * FROM users WHERE id=?',targetId);
     if(target?.role==='admin')fail(403,'حساب صاحب المنصّة ما بينحذف أبداً');
     if(!target||target.id===user.id||!['primary','supervisor','teacher',...(isOwner?['platform_supervisor']:[])].includes(target.role))fail(403,'لا يمكنك إلغاء هذا الحساب');
+    if(target.role==='platform_supervisor'&&!realOwner&&await one('SELECT value FROM settings WHERE key=?','platform-partner:'+target.id))fail(403,'حساب شريك المنصّة بيمحيه صاحب المنصّة بس');
     if(!isOwner&&target.mosque_id!==user.mosque_id)fail(403,'يمكنك حذف حسابات فريق جهتك فقط');
     if(!isOwner&&!['supervisor','teacher'].includes(target.role))fail(403,'حساب المشرف الأساسي ما بينحذف إلا من إدارة المنصّة');
     if(action==='restore'&&(!target.cancelled_at||String(target.username).startsWith('deleted-')||String(target.cancelled_at)<restoreCutoff))fail(410,'مرقت الـ٣٠ يوم، وما بقى فينا نرجّع هالحساب');
@@ -435,7 +448,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    if(path==='data'){const pr=await one('SELECT value FROM settings WHERE key=?',profileKey(user.id));if(pr)(user as Row).profile=parseProfile(pr.value)}
    const day=date(params.get('date')||new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Beirut'}));
    if(isAdmin){
-    const accounts=await rows("SELECT u.id,u.name,u.english_name,u.username,u.role,u.phone,u.active,u.mosque_id,u.created_at,(SELECT value FROM settings WHERE key='staff-gender:'||u.id) AS staff_gender,m.name AS mosque_name FROM users u LEFT JOIN mosques m ON m.id=u.mosque_id WHERE u.role!='student' AND u.role!='member' AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR m.cancelled_at IS NULL) ORDER BY u.created_at,u.id");
+    const accounts=await rows("SELECT u.id,u.name,u.english_name,u.username,u.role,u.phone,u.active,u.mosque_id,u.created_at,(SELECT value FROM settings WHERE key='staff-gender:'||u.id) AS staff_gender,(SELECT value FROM settings WHERE key='platform-partner:'||u.id) AS platform_partner,m.name AS mosque_name FROM users u LEFT JOIN mosques m ON m.id=u.mosque_id WHERE u.role!='student' AND u.role!='member' AND u.cancelled_at IS NULL AND (u.mosque_id IS NULL OR m.cancelled_at IS NULL) ORDER BY u.created_at,u.id");
     const cancelled_mosques=await rows('SELECT id,name,kind,cancelled_at FROM mosques WHERE cancelled_at IS NOT NULL ORDER BY cancelled_at DESC');
     const cancelled_accounts=await rows("SELECT u.id,u.name,u.role,u.mosque_id,m.name AS mosque_name,u.cancelled_at FROM users u JOIN mosques m ON m.id=u.mosque_id WHERE u.cancelled_at IS NOT NULL AND u.cancelled_at>=? AND u.username NOT LIKE 'deleted-%' AND m.cancelled_at IS NULL AND u.role!='student' ORDER BY u.cancelled_at DESC",restoreCutoff);
     return json({services,user,mosques,cancelled_mosques,cancelled_accounts,mosque_id:mid,accounts,circles:[],students:[],attendance:[],progress:[],staff:[],activity:[],date:day});
