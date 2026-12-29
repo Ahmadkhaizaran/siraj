@@ -7,7 +7,7 @@ LANGS = ['tr','fa','hi','id','fr','it','es','ru']
 def get(url):
     for i in range(5):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r: return json.load(r)
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Siraj-translations/1.0', 'Accept': 'application/json'}), timeout=60) as r: return json.load(r)
         except Exception as e:
             print('retry', url, e); time.sleep(3 + i * 3)
     sys.exit('failed ' + url)

@@ -1,7 +1,7 @@
 name: Fetch Quran translations (QuranEnc)
 
 # Runs when this file changes on the preview branch. With KEYS empty it only lists QuranEnc keys;
-# with KEYS set it downloads those translations and commits them to the same branch.
+# (run 2: named client). With KEYS set it downloads those translations and commits them to the same branch.
 on:
   push:
     branches: [design/siraj-glass-app]
