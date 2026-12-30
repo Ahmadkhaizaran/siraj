@@ -771,3 +771,8 @@ html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-moment .sj-arch{display:none}
 .sj-moment-veil{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .sj-mline-surah .sj-surah-name{font-family:'Noto Sans Arabic',system-ui,sans-serif;font-weight:700;font-size:3.6cqw;line-height:1;height:7.6cqw;padding:0 2.4em}
+.sj-app.look-night .sj-email{background:rgba(8,16,14,.82)}
+.sj-app.look-night .sj-email .sj-welcome-card{background:linear-gradient(180deg,#17271F,#101D19);border-color:rgba(229,196,134,.18)}
+.sj-app.look-night .sj-moment-veil{background:radial-gradient(80vmax 60vmax at 50% 100%,rgba(229,196,134,.12),rgba(8,16,14,.72) 60%)}
+.sj-app.look-night .sj-moment{background:linear-gradient(180deg,rgba(22,38,33,.97),rgba(14,27,24,.96));border-color:rgba(229,196,134,.32);box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
+.sj-app.look-night .sj-moment>header b{color:var(--gold)}
