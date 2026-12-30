@@ -764,7 +764,7 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 /* iPhone fixes (Dec 30): overlays sit above the tab bar, the نور الوقت panel scrolls inside the screen, surah names sit in the middle of their band. */
 html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-sheet-wrap{z-index:60;height:100dvh}
-.sj-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 10px)}
+.sj-sheet:not(.full){max-height:calc(100dvh - env(safe-area-inset-top) - 10px)}
 .sj-sheet-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sj-welcome.sj-email{z-index:70;height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);overscroll-behavior:contain}
 .sj-moment{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 150px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
