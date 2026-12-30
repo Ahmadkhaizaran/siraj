@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {X,Link2,Copy,Check,Share2,Ban,RefreshCw} from 'lucide-react';
 import {fetchWithDeadline} from '../lib/client-request';
+import {SITE_URL} from '../lib/site-url';
 
 type Invite={id:string;state:'open'|'used'|'revoked'|'expired';created_at:string;expires_at:number;opened:boolean;student_name:string|null;used_at:string|null};
 async function request(path:string,body?:Record<string,unknown>){const r=await fetchWithDeadline('/api/'+path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const d:any=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'تعذّر الطلب');return d}
@@ -18,7 +19,7 @@ export default function StudentInvite({mosqueId,mosqueName,onClose,kind='student
  useEffect(()=>{const fn=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',fn);return()=>document.removeEventListener('keydown',fn)},[onClose]);
  async function create(){
   setBusy(true);setError('');setCopied(false);
-  try{const d=await request('student-invites',{mosque_id:mosqueId,action:'create',kind});setLink({url:location.origin+'/join#'+d.token,expires:d.expires_at,id:d.id});await load()}
+  try{const d=await request('student-invites',{mosque_id:mosqueId,action:'create',kind});setLink({url:SITE_URL+'/join#'+d.token,expires:d.expires_at,id:d.id});await load()}
   catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
  async function copy(){if(!link)return;try{await navigator.clipboard.writeText(link.url);setCopied(true);setTimeout(()=>setCopied(false),2500)}catch{setError('ما قدرنا ننسخ. علّم على اللينك وانسخه بإيدك.')}}
