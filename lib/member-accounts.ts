@@ -71,10 +71,14 @@ export async function memberPublicRoutes(ctx:Row):Promise<Response|null>{
   const name=typeof body.name==='string'?body.name.trim():'';
   if(!name||name.length>60)fail(400,'اكتب اسمك');
   const pw=memberPassword(body.password,fail);
+  // A personal account picks its own sign-in name (optional: without one, the email signs in).
+  const handle=typeof body.username==='string'&&body.username.trim()?body.username.trim().toLowerCase():'';
+  if(handle&&(!/^[a-z][a-z0-9_.]{2,29}$/.test(handle)||/^(srg-|m-|deleted-)/.test(handle)))fail(400,'اسم المستخدم: من 3 إلى 30 حرفًا إنجليزيًا أو رقمًا، ويبدأ بحرف');
+  if(handle&&await one('SELECT id FROM users WHERE username=?',handle))fail(409,'اسم المستخدم مأخوذ، جرّب اسمًا آخر');
   const lang=LANGS.includes(body.lang)?body.lang:'ar';
   if(!env.BREVO_API_KEY||!env.SIRAJ_MAIL_FROM)fail(503,'الحساب بالإيميل مش مفعّل بعد.');
   if(await taken())fail(409,'هالإيميل إلو حساب. ادخل فيه.');
-  await issue({name,password_hash:await hashPassword(pw,pepper()),lang},lang);
+  await issue({name,username:handle,password_hash:await hashPassword(pw,pepper()),lang},lang);
   return json({ok:true,minutes:CODE_MINUTES},201);
  }
  if(path==='account/resend'){
@@ -100,8 +104,9 @@ export async function memberPublicRoutes(ctx:Row):Promise<Response|null>{
  if(await taken())fail(409,'هالإيميل إلو حساب. ادخل فيه.');
  const payload=JSON.parse(pending!.payload);
  const uid=id(),stamp=now();
+ const handle=typeof payload.username==='string'&&payload.username&&!await one('SELECT id FROM users WHERE username=?',payload.username)?payload.username:'m-'+uid.slice(0,13);
  await db.batch([
-  q("INSERT INTO users (id,mosque_id,name,username,password_hash,role,active,created_at) VALUES (?,NULL,?,?,?,?,1,?)",uid,payload.name,'m-'+uid.slice(0,13),payload.password_hash,MEMBER_ROLE,stamp),
+  q("INSERT INTO users (id,mosque_id,name,username,password_hash,role,active,created_at) VALUES (?,NULL,?,?,?,?,1,?)",uid,payload.name,handle,payload.password_hash,MEMBER_ROLE,stamp),
   q('INSERT INTO member_accounts (user_id,email,lang,created_at) VALUES (?,?,?,?)',uid,email,payload.lang||'ar',stamp),
   q("DELETE FROM email_codes WHERE email=? AND purpose='signup'",email),
  ]);

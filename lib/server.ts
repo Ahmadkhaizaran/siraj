@@ -491,10 +491,9 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   }
   // Anyone signed in to a mosque or platform account may change their sign-in name. The owner sees it in the credential views.
   if(path==='auth/username'&&method==='POST'){
-   if(user.role==='member')fail(400,'حسابك الشخصي يدخل بالبريد الإلكتروني');
    const old=loginPassword(body.current_password),next=username(body.username);
    if(/^srg-\d+$/.test(next))fail(400,'هذه الصيغة محجوزة لأكواد الطلاب');
-   if(next.startsWith('deleted-'))fail(400,'اختر اسم مستخدم آخر');
+   if(/^(deleted-|m-)/.test(next))fail(400,'اختر اسم مستخدم آخر');
    await throttle('username:'+user.id,10);
    const existing=await one('SELECT username,password_hash,mosque_id FROM users WHERE id=?',user.id);
    if(!await verifyPassword(old,existing!.password_hash,pepper()))fail(400,'كلمة المرور الحالية غير صحيحة');

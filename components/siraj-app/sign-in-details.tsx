@@ -22,7 +22,7 @@ export function SignInDetails({username}:{username:string}){
    close()}catch(e){setError((e as Error).message)}finally{setBusy(false)}};
  return <section className="sj-glass sj-card">
   <div className="sj-card-head"><h3>بيانات الدخول</h3><KeyRound size={18}/></div>
-  <dl className="sj-facts"><div><dt>اسم المستخدم</dt><dd><bdi dir="ltr">{login}</bdi></dd></div></dl>
+  <dl className="sj-facts"><div><dt>اسم المستخدم</dt><dd>{/^m-/.test(login)?<span className="sj-hint">لم تختر اسم مستخدم بعد</span>:<bdi dir="ltr">{login}</bdi>}</dd></div></dl>
   {done&&!open&&<p className="sj-hint" role="status">{done}</p>}
   {!open?<div className="sj-account-actions">
    <button type="button" className="sj-btn ghost" onClick={()=>{setDone('');setNext('');setOpen('username')}}><AtSign size={16}/>غيّر اسم المستخدم</button>

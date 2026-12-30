@@ -21,10 +21,10 @@ async function post(path:string,body:Record<string,unknown>){
  */
 export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:string;onClose:()=>void}){
  useScrollLock();
- const [mode,setMode]=useState<Mode>(start),[name,setName]=useState(initialName||''),[email,setEmail]=useState(''),[pw,setPw]=useState(''),[code,setCode]=useState('');
+ const [mode,setMode]=useState<Mode>(start),[name,setName]=useState(initialName||''),[handle,setHandle]=useState(''),[email,setEmail]=useState(''),[pw,setPw]=useState(''),[code,setCode]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[note,setNote]=useState('');
  const run=async(fn:()=>Promise<void>)=>{if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError((e as Error).message)}finally{setBusy(false)}};
- const signup=()=>run(async()=>{await post('account/register',{name:name.trim(),email:email.trim(),password:pw,lang:lang()});setNote('');setMode('code')});
+ const signup=()=>run(async()=>{await post('account/register',{name:name.trim(),username:handle.trim().toLowerCase(),email:email.trim(),password:pw,lang:lang()});setNote('');setMode('code')});
  const verify=()=>run(async()=>{await post('account/verify',{email:email.trim(),code});location.replace('/app?tab=me')});
  const resend=()=>run(async()=>{await post('account/resend',{email:email.trim()});setNote('أرسلنا إليك رمزًا جديدًا.')});
  const login=()=>run(async()=>{await post('auth/login',{username:email.trim(),password:pw});location.replace('/app?tab=me')});
@@ -41,6 +41,7 @@ export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:st
     <h1>حساب بالبريد الإلكتروني</h1>
     <p className="sj-welcome-lead">يُحفظ سجلّك على هذا الجهاز في حسابك، ويبقى معك على أي جهاز.</p>
     <label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} placeholder="اسمك" aria-label="اسمك" autoComplete="name"/></label>
+    <label className="glass-input"><input value={handle} onChange={e=>setHandle(e.target.value.replace(/\s/g,''))} placeholder="اسم المستخدم (اختياري)" aria-label="اسم المستخدم" dir="ltr" autoCapitalize="none" autoComplete="username" maxLength={30}/></label>
     <label className="glass-input"><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="الإيميل" aria-label="الإيميل" type="email" inputMode="email" autoComplete="email" dir="ltr"/></label>
     <PasswordField value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={enter(signup)} placeholder="كلمة المرور (8 أحرف أو أكثر)" aria-label="كلمة السر" autoComplete="new-password"/>
     <button type="button" className="sj-btn wide sj-welcome-go" disabled={busy} onClick={signup}>{busy?'لحظة…':'أرسل لي رمز التأكيد'}</button>
