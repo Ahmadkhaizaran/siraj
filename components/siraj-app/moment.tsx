@@ -9,7 +9,7 @@ import {Check,Users,BookOpen,Sun,Moon,Sparkles,Compass,Sunrise,X,HandHeart} from
 import {beirutToday,dailyTarget,FARD,type MeState,type DayLog,type PrayerMark} from '../../lib/siraj-me';
 import {fastingPlan} from '../siraj-tools';
 import {addDays} from '../../lib/islamic-calendar';
-import {ar,SirajMark,type DayPrayers} from './shared';
+import {ar,wait,SirajMark,type DayPrayers} from './shared';
 
 type Deed={key:string;title:string;note:string;verse:string;source:string;icon:any;actions:{label:string;icon?:any;run:()=>void;soft?:boolean}[]};
 
@@ -48,6 +48,7 @@ export function MomentPanel({me,prayers,now,onDay,open,onClose,tell}:{me:MeState
   <section className="sj-moment" role="dialog" aria-modal="true" aria-label="نور الوقت" onClick={e=>e.stopPropagation()}>
    <svg className="sj-arch" viewBox="0 0 320 70" aria-hidden="true" preserveAspectRatio="xMidYMax meet"><path d="M10 70 V58 C10 30 70 22 120 18 C140 16 152 8 160 0 C168 8 180 16 200 18 C250 22 310 30 310 58 V70" fill="none" stroke="currentColor" strokeWidth="1.4"/><path d="M28 70 V60 C28 38 80 32 124 28 C142 26 153 19 160 12 C167 19 178 26 196 28 C240 32 292 38 292 60 V70" fill="none" stroke="currentColor" strokeWidth=".8" opacity=".6"/></svg>
    <header><Sapling stage={Math.min(4,Math.floor(grown/2))}/><div><b>نور الوقت</b><small>{moment}</small></div><button type="button" className="sj-icon" aria-label="إغلاق" onClick={onClose}><X size={18}/></button></header>
+   {(()=>{const list=(prayers?.prayers||[]).filter(p=>p.key!=='sunrise'),nx=list.find(p=>p.at>now);return nx?<p className="sj-moment-next-prayer"><b>{`الصلاة القادمة: ${nx.name}`}</b><span>{wait(Math.max(0,Math.round((nx.at-now)/60000)))}</span></p>:null})()}
    <ol className="sj-moment-prayers" aria-label="صلوات اليوم لهلّق">{strip.map(([k,name],i)=>{const m=day.prayers?.[k]||0,isNow=i===strip.length-1;return <li key={k} className={(m?'done ':'')+(isNow?'now':'')}><span>{m?<Check size={13} strokeWidth={3}/>:null}</span><b>{name}</b><small>{m===2?'بجماعة':m?'صلّيت':isNow?'وقتها':'ما سجّلتها'}</small></li>})}</ol>
    {main?<article className="sj-deed">
     <span className="sj-deed-icon"><main.icon size={24}/></span>
@@ -56,7 +57,7 @@ export function MomentPanel({me,prayers,now,onDay,open,onClose,tell}:{me:MeState
     {main.actions.length>0&&<div className="sj-deed-actions">{main.actions.map(a=><button key={a.label} type="button" className={'sj-btn'+(a.soft?' ghost':'')} onClick={a.run}>{a.icon&&<a.icon size={17}/>}{a.label}</button>)}</div>}
    </article>:<article className="sj-deed calm"><span className="sj-deed-icon"><Check size={24}/></span><h3>ما شاء الله، يومك مرتّب</h3><p>ما في شي فاتك هلّق. ذكر خفيف بيطيّب الوقت.</p><div className="sj-deed-actions"><button type="button" className="sj-btn" onClick={()=>open('tasbeeh')}><Sparkles size={17}/>المسبحة</button></div></article>}
    {more.length>0&&<><p className="sj-moment-sub">بعدها</p><ul className="sj-moment-next">{more.map(d=><li key={d.key}><button type="button" onClick={()=>d.actions[0]?d.actions[0].run():onClose()}><span className="sj-mini-icon"><d.icon size={18}/></span><span><b>{d.title}</b><small>{d.note}</small></span></button></li>)}</ul></>}
-   <nav className="sj-moment-tools" aria-label="أدوات"><button type="button" onClick={()=>open('reader')}><BookOpen size={17}/>الورد</button><button type="button" onClick={()=>open('adhkar',morning?'morning':evening?'evening':'prayer-fajr')}><HandHeart size={17}/>الأذكار</button><button type="button" onClick={()=>open('tasbeeh')}><Sparkles size={17}/>المسبحة</button><button type="button" onClick={()=>open('qibla')}><Compass size={17}/>القبلة</button></nav>
+
   </section>
  </div>;
 }

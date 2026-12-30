@@ -793,3 +793,27 @@ html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-duo>.sj-tile:not(.sj-tile-wird){background:linear-gradient(140deg,rgba(229,196,134,.38),rgba(255,251,240,.7) 60%),var(--glass-solid);border:1px solid rgba(201,164,94,.45)}
 .sj-app.look-night .sj-tile-wird{background:linear-gradient(140deg,#1D6B57,#0F3F35 60%,#0A2C25)}
 .sj-app.look-night .sj-duo>.sj-tile:not(.sj-tile-wird){background:linear-gradient(140deg,rgba(229,196,134,.22),rgba(30,52,46,.7) 60%),var(--glass-solid)}
+
+/* Dec 30 part 3: عباداتي tools, points, نور الوقت reminders */
+.sj-title-fancy{font-family:'Tajawal','IBM Plex Sans Arabic',sans-serif;font-weight:800;font-size:34px;letter-spacing:0;background:linear-gradient(120deg,var(--cedar),#1A6B57 45%,var(--gold-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sj-app.look-night .sj-title-fancy{background:linear-gradient(120deg,#E9F2EE,var(--gold));-webkit-background-clip:text;background-clip:text}
+.sj-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sj-tool{display:grid;justify-items:start;gap:4px;padding:14px;border-radius:22px;text-align:start;min-height:112px;border:0;font:inherit;color:inherit;cursor:pointer}
+.sj-tool b{font-size:15px;font-weight:800;color:var(--text)}
+.sj-tool small{font-size:12px;color:var(--soft);line-height:1.5}
+.sj-tool-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:rgba(16,77,64,.1);color:var(--cedar);margin-bottom:4px}
+.sj-tool.t-prayer .sj-tool-icon,.sj-tool.t-wird .sj-tool-icon{background:linear-gradient(140deg,#1A6B57,#0B3B31);color:var(--gold)}
+.sj-tool.t-fasting .sj-tool-icon,.sj-tool.t-race .sj-tool-icon{background:linear-gradient(140deg,#E5C486,#C9A45E);color:#3B2A0B}
+.sj-tool:active{transform:scale(.97)}
+.sj-tool-body{display:grid;gap:12px;padding:4px 16px 40px;grid-template-columns:minmax(0,1fr)}
+.sj-points-head{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;width:100%;text-align:start;border:0;font:inherit;color:inherit;cursor:pointer}
+.sj-points-sum{display:flex;align-items:center;gap:16px}
+.sj-points-sum p{font-size:13px;color:var(--soft)}
+.sj-points-list{list-style:none;display:grid;gap:6px;padding:0;margin:0}
+.sj-points-list li{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(16,77,64,.04)}
+.sj-points-list li span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(16,77,64,.25)}
+.sj-points-list li.ok span{background:var(--cedar);color:#FFF9EA;border-color:var(--cedar)}
+.sj-points-list li b{font-size:13px;font-weight:600}
+.sj-points-list li em{font-style:normal;font-weight:800;color:var(--gold-2)}
+.sj-moment-next-prayer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:10px;border-radius:16px;background:linear-gradient(140deg,#1A6B57,#0B3B31);color:#FFF9EA;font-size:13px}
+.sj-moment-next-prayer b{color:var(--gold)}

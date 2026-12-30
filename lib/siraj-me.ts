@@ -15,6 +15,7 @@ export type DayLog={
  ayahs?:number;
  tasbeeh?:number;
  qada?:'owed'|'made'; // a Ramadan day not fasted (owed), or a day fasted to make one up (made)
+ wird?:boolean; // «أتممت وردي اليوم» pressed (once a day)
 };
 export type MeState={
  v:1;

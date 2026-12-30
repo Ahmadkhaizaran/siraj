@@ -1,29 +1,74 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {Check,RotateCcw,Star,ChevronDown,BookOpen,Plus,Minus,CalendarX} from 'lucide-react';
+import {Check,RotateCcw,Star,ChevronLeft,BookOpen,Plus,Minus,CalendarX,Landmark,HandHeart,Sparkles,Compass,Map as MapIcon,CalendarDays,Trophy} from 'lucide-react';
 import {addDays,hijriParts} from '../../lib/islamic-calendar';
-import {beirutToday,dailyTarget,FARD,SUNNAH,TOTAL_AYAHS,POINT_ROWS,dayPoints,fromIndex,ayahIndex,type MeState,type DayLog,type PrayerMark} from '../../lib/siraj-me';
+import {beirutToday,dailyTarget,FARD,SUNNAH,TOTAL_AYAHS,POINTS,dayPoints,fromIndex,ayahIndex,type MeState,type DayLog,type PrayerMark} from '../../lib/siraj-me';
 import {SURAHS} from '../../lib/quran';
 import {fx} from './feedback';
-import {fastingPlan} from '../siraj-tools';
-import {ar,hijriShort,gregLabel,Ring,Segmented} from './shared';
+import {fastingPlan,UmrahGuide,HijriCalendar} from '../siraj-tools';
+import {ar,hijriShort,gregLabel,Ring,Sheet} from './shared';
 
-type Part='prayer'|'nawafil'|'fasting'|'khatma';
 const SHORT=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
 const weekday=(day:string)=>SHORT[new Date(day+'T12:00:00Z').getUTCDay()];
 const dayNum=(day:string)=>new Date(day+'T12:00:00Z').getUTCDate();
 
-export function WorshipTab({me,signedIn,update,updateDay,openReader}:{me:MeState;signedIn:boolean;update:(fn:(s:MeState)=>MeState)=>void;updateDay:(day:string,fn:(d:DayLog)=>DayLog)=>void;openReader:(surah:number,ayah:number)=>void}){
- const [part,setPart]=useState<Part>('prayer');
+export type WorshipOpen=(what:'adhkar'|'tasbeeh'|'qibla',arg?:string)=>void;
+type Tool='prayer'|'fasting'|'wird'|'calendar'|'umrah';
+/**
+ * «عباداتي» is a page of tools: each entry opens its own screen. Prayers (obligatory, nawafil and the last
+ * seven days), fasting (recommended days, today, qada), the daily wird, adhkar, the tasbeeh, the qibla, the hajj
+ * and umrah guide and the calendar. Mosque accounts also see the race and their mosque's calendar.
+ */
+export function WorshipTab({me,user,signedIn,update,updateDay,openReader,openTool,openStudent}:{me:MeState;user?:{role:string}|null;signedIn:boolean;update:(fn:(s:MeState)=>MeState)=>void;updateDay:(day:string,fn:(d:DayLog)=>DayLog)=>void;openReader:(surah:number,ayah:number)=>void;openTool:WorshipOpen;openStudent?:(p:'race'|'calendar')=>void}){
+ const [tool,setTool]=useState<Tool|null>(null);
+ const today=beirutToday(),day=me.days[today]||{};
+ const fard=FARD.filter(([k])=>day.prayers?.[k]).length,mosque=!!user&&user.role!=='member';
+ const tiles:[string,string,string,any,()=>void][]=[
+  ['prayer','الصلوات',`${ar(fard)} من 5 اليوم`,Landmark,()=>setTool('prayer')],
+  ['fasting','الصيام',(me.qada||0)>0?`عليك ${ar(me.qada!)} قضاء`:day.fast?'صائم اليوم':'الأيام المستحبّة والقضاء',CalendarX,()=>setTool('fasting')],
+  ['wird','الورد اليومي',day.wird?'أتممته اليوم':`${ar(day.ayahs||0)} من ${ar(dailyTarget(me.plan))} آية`,BookOpen,()=>setTool('wird')],
+  ['adhkar','الأذكار',(day.adhkar?.morning?'✓ ':'')+'الصباح · '+(day.adhkar?.evening?'✓ ':'')+'المساء',HandHeart,()=>openTool('adhkar')],
+  ['tasbeeh','المسبحة',day.tasbeeh?`${ar(day.tasbeeh)} تسبيحة اليوم`:'عدّاد التسبيح',Sparkles,()=>openTool('tasbeeh')],
+  ['qibla','القبلة','بوصلة إلى الكعبة',Compass,()=>openTool('qibla')],
+  ['umrah','دليل الحج والعمرة','المناسك خطوة بخطوة',MapIcon,()=>setTool('umrah')],
+  ['calendar','التقويم والنشاطات',mosque?'نشاطات مسجدك والتقويم الهجري':'التقويم الهجري',CalendarDays,()=>mosque&&openStudent&&user?.role==='student'?openStudent('calendar'):setTool('calendar')],
+  ...(user?.role==='student'&&openStudent?[['race','سباق الاجتهاد','ترتيبك بين طلاب مسجدك',Trophy,()=>openStudent('race')] as [string,string,string,any,()=>void]]:[]),
+ ];
+ const titles:Record<Tool,string>={prayer:'الصلوات',fasting:'الصيام',wird:'الورد اليومي',calendar:'التقويم',umrah:'دليل الحج والعمرة'};
  return <div className="sj-page">
-  <header className="sj-top"><div><h1>عباداتي</h1><p className="sj-date">{signedIn?'سجلّك محفوظ بحسابك':'سجلّك محفوظ على هالجهاز'}</p></div></header>
+  <header className="sj-top"><div><h1 className="sj-title-fancy">عباداتي</h1><p className="sj-date">{signedIn?'سجلّك محفوظ في حسابك.':'سجلّك محفوظ على هذا الجهاز فقط.'}</p></div></header>
   <PointsCard me={me} signedIn={signedIn}/>
-  <div className="sj-sticky"><Segmented label="العبادات" value={part} onChange={setPart} options={[['prayer','الصلاة'],['nawafil','النوافل'],['fasting','الصيام'],['khatma','الختمة']]}/></div>
-  {part==='prayer'&&<PrayerWeek me={me} updateDay={updateDay}/>}
-  {part==='nawafil'&&<Nawafil me={me} updateDay={updateDay}/>}
-  {part==='fasting'&&<Fasting me={me} update={update} updateDay={updateDay}/>}
-  {part==='khatma'&&<Khatma me={me} update={update} openReader={openReader}/>}
+  <div className="sj-tool-grid">{tiles.map(([k,t,sub,Icon,run])=><button key={k} type="button" className={'sj-glass sj-tool t-'+k} onClick={run}><span className="sj-tool-icon"><Icon size={22}/></span><b>{t}</b><small>{sub}</small></button>)}</div>
+  {tool&&<Sheet title={titles[tool]} onClose={()=>setTool(null)}><div className="sj-tool-body">
+   {tool==='prayer'&&<><PrayerWeek me={me} updateDay={updateDay}/><Nawafil me={me} updateDay={updateDay}/></>}
+   {tool==='fasting'&&<Fasting me={me} update={update} updateDay={updateDay}/>}
+   {tool==='wird'&&<WirdNow me={me} update={update} openReader={(su,ay)=>{setTool(null);openReader(su,ay)}}/>}
+   {tool==='umrah'&&<UmrahGuide/>}
+   {tool==='calendar'&&<HijriCalendar/>}
+  </div></Sheet>}
  </div>;
+}
+
+/** Today's wird: from the khatma plan when one is running, otherwise from the reading place. «أتممت وردي اليوم» counts once a day. */
+function WirdNow({me,update,openReader}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void;openReader:(surah:number,ayah:number)=>void}){
+ const today=beirutToday(),day=me.days[today]||{},per=dailyTarget(me.plan);
+ let a=ayahIndex(me.pos.surah,me.pos.ayah),b=Math.min(TOTAL_AYAHS,a+per),current=-1;
+ if(me.khatmaOn){const total=Math.ceil(TOTAL_AYAHS/per),done=new Set(me.wirdDone||[]);current=0;while(current<total&&done.has(current))current++;if(current<total){[a,b]=portion(me.plan,current)}}
+ const read=day.ayahs||0,p=fromIndex(Math.max(a,Math.min(ayahIndex(me.pos.surah,me.pos.ayah),b-1)));
+ const finish=()=>{if(day.wird)return;fx('done');update(s=>{const d={...(s.days[today]||{})};d.wird=true;
+  if(s.khatmaOn&&current>=0){const list=new Set(s.wirdDone||[]);list.add(current);s.wirdDone=[...list].sort((x,y)=>x-y)}
+  const pos=ayahIndex(s.pos.surah,s.pos.ayah);if(pos<b){s.khatmaAyahs=Math.min(TOTAL_AYAHS,(s.khatmaAyahs||0)+(b-Math.max(pos,a)));s.pos=b>=TOTAL_AYAHS?{surah:1,ayah:1}:fromIndex(b)}
+  return {...s,days:{...s.days,[today]:d}}})};
+ return <section className="sj-glass sj-card sj-wird-now">
+  <div className="sj-card-head"><h3>{me.khatmaOn&&current>=0?`الورد ${ar(current+1)} من الختمة`:'ورد اليوم'}</h3><span className="sj-pill gold">{`${ar(b-a)} آية`}</span></div>
+  <p>{`من ${where(a)} إلى ${where(b-1)}`}</p>
+  {read>0&&<span className="sj-progress" aria-hidden="true"><i style={{width:Math.min(100,read/(b-a)*100)+'%'}}/></span>}
+  <p className="sj-hint">{day.wird?'أتممت وردك اليوم، تقبّل الله.':read?`قرأت اليوم ${ar(read)} آية.`:'لم تبدأ وردك اليوم بعد.'}</p>
+  <div className="sj-welcome-row">
+   <button type="button" className="sj-btn" onClick={()=>openReader(p.surah,p.ayah)}><BookOpen size={16}/>{read?'تابع من الآية التالية':'ابدأ الورد'}</button>
+   <button type="button" className={'sj-btn'+(day.wird?'':' ghost')} disabled={!!day.wird} onClick={finish}><Check size={16}/>{day.wird?'تمّ':'أتممت وردي اليوم'}</button>
+  </div>
+ </section>;
 }
 
 /** The week starts on Sunday; the grid still shows the last seven days, and the streak reads back through older weeks. */
@@ -74,21 +119,25 @@ const isRamadan=(day:string)=>hijriParts(day).month===9;
 /** This month's points, counted from the log itself, so they start again on the 1st. */
 function PointsCard({me,signedIn}:{me:MeState;signedIn:boolean}){
  const [open,setOpen]=useState(false);
- const today=beirutToday(),month=today.slice(0,7);
+ const today=beirutToday(),month=today.slice(0,7),day=me.days[today]||{};
  const total=Object.entries(me.days).filter(([d])=>d.startsWith(month)).reduce((n,[d,log])=>n+dayPoints(log,isRamadan(d)),0);
  const todayPts=dayPoints(me.days[today],isRamadan(today));
- return <section className="sj-glass sj-card sj-points">
-  <button type="button" className="sj-points-head" aria-expanded={open} onClick={()=>setOpen(o=>!o)}>
+ const got:[string,number,boolean][]=[...FARD.map(([k,n])=>[n,POINTS.fard[k]||0,!!day.prayers?.[k]] as [string,number,boolean]),...SUNNAH.map(([k,n])=>[n,POINTS.sunnah[k]||0,!!day.sunnah?.[k]] as [string,number,boolean]),['صيام تطوّع',POINTS.fast,!!day.fast&&!isRamadan(today)]];
+ return <>
+  <button type="button" className="sj-glass sj-card sj-points sj-points-head" onClick={()=>setOpen(true)}>
    <span className="sj-points-star"><Star size={20}/></span>
-   <span><b>نقاطك هالشهر</b><small>{todayPts?`اليوم +${ar(todayPts)}`:'بتتجدّد أول كل شهر'}</small></span>
+   <span><b>نقاطك هذا الشهر</b><small>{todayPts?`اليوم +${ar(todayPts)}`:'تتجدّد أول كل شهر'}</small></span>
    <strong>{ar(total)}</strong>
-   <ChevronDown size={18} className={open?'up':''}/>
+   <ChevronLeft size={18}/>
   </button>
-  {open&&<>
-   <table className="sj-points-table"><tbody>{POINT_ROWS.map(([a,b])=><tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
-   <p className="sj-hint">رصيدك بيبيّن بالمتجر لتستعمله بالمكافآت لمّا يفتح. نقاط صيام رمضان بتنحدّد بعدين.{signedIn?'':' بدون حساب، النقاط محفوظة على هالجهاز بس.'}</p>
-  </>}
- </section>;
+  {open&&<Sheet title="نقاطك" onClose={()=>setOpen(false)}><div className="sj-tool-body">
+   <section className="sj-glass sj-card sj-points-sum"><Ring value={todayPts} max={Math.max(1,got.reduce((n,[,v])=>n+v,0))} size={96} stroke={9}><b>{ar(todayPts)}</b><small>اليوم</small></Ring><p>{`مجموع هذا الشهر: ${ar(total)} نقطة. تبدأ النقاط من الصفر أول كل شهر.`}</p></section>
+   <section className="sj-glass sj-card"><div className="sj-card-head"><h3>كيف تكسب النقاط اليوم</h3></div>
+    <ul className="sj-points-list">{got.map(([n,v,ok])=><li key={n} className={ok?'ok':''}><span>{ok?<Check size={15}/>:null}</span><b>{n}</b><em>{`+${ar(v)}`}</em></li>)}</ul>
+    <p className="sj-hint">{`سجّل الصلاة بعد دخول وقتها لتُحسب. صيام أيام رمضان لا تُحسب له نقاط بعد.${signedIn?'':' بدون حساب، تُحفظ النقاط على هذا الجهاز فقط.'}`}</p>
+   </section>
+  </div></Sheet>}
+ </>;
 }
 
 /* ───────── الصيام والقضاء ───────── */
@@ -135,7 +184,7 @@ const where=(index:number)=>{const p=fromIndex(Math.min(TOTAL_AYAHS-1,index));re
 /** Portion n of a khatma of `days` days, as ayah positions in the whole mushaf [from, to). */
 const portion=(days:number,n:number)=>{const per=dailyTarget(days);return [n*per,Math.min(TOTAL_AYAHS,(n+1)*per)] as const};
 
-function Khatma({me,update,openReader}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void;openReader:(surah:number,ayah:number)=>void}){
+export function Khatma({me,update,openReader}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void;openReader:(surah:number,ayah:number)=>void}){
  const [pick,setPick]=useState(me.plan||30),[sure,setSure]=useState(false);
  const raw=me.khatmaAyahs/TOTAL_AYAHS*100,pct=raw>0&&raw<10?Math.round(raw*10)/10:Math.round(raw);
  if(!me.khatmaOn){
