@@ -3,10 +3,12 @@
   "appName": "سِراج",
   "webDir": "www",
   "server": {
-    "url": "https://siraj-black.vercel.app",
+    "url": "https://siraj-black.vercel.app/app",
     "androidScheme": "https",
     "errorPath": "offline.html",
-    "allowNavigation": ["siraj-black.vercel.app"]
+    "allowNavigation": [
+      "siraj-black.vercel.app"
+    ]
   },
   "android": {
     "backgroundColor": "#FAF8F2",

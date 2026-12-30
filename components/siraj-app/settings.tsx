@@ -5,7 +5,7 @@
  * personal log, so it follows a signed-in account to other devices.
  */
 import {useEffect,useState,type ReactNode} from 'react';
-import {Sun,Fingerprint,Palette,Library,Headphones,Bell,ChevronLeft,Sparkles,Volume2,Target} from 'lucide-react';
+import {Sun,Fingerprint,Palette,Library,Headphones,Bell,ChevronLeft,Sparkles,Volume2,Target,ShieldCheck,UserX} from 'lucide-react';
 import {type MeState} from '../../lib/siraj-me';
 import {hijriParts} from '../../lib/islamic-calendar';
 import {Sheet,Segmented} from './shared';
@@ -95,6 +95,8 @@ export function SettingsSheet({me,update,onClose,openRecitations}:{me:MeState;up
    <h3 className="sj-set-label">عن سراج</h3>
    <section className="sj-glass sj-card sj-set-card">
     <Row icon={<Target size={20}/>} title="هدفنا من سراج" sub="لماذا بدأنا سراج، وإلى أين نمضي" onClick={()=>setGoal(true)}><ChevronLeft size={18}/></Row>
+    <Row icon={<ShieldCheck size={20}/>} title="سياسة الخصوصية" sub="ما نجمعه من بيانات وكيف نحميها" onClick={()=>{location.href='/privacy'}}><ChevronLeft size={18}/></Row>
+    <Row icon={<UserX size={20}/>} title="طلب حذف الحساب" sub="كيف تحذف حسابك وبياناتك" onClick={()=>{location.href='/delete-account'}}><ChevronLeft size={18}/></Row>
    </section>
   </div>
   {goal&&<GoalSheet onClose={()=>setGoal(false)}/>}
