@@ -776,3 +776,20 @@ html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-app.look-night .sj-moment-veil{background:radial-gradient(80vmax 60vmax at 50% 100%,rgba(229,196,134,.12),rgba(8,16,14,.72) 60%)}
 .sj-app.look-night .sj-moment{background:linear-gradient(180deg,rgba(22,38,33,.97),rgba(14,27,24,.96));border-color:rgba(229,196,134,.32);box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
 .sj-app.look-night .sj-moment>header b{color:var(--gold)}
+
+/* Dec 30 part 2: Today */
+.sj-prayer.picking{outline:2px solid var(--gold-2);outline-offset:2px}
+.sj-prayer.later{opacity:.55}
+.sj-prayer-pick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;animation:sj-in .2s ease both}
+.sj-prayer-pick .sj-btn{flex:1;min-width:0;max-width:150px}
+.sj-fast-line{font-size:13px;color:var(--soft);margin-bottom:10px}
+.sj-fast-buttons{grid-template-columns:repeat(2,1fr);gap:10px}
+.sj-fast-buttons .sj-prayer{min-height:86px}
+.sj-tile-wird{background:linear-gradient(140deg,#1A6B57 0%,#104D40 55%,#0B3B31 100%);border:1px solid rgba(229,196,134,.5);color:#FFF9EA;box-shadow:0 18px 34px -20px rgba(7,42,35,.7)}
+.sj-tile-wird .sj-tile-text b{color:#FFF9EA}
+.sj-tile-wird .sj-tile-text small{color:rgba(255,249,234,.82)}
+.sj-tile-wird .sj-tile-text em{color:var(--gold)}
+.sj-tile-wird svg{color:var(--gold)}
+.sj-duo>.sj-tile:not(.sj-tile-wird){background:linear-gradient(140deg,rgba(229,196,134,.38),rgba(255,251,240,.7) 60%),var(--glass-solid);border:1px solid rgba(201,164,94,.45)}
+.sj-app.look-night .sj-tile-wird{background:linear-gradient(140deg,#1D6B57,#0F3F35 60%,#0A2C25)}
+.sj-app.look-night .sj-duo>.sj-tile:not(.sj-tile-wird){background:linear-gradient(140deg,rgba(229,196,134,.22),rgba(30,52,46,.7) 60%),var(--glass-solid)}

@@ -12,6 +12,7 @@ export type AppUser={id:string;name:string;role:string;mosque_id?:string|null}|n
 export const ar=(n:number)=>new Intl.NumberFormat('en-US').format(n);
 export const to12=(t:string)=>{const m=/^(\d{1,2}):(\d{2})/.exec(t);if(!m)return t;const h=Number(m[1]);return `${h%12||12}:${m[2]} ${h<12?'ص':'م'}`};
 export const gregLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
+export const hijriFull=(day:string)=>new Intl.DateTimeFormat(dateLocale('islamic'),{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(day+'T12:00:00Z'));
 export const hijriShort=(day:string)=>new Intl.DateTimeFormat(dateLocale('islamic'),{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(day+'T12:00:00Z'));
 export const wait=(minutes:number)=>{if(minutes<1)return 'هلّق';const h=Math.floor(minutes/60),m=minutes%60;if(!h)return `بعد ${ar(m)} دقيقة`;return `بعد ${h===1?'ساعة':h===2?'ساعتين':ar(h)+' ساعات'}${m?` و${ar(m)} دقيقة`:''}`};
 

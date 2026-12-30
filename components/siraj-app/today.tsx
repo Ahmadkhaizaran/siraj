@@ -6,7 +6,7 @@ import {beirutToday,dailyTarget,FARD,type MeState,type DayLog,type PrayerMark} f
 import {fastingPlan} from '../siraj-tools';
 import {addDays} from '../../lib/islamic-calendar';
 import {SURAHS} from '../../lib/quran';
-import {Layer,ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
+import {Layer,localDay,hijriFull,ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
 import {RecitationSession} from './session';
 import {fx} from './feedback';
 import {season} from './settings';
@@ -15,12 +15,12 @@ import {nextRecitationDay,beirutStart,type Slot} from '../../lib/individual-reci
 
 export function Today({me,user,prayers,now,onDay,update,open}:{me:MeState;user:AppUser;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void;update:(fn:(s:MeState)=>MeState)=>void;open:(what:string,arg?:string)=>void}){
  const today=beirutToday(),day=me.days[today]||{};
- const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Beirut',hour:'2-digit',hourCycle:'h23'}).format(new Date(now)));
- const greeting=hour<12?'صباح الخير':'مساء الخير';
  const first=(user?.name||me.name||'').trim().split(' ')[0];
+ // Abroad (the phone's location), the date shown is the phone's own day.
+ const shown=me.city==='here'&&me.coords?localDay():today;
  return <div className="sj-page sj-today">
   <header className="sj-top">
-   <div><p className="sj-eyebrow">{greeting}{first?'، '+first:''}</p><h1>السلام عليكم</h1><p className="sj-date">{gregLabel(today)} · {hijriShort(today)}</p></div>
+   <div><h1>{first?<>السلام عليكم يا <bdi>{first}</bdi></>:'السلام عليكم'}</h1><p className="sj-date">{gregLabel(shown)} · {hijriFull(shown)}</p></div>
    <span className="sj-top-mark"><SirajMark size={30}/></span>
   </header>
   {me.seasonal!==false&&<SeasonCard today={today}/>}
@@ -31,7 +31,7 @@ export function Today({me,user,prayers,now,onDay,update,open}:{me:MeState;user:A
    <AdhkarTile day={day} prayers={prayers} now={now} onOpen={cat=>open('adhkar',cat)}/>
   </div>
   {(me.qada||0)>0&&me.qadaSeen!==today.slice(0,7)&&<section className="sj-glass sj-card sj-remind"><span className="sj-join-icon"><CalendarX size={20}/></span><span><b>{`عليك ${ar(me.qada!)} ${me.qada===1?'يوم':me.qada===2?'يومين':'أيام'} قضاء صيام`}</b><small>تذكير أول الشهر. فيك تسجّلهن من عباداتي.</small></span><button type="button" className="sj-btn ghost" onClick={()=>update(s=>({...s,qadaSeen:today.slice(0,7)}))}>تمام</button></section>}
-  <FastingCard day={day} today={today} onDay={onDay}/>
+  <FastingCard me={me} day={day} today={today} update={update}/>
   {user?.role==='student'&&<StudentWeek now={now}/>}
   <MosqueCard user={user} now={now}/>
  </div>;
@@ -52,17 +52,26 @@ function NextPrayer({prayers,now}:{prayers:DayPrayers|null;now:number}){
  </section>;
 }
 
+/** A prayer can be marked only once its time has come, then as prayed alone (فردًا) or in congregation (جماعة). */
 function PrayerChecklist({day,prayers,now,onDay}:{day:DayLog;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void}){
  const marks=day.prayers||{};
+ const [pick,setPick]=useState<string|null>(null),[note,setNote]=useState('');
  const done=FARD.filter(([k])=>marks[k]).length,together=FARD.filter(([k])=>marks[k]===2).length;
- const cycle=(k:string)=>{const next=(((day.prayers||{})[k]||0)+1)%3;if(next)fx(next===2?'done':'mark');onDay(d=>{const p={...(d.prayers||{})};p[k]=(((p[k]||0)+1)%3) as PrayerMark;return {...d,prayers:p}})};
+ const set=(k:string,m:PrayerMark)=>{if(m)fx(m===2?'done':'mark');onDay(d=>{const p={...(d.prayers||{})};p[k]=m;return {...d,prayers:p}});setPick(null)};
+ const tap=(k:string,name:string,due:boolean)=>{if(!due&&!marks[k]){setPick(null);setNote(`لم يدخل وقت ${name} بعد.`);window.setTimeout(()=>setNote(''),2600);return}setNote('');setPick(pick===k?null:k)};
+ const picked=FARD.find(([k])=>k===pick);
  return <section className="sj-glass sj-card">
-  <div className="sj-card-head"><h3>صلواتي اليوم</h3><span className="sj-pills"><span className="sj-pill">{ar(done)} من 5</span>{together>0&&<span className="sj-pill gold">{ar(together)} بجماعة</span>}</span></div>
+  <div className="sj-card-head"><h3>صلواتي اليوم</h3><span className="sj-pills"><span className="sj-pill">{ar(done)} من 5</span>{together>0&&<span className="sj-pill gold">{ar(together)} جماعة</span>}</span></div>
   <div className="sj-prayer-row">{FARD.map(([k,name])=>{const at=prayers?.prayers.find(p=>p.key===k)?.at,due=at?at<=now:true,m=marks[k]||0;
-   return <button key={k} type="button" className={'sj-prayer m'+m+(due?'':' later')} onClick={()=>cycle(k)} aria-label={name+(m===2?': صليتها بجماعة':m===1?': صليتها':': ما سجّلتها')}>
-    <span className="sj-prayer-dot">{m?<Check size={18} strokeWidth={2.6}/>:null}</span><b>{name}</b><small>{m===2?'بجماعة':m===1?'صلّيت':due?'سجّل':'لسّا'}</small>
+   return <button key={k} type="button" className={'sj-prayer m'+m+(due?'':' later')+(pick===k?' picking':'')} aria-expanded={pick===k} onClick={()=>tap(k,name,due)} aria-label={name+(m===2?': صلّيتها جماعة':m===1?': صلّيتها فردًا':due?': لم تسجّلها':': لم يدخل وقتها')}>
+    <span className="sj-prayer-dot">{m?<Check size={18} strokeWidth={2.6}/>:null}</span><b>{name}</b><small>{m===2?'جماعة':m===1?'فردًا':due?'سجّل':'لم يحن'}</small>
    </button>})}</div>
-  <p className="sj-hint">كبسة وحدة: صلّيت · كبستين: بجماعة</p>
+  {picked&&<div className="sj-prayer-pick" role="group" aria-label={'تسجيل '+picked[1]}>
+   <button type="button" className={'sj-btn'+(marks[picked[0]]===2?'':' ghost')} onClick={()=>set(picked[0],2)}><Users size={16}/>جماعة</button>
+   <button type="button" className={'sj-btn'+(marks[picked[0]]===1?'':' ghost')} onClick={()=>set(picked[0],1)}><Check size={16}/>فردًا</button>
+   {!!marks[picked[0]]&&<button type="button" className="sj-btn ghost" onClick={()=>set(picked[0],0)}>إلغاء</button>}
+  </div>}
+  <p className="sj-hint" role="status">{note||'اضغط على الصلاة بعد دخول وقتها لتسجّلها جماعة أو فردًا.'}</p>
  </section>;
 }
 
@@ -90,20 +99,25 @@ function AdhkarTile({day,prayers,now,onOpen}:{day:DayLog;prayers:DayPrayers|null
 
 /* Each piece in its own span, so every language can translate it; the weekday tag is not repeated after the weekday. */
 function NextFast({next,today}:{next:{day:string;tags:{label:string}[]};today:string}){
- const day=next.day===addDays(today,1)?'بكرا':new Date(next.day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'});
+ const day=next.day===addDays(today,1)?'غدًا':new Date(next.day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'});
  const extra=next.tags.map(t=>t.label).filter(l=>l!=='الإثنين'&&l!=='الخميس');
  return <><span>أقرب يوم يُستحبّ صيامه:</span> <span>{day}</span>{extra.length>0&&<> (<span>{extra.join(' · ')}</span>)</>}</>;
 }
-function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:DayLog)=>DayLog)=>void}){
+/** «صائم اليوم» and «صائم قضاءً», shaped like the prayer buttons. A day fasted as qada takes one day off the balance when there is one. */
+function FastingCard({me,day,today,update}:{me:MeState;day:DayLog;today:string;update:(fn:(s:MeState)=>MeState)=>void}){
  const plan=useMemo(()=>fastingPlan(today,30),[today]);
  const now=plan[0]?.day===today?plan[0]:undefined,next=plan.find(d=>d.day>today&&d.tags.length&&!d.forbidden);
  if(now?.forbidden)return <section className="sj-glass sj-card sj-fast"><div className="sj-card-head"><h3>الصيام</h3></div><p>{now.forbidden}</p></section>;
- const suggested=!!now?.tags.length;
+ const suggested=!!now?.tags.length,made=day.qada==='made',fasting=!!day.fast&&!made,owed=me.qada||0;
+ const setDay=(fn:(d:DayLog,s:MeState)=>void)=>update(s=>{const d={...(s.days[today]||{})};fn(d,s);return {...s,days:{...s.days,[today]:d}}});
+ const fastToday=()=>{if(!fasting)fx('mark');setDay((d,s)=>{if(d.qada==='made'){delete d.qada;s.qada=(s.qada||0)+1}d.fast=!fasting})};
+ const fastQada=()=>{if(!made)fx('done');setDay((d,s)=>{if(made){delete d.qada;d.fast=false;s.qada=(s.qada||0)+1}else{if(d.qada==='owed')return;d.qada='made';d.fast=true;s.qada=Math.max(0,(s.qada||0)-1)}})};
  return <section className="sj-glass sj-card sj-fast">
   <div className="sj-card-head"><h3>الصيام</h3>{suggested&&now&&<span className="sj-pill gold">{now.tags.map(t=>t.label).join(' · ')}</span>}</div>
-  <div className="sj-fast-row">
-   <p>{suggested?'اليوم من الأيام اللي يُستحبّ صيامها.':next?<NextFast next={next} today={today}/>:'ما في يوم مستحبّ قريب.'}</p>
-   <button type="button" className={'sj-switch '+(day.fast?'on':'')} role="switch" aria-checked={!!day.fast} onClick={()=>{if(!day.fast)fx('mark');onDay(d=>({...d,fast:!d.fast}))}}><span/>{day.fast?'صايم اليوم':'صايم؟'}</button>
+  <p className="sj-fast-line">{suggested?'اليوم من الأيام التي يُستحبّ صيامها.':next?<NextFast next={next} today={today}/>:'لا يوجد يوم مستحبّ قريب.'}</p>
+  <div className="sj-prayer-row sj-fast-buttons">
+   <button type="button" className={'sj-prayer'+(fasting?' m1':'')} aria-pressed={fasting} onClick={fastToday}><span className="sj-prayer-dot">{fasting?<Check size={18} strokeWidth={2.6}/>:null}</span><b>صائم اليوم</b><small>{fasting?'تقبّل الله':'سجّل'}</small></button>
+   <button type="button" className={'sj-prayer'+(made?' m2':'')} aria-pressed={made} onClick={fastQada}><span className="sj-prayer-dot">{made?<Check size={18} strokeWidth={2.6}/>:null}</span><b>صائم قضاءً</b><small>{made?'نقص يوم من القضاء':owed?`عليك ${ar(owed)}`:'سجّل'}</small></button>
   </div>
  </section>;
 }
