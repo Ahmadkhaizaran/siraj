@@ -320,7 +320,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
     const englishName=text(body.english_name,'الاسم بالإنجليزي',120,automatic);
     if(englishName&&!/^[A-Za-z][A-Za-z .'-]{1,119}$/.test(englishName))fail(400,'اكتب الاسم بالإنجليزي');
     const secret=automatic?friendlyPassword(englishName):password(body.password);
-    if(automatic){login=await shortLogin('sj.',englishName,async l=>!!await one('SELECT id FROM users WHERE username=?',l));if(!login)fail(503,'تعذّر توليد اسم الدخول، حاول مجددًا')}
+    if(automatic){login=await shortLogin('sj.',englishName,async (l:string)=>!!await one('SELECT id FROM users WHERE username=?',l));if(!login)fail(503,'تعذّر توليد اسم الدخول، حاول مجددًا')}
     const uid=id(),hashed=await hashPassword(secret,pepper());
     await db.batch([q("INSERT INTO users (id,name,english_name,username,password_hash,role,mosque_id,phone,active,created_at) VALUES (?,?,?,?,?,'platform_supervisor',?,?,1,?)",uid,name,englishName,login,hashed,homeMosque,phone,now()),q('INSERT INTO settings (key,value) VALUES (?,?)','staff-credential:'+uid,await sealStudentPassword('staff:'+uid,hashed,secret,pepper())),audit(null,'أُضيف مشرف منصّة '+name)]);
     return json({ok:true,id:uid,...(automatic?{credentials:{username:login,password:secret}}:{})},201);
@@ -544,7 +544,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
     if(englishName&&!/^[A-Za-z][A-Za-z .'-]{1,119}$/.test(englishName))fail(400,'اكتب الاسم بالإنجليزي');
     const secret=automatic?friendlyPassword(englishName):password(body.password);
     if(automatic){
-     login=await shortLogin('edu.',englishName,async l=>!!await one('SELECT id FROM users WHERE username=?',l));
+     login=await shortLogin('edu.',englishName,async (l:string)=>!!await one('SELECT id FROM users WHERE username=?',l));
      if(!login)fail(503,'تعذّر توليد اسم الدخول، حاول مجددًا');
     }
     const uid=id(),hashed=await hashPassword(secret,pepper());

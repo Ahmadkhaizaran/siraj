@@ -162,7 +162,7 @@ export async function joinWithInvite(ctx:Row){
  try{
   if(kind==='teacher'){
    // Same account shape as «إضافة حساب» on the team page: role teacher, generated login, no halaqat yet.
-   const login=await shortLogin('edu.',values.english_name,async l=>!!await one('SELECT id FROM users WHERE username=?',l));
+   const login=await shortLogin('edu.',values.english_name,async (l:string)=>!!await one('SELECT id FROM users WHERE username=?',l));
    if(!login)fail(503,'ما قدرنا نعمل اسم دخول. جرّب مرّة تانية.');
    const secretPw=studentPassword(values.english_name),hashed=await hashPassword(secretPw,pepper());
    const gender=values.gender==='معلّم'?'male':values.gender==='معلّمة'?'female':'';
