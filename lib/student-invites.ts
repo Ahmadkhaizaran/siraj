@@ -119,7 +119,7 @@ export async function studentInvites(ctx:Row){
 
 /** Public: no session. Checks a link, or registers one student with it. */
 export async function joinWithInvite(ctx:Row){
- const {req,body,method,fail,json,one,q,db,throttle,digest,id,now,beirutDay,hashPassword,pepper,sealStudentPassword,studentPassword,readablePassword}=ctx;
+ const {req,body,method,fail,json,one,q,db,throttle,digest,id,now,beirutDay,hashPassword,pepper,sealStudentPassword,studentPassword,shortLogin}=ctx;
  if(method!=='POST')fail(405,'طريقة غير متاحة');
  const ip=await digest(req.headers.get('cf-connecting-ip')||'local');
  const secret=String(body.token||'');
@@ -162,11 +162,9 @@ export async function joinWithInvite(ctx:Row){
  try{
   if(kind==='teacher'){
    // Same account shape as «إضافة حساب» on the team page: role teacher, generated login, no halaqat yet.
-   const base='edu.'+values.english_name.toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,25).replace(/\.$/,'');
-   let login='';
-   for(let attempt=0;attempt<100;attempt++){const tryLogin=base+(attempt?String(attempt+1):'');if(!await one('SELECT id FROM users WHERE username=?',tryLogin)){login=tryLogin;break}}
+   const login=await shortLogin('edu.',values.english_name,async l=>!!await one('SELECT id FROM users WHERE username=?',l));
    if(!login)fail(503,'ما قدرنا نعمل اسم دخول. جرّب مرّة تانية.');
-   const secretPw=readablePassword(),hashed=await hashPassword(secretPw,pepper());
+   const secretPw=studentPassword(values.english_name),hashed=await hashPassword(secretPw,pepper());
    const gender=values.gender==='معلّم'?'male':values.gender==='معلّمة'?'female':'';
    const form=JSON.stringify({kind:'teacher',values:{...values,age:String(age),source:'لينك التسجيل',account_id:uid},created_at:stamp,updated_at:stamp,created_by:inv.created_by});
    await db.batch([

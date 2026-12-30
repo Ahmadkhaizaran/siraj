@@ -8,7 +8,7 @@ import {beirutToday,type MeState} from '../../lib/siraj-me';
 import {addDays} from '../../lib/islamic-calendar';
 
 export type Row=Record<string,any>;
-export type AppUser={id:string;name:string;role:string;mosque_id?:string|null}|null;
+export type AppUser={id:string;name:string;role:string;mosque_id?:string|null;username?:string}|null;
 export const ar=(n:number)=>new Intl.NumberFormat('en-US').format(n);
 export const to12=(t:string)=>{const m=/^(\d{1,2}):(\d{2})/.exec(t);if(!m)return t;const h=Number(m[1]);return `${h%12||12}:${m[2]} ${h<12?'ص':'م'}`};
 export const gregLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});

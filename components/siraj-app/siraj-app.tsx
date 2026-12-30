@@ -28,7 +28,7 @@ export default function SirajApp(){
  const {me,update,updateDay,reset}=useMe();
  const [tab,setTab]=useState<Tab>('today'),[open,setOpen]=useState<Open>(null),[radial,setRadial]=useState(false),[toast,setToast]=useState('');
  const [user,setUser]=useState<AppUser>(null),[checked,setChecked]=useState(false),[ready,setReady]=useState(false),[welcomed,setWelcomed]=useState(false);
- useEffect(()=>{fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(d?.user){setUser({id:d.user.id,name:d.user.name,role:d.user.role,mosque_id:d.user.mosque_id});startSync()}}).catch(()=>{}).finally(()=>setChecked(true))},[]);
+ useEffect(()=>{fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(d?.user){setUser({id:d.user.id,name:d.user.name,role:d.user.role,mosque_id:d.user.mosque_id,username:d.user.username});startSync()}}).catch(()=>{}).finally(()=>setChecked(true))},[]);
  setLang(me?.lang);
  const langCode=me?me.lang||'ar':null;
  /* Another language: set the page direction and translate the app's words in place, then show it. */

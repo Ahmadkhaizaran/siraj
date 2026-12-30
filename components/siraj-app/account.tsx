@@ -4,6 +4,7 @@ import {LogIn,LogOut,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Volume2,V
 import {EmailSheet} from './email-account';
 import {StudentProfile,type StudentPage} from './student-space';
 import {SignOut} from './mosque-panel';
+import {SignInDetails} from './sign-in-details';
 import {LangChips,pickLang,versionLabel} from './welcome';
 import {CITIES} from '../../lib/prayer-calc';
 import {type MeState} from '../../lib/siraj-me';
@@ -38,6 +39,7 @@ export function AccountTab({me,user,update,reset,openQibla,openSettings,openStud
   <button type="button" className="sj-glass sj-card sj-join" onClick={()=>setLangOpen(true)}><span className="sj-join-icon"><Languages size={20}/></span><span><b>اللغة</b><small data-keep>{LANGS.find(l=>l.code===(me.lang||'ar'))?.name}</small></span><ChevronLeft size={18}/></button>
   {!user&&<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('signup')}><span className="sj-join-icon"><MailPlus size={20}/></span><span><b>احفظ سجلّك بحساب</b><small>بالبريد الإلكتروني وكلمة المرور، ويبقى سجلّك معك على كل أجهزتك.</small></span><ChevronLeft size={18}/></button>}
   <button type="button" className="sj-glass sj-card sj-join" onClick={openSettings}><span className="sj-join-icon"><Settings size={20}/></span><span><b>الإعدادات</b><small>المظهر وحجم النص والأصوات والجهاز</small></span><ChevronLeft size={18}/></button>
+  {user&&!member&&<SignInDetails username={user.username||''}/>}
   {!user&&<ClearDevice reset={reset}/>}
   {member&&<MemberDanger reset={reset}/>}
   <p className="sj-source">{versionLabel()}</p>

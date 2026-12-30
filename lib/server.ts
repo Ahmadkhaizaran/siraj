@@ -10,7 +10,7 @@ import {beirutStart,individualRecitation} from './individual-recitation';
 import {circleTimetable,phaseTimetable,registrationForms} from './mosque-records';
 import {masjidiLinks} from './masjidi-links';
 import {studentInvites,joinWithInvite} from './student-invites';
-import {sealStudentPassword,openStudentPassword,readablePassword} from './credential-vault';
+import {sealStudentPassword,openStudentPassword} from './credential-vault';
 import {circleSession} from './circle-sessions';
 import {staffStudent} from './staff-student';
 import { defaultRuntime, type SirajRuntime } from './server-runtime';
@@ -29,21 +29,27 @@ class APIError extends Error { constructor(public status:number,message:string){
 function fail(status:number,message:string):never{throw new APIError(status,message)}
 const id=()=>crypto.randomUUID();
 const now=()=>new Date().toISOString();
-function studentPassword(name:string){
- const prefix=name.trim().split(/\s+/)[0].replace(/[^A-Za-z]/g,'').slice(0,3);
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
- const random=crypto.getRandomValues(new Uint8Array(9-prefix.length));
- return prefix+'-'+Array.from(random,b=>alphabet[b&31]).join('');
+/** First English name, letters only, e.g. "Ahmad" from "ahmad khaizaran" (falls back to "Siraj"). */
+function firstName(name:string){const f=(name||'').trim().split(/\s+/)[0].replace(/[^A-Za-z]/g,'').slice(0,12);return f?f[0].toUpperCase()+f.slice(1).toLowerCase():'Siraj'}
+const digits=(n:number)=>{const v=crypto.getRandomValues(new Uint32Array(1))[0];return String(10**(n-1)+v%(9*10**(n-1)))};
+/** An easy password: the person's first name and four random digits, e.g. Ahmad4821. */
+function friendlyPassword(name:string){return firstName(name)+digits(4)}
+const studentPassword=friendlyPassword;
+/** A short sign-in name: role prefix, first name and two digits, e.g. edu.ahmad28 (three digits once two run out). */
+async function shortLogin(prefix:string,name:string,taken:(login:string)=>Promise<boolean>){
+ const base=prefix+firstName(name).toLowerCase();
+ for(let attempt=0;attempt<80;attempt++){const login=base+digits(attempt<50?2:3);if(!await taken(login))return login}
+ return '';
 }
 const SESSION_SECONDS=365*24*60*60;
 
-const publicUser=(u:Row):User=>({id:u.id,mosque_id:u.mosque_id,name:u.name,username:u.role==='student'&&u.student_number?'SRG-'+u.student_number:u.username,role:u.role,staff_gender:u.staff_gender??undefined,active:u.active,created_at:u.created_at,student_id:u.student_id||null,...(u.role==='platform_supervisor'&&u.platform_partner?{platform_partner:true}:{})});
+const publicUser=(u:Row):User=>({id:u.id,mosque_id:u.mosque_id,name:u.name,username:u.role==='student'&&u.student_number&&/^srg-/i.test(u.username||'')?'SRG-'+u.student_number:u.username,role:u.role,staff_gender:u.staff_gender??undefined,active:u.active,created_at:u.created_at,student_id:u.student_id||null,...(u.role==='platform_supervisor'&&u.platform_partner?{platform_partner:true}:{})});
 function text(v:unknown,label:string,max=150,required=true){if(v==null&&!required)return '';if(typeof v!=='string'||(required&&!v.trim())||v.length>max)fail(400,`تحقّق من ${label}`);return (v as string).trim();}
 function entityKind(v:unknown){if(typeof v!=='string'||!Object.prototype.hasOwnProperty.call(ENTITY_KINDS,v))fail(400,'اختر نوع الجهة التعليمية');return v as string;}
 function date(v:unknown){const s=text(v,'التاريخ',10);if(!/^\d{4}-\d{2}-\d{2}$/.test(s)||!Number.isFinite(new Date(s).getTime())||new Date(s).toISOString().slice(0,10)!==s)fail(400,'التاريخ غير صالح');return s;}
 function username(v:unknown){const s=text(v,'اسم المستخدم',40).toLowerCase();if(!/^[a-z0-9_.-]{3,40}$/.test(s))fail(400,'اسم المستخدم: 3 إلى 40 حرفًا إنكليزيًا أو رقمًا أو _ . -');return s;}
 function loginPassword(v:unknown){if(typeof v!=='string'||!v.length||v.length>128)fail(400,'تحقّق من كلمة السر');return v;}
-function password(v:unknown){if(typeof v!=='string'||v.length<12||v.length>128)fail(400,'كلمة السر يجب أن تتكوّن من 12 إلى 128 محرفًا');return v as string;}
+function password(v:unknown){if(typeof v!=='string'||v.length<8||v.length>128)fail(400,'كلمة المرور يجب أن تتكوّن من 8 أحرف على الأقل');return v as string;}
 function sessionCookie(req:Request,value:string,maxAge=2592000){const secure=new URL(req.url).protocol==='https:';return `${secure?'__Host-siraj_session':'siraj_session'}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure?'; Secure':''}`;}
 function cookieToken(req:Request){return req.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('__Host-siraj_session=')||s.startsWith('siraj_session='))?.split('=')[1]||'';}
 const LOGIN_FAILURE_LIMIT=5;
@@ -164,7 +170,7 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   }
   if(path==='auth/logout'&&method==='POST'){const t=cookieToken(req);if(t)await q('DELETE FROM sessions WHERE token_hash=?',await digest(t)).run();return json({ok:true},200,{'Set-Cookie':sessionCookie(req,'',0)});}
   {const r=await memberPublicRoutes({req,path,method,body,fail,json,one,q,db,throttle,digest,id,now,hashPassword,pepper,env,startSession:async(uid:string)=>{const t=await newSession(uid);return sessionCookie(req,t,issuedSessionAge)}});if(r)return r;}
-  if(path==='join')return await joinWithInvite({req,body,method,fail,json,one,q,db,throttle,digest,id,now,beirutDay,hashPassword,pepper,sealStudentPassword,studentPassword,readablePassword});
+  if(path==='join')return await joinWithInvite({req,body,method,fail,json,one,q,db,throttle,digest,id,now,beirutDay,hashPassword,pepper,sealStudentPassword,studentPassword,shortLogin});
   const u=await current();if(!u)fail(401,'يرجى تسجيل الدخول');
   const user=u!;
   if(path==='account/data')return await personalData({user,method,body,fail,json,one,q});
@@ -235,9 +241,8 @@ export async function handle(req:Request,runtime?:SirajRuntime){
   if(path==='calendar'&&method==='GET')return json(await communityFeed(db,user));
   if(isStudent&&path==='export')fail(403,'تصدير بيانات الجهة متاح لإدارتها فقط');
   if(isTeacher&&write&&['students','memorization','memorization-batch','assessments','attendance','progress','staff-credentials'].includes(path))fail(403,'حساب المدرّس للعرض؛ تسجيل الحفظ والعلامات متاح من لقاء الحلقة في موعده فقط');
-  if(isStudent&&path==='auth/password')fail(403,'تغيير كلمة سر الطالب من صلاحيات المعلّم أو المشرف الأساسي فقط');
   // Students may only confirm or excuse individual recitation appointments; the handler limits them to action 'respond'.
-  if(isStudent&&write&&!['calendar/seen','individual-recitation'].includes(path))fail(403,'حساب الطالب للعرض فقط');
+  if(isStudent&&write&&!['calendar/seen','individual-recitation','auth/password','auth/username'].includes(path))fail(403,'حساب الطالب للعرض فقط');
   if(isAdmin&&!(path==='circles'&&method==='POST')&&['students','circles','attendance','progress','export','student-profile','memorization','assessments','student-account','motivation','circle-session','circle-enrollments','circle-schedule','circle-lesson','circle-weekly-report','circle-lesson-pdf'].includes(path))fail(403,'المتابعة التعليمية من صلاحيات إدارة المسجد أو المركز ومدرّسيه');
   const scope=(mosque:unknown)=>{const mid=text(mosque,'المسجد',80);if(!isAdmin&&mid!==user.mosque_id)fail(403,'ليس لديك صلاحية الوصول إلى هذا المسجد أو المركز');return mid;};
   const mosqueExists=async(mid:string)=>{if(!await one('SELECT id FROM mosques WHERE id=? AND cancelled_at IS NULL',mid))fail(404,'المسجد أو المركز غير موجود');};
@@ -314,8 +319,8 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    if(method==='POST'){
     const englishName=text(body.english_name,'الاسم بالإنجليزي',120,automatic);
     if(englishName&&!/^[A-Za-z][A-Za-z .'-]{1,119}$/.test(englishName))fail(400,'اكتب الاسم بالإنجليزي');
-    const secret=automatic?readablePassword():password(body.password);
-    if(automatic){const base='sj.'+englishName.toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,25).replace(/\.$/,'');for(let attempt=0;attempt<100;attempt++){login=base+(attempt?String(attempt+1):'');if(!await one('SELECT id FROM users WHERE username=?',login))break;login='';}if(!login)fail(503,'تعذّر توليد اسم الدخول، حاول مجددًا')}
+    const secret=automatic?friendlyPassword(englishName):password(body.password);
+    if(automatic){login=await shortLogin('sj.',englishName,async l=>!!await one('SELECT id FROM users WHERE username=?',l));if(!login)fail(503,'تعذّر توليد اسم الدخول، حاول مجددًا')}
     const uid=id(),hashed=await hashPassword(secret,pepper());
     await db.batch([q("INSERT INTO users (id,name,english_name,username,password_hash,role,mosque_id,phone,active,created_at) VALUES (?,?,?,?,?,'platform_supervisor',?,?,1,?)",uid,name,englishName,login,hashed,homeMosque,phone,now()),q('INSERT INTO settings (key,value) VALUES (?,?)','staff-credential:'+uid,await sealStudentPassword('staff:'+uid,hashed,secret,pepper())),audit(null,'أُضيف مشرف منصّة '+name)]);
     return json({ok:true,id:uid,...(automatic?{credentials:{username:login,password:secret}}:{})},201);
@@ -484,6 +489,20 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    const individualEnabled=['primary','supervisor','teacher'].includes(user.role);
    return json({services,features:{individual_recitation:individualEnabled},...((user as Row).platform_role?{workspace:'home'}:{}),user,mosques,mosque_id:mid,circles:services.circles===false?[]:cs,students:services.students===false?[]:ss,attendance:services.reports===false?[]:att,progress:services.learning===false||services.reports===false?[]:ps,staff:services.team===false?[]:staff,cancelled_staff:cancelledStaff,activity:act,date:day,exported_at:all?now():undefined});
   }
+  // Anyone signed in to a mosque or platform account may change their sign-in name. The owner sees it in the credential views.
+  if(path==='auth/username'&&method==='POST'){
+   if(user.role==='member')fail(400,'حسابك الشخصي يدخل بالبريد الإلكتروني');
+   const old=loginPassword(body.current_password),next=username(body.username);
+   if(/^srg-\d+$/.test(next))fail(400,'هذه الصيغة محجوزة لأكواد الطلاب');
+   if(next.startsWith('deleted-'))fail(400,'اختر اسم مستخدم آخر');
+   await throttle('username:'+user.id,10);
+   const existing=await one('SELECT username,password_hash,mosque_id FROM users WHERE id=?',user.id);
+   if(!await verifyPassword(old,existing!.password_hash,pepper()))fail(400,'كلمة المرور الحالية غير صحيحة');
+   if(next===existing!.username)return json({ok:true,username:next});
+   if(await one('SELECT id FROM users WHERE username=?',next))fail(409,'اسم المستخدم مأخوذ، جرّب اسمًا آخر');
+   await db.batch([q('UPDATE users SET username=? WHERE id=?',next,user.id),audit(existing!.mosque_id,'غيّر '+user.name+' اسم المستخدم')]);
+   return json({ok:true,username:next});
+  }
   if(path==='auth/password'&&method==='POST'){
    const old=loginPassword(body.current_password),next=password(body.new_password);
    const existing=await one('SELECT password_hash,student_id FROM users WHERE id=?',user.id);
@@ -524,10 +543,9 @@ export async function handle(req:Request,runtime?:SirajRuntime){
    if(method==='POST'){
     const englishName=text(body.english_name,'الاسم بالإنجليزي',120,automatic);
     if(englishName&&!/^[A-Za-z][A-Za-z .'-]{1,119}$/.test(englishName))fail(400,'اكتب الاسم بالإنجليزي');
-    const secret=automatic?readablePassword():password(body.password);
+    const secret=automatic?friendlyPassword(englishName):password(body.password);
     if(automatic){
-     const base='edu.'+englishName.toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'').slice(0,25).replace(/\.$/,'');
-     for(let attempt=0;attempt<100;attempt++){login=base+(attempt?String(attempt+1):'');if(!await one('SELECT id FROM users WHERE username=?',login))break;login='';}
+     login=await shortLogin('edu.',englishName,async l=>!!await one('SELECT id FROM users WHERE username=?',l));
      if(!login)fail(503,'تعذّر توليد اسم الدخول، حاول مجددًا');
     }
     const uid=id(),hashed=await hashPassword(secret,pepper());
