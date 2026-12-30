@@ -6,7 +6,7 @@ import {beirutToday,dailyTarget,FARD,type MeState,type DayLog,type PrayerMark} f
 import {fastingPlan} from '../siraj-tools';
 import {addDays} from '../../lib/islamic-calendar';
 import {SURAHS} from '../../lib/quran';
-import {ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
+import {Layer,ar,gregLabel,hijriShort,wait,Ring,SirajMark,type DayPrayers,type AppUser,type Row} from './shared';
 import {RecitationSession} from './session';
 import {fx} from './feedback';
 import {season} from './settings';
@@ -170,7 +170,7 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
   </section>}
   <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
   {session&&open&&user.mosque_id&&<RecitationSession mosque={user.mosque_id} role={user.role} slot={session} day={open.day} student={studentOf(session.student_id)||{name:'طالب'}} data={data} onClose={()=>setOpen(null)} onSaved={msg=>{setToast(msg);setTick(n=>n+1)}}/>}
-  {toast&&<div className="sj-toast" role="status">{toast}</div>}
+  {toast&&<Layer><div className="sj-toast" role="status">{toast}</div></Layer>}
  </>;
 }
 

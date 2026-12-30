@@ -686,7 +686,7 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-test-done h2{font-size:22px;color:var(--cedar)}
 .sj-test-done .sj-wird-list{text-align:start}
 /* حجم النص: the whole app scales, the mushaf keeps its own font size setting */
-.sj-shell,.sj-sheet-body{zoom:var(--ui-zoom,1)}
+.ui-zoomed .sj-shell,.ui-zoomed .sj-sheet-body{zoom:var(--ui-zoom,1)}
 .sj-reader .sj-mpage-wrap{zoom:calc(1 / var(--ui-zoom,1))}
 /* الإعدادات */
 .sj-settings{display:grid;gap:10px;padding-bottom:30px}
@@ -760,3 +760,14 @@ html.sj-locked,html.sj-locked body{overflow:hidden}
 .sj-app.look-night .sj-tile-wird em{color:var(--gold)}
 .sj-app.look-night .sj-quick button.gold{background:linear-gradient(150deg,rgba(229,196,134,.24),rgba(30,52,46,.7));border-color:rgba(229,196,134,.3)}
 .sj-app.look-night .sj-quick button.gold>svg{color:var(--gold)}
+
+/* iPhone fixes (Dec 30): overlays sit above the tab bar, the نور الوقت panel scrolls inside the screen, surah names sit in the middle of their band. */
+html.sj-locked,html.sj-locked body{overscroll-behavior:none}
+.sj-sheet-wrap{z-index:60;height:100dvh}
+.sj-sheet{max-height:calc(100dvh - env(safe-area-inset-top) - 10px)}
+.sj-sheet-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sj-welcome.sj-email{z-index:70;height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px);overscroll-behavior:contain}
+.sj-moment{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 150px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sj-moment .sj-arch{display:none}
+.sj-moment-veil{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sj-mline-surah .sj-surah-name{font-family:'Noto Sans Arabic',system-ui,sans-serif;font-weight:700;font-size:3.6cqw;line-height:1;height:7.6cqw;padding:0 2.4em}

@@ -2,6 +2,7 @@
 import {dateLocale} from '../../lib/i18n';
 import {useEffect,useState,type ReactNode} from 'react';
 import {X} from 'lucide-react';
+import {createPortal} from 'react-dom';
 import {CITIES,computePrayers,fromSchedule,type CalcPrayer} from '../../lib/prayer-calc';
 import {beirutToday,type MeState} from '../../lib/siraj-me';
 import {addDays} from '../../lib/islamic-calendar';
@@ -35,15 +36,23 @@ export function Ring({value,max,size=64,stroke=6,children}:{value:number;max:num
 export function Segmented<T extends string>({value,options,onChange,label}:{value:T;options:[T,string][];onChange:(v:T)=>void;label:string}){
  return <div className="sj-seg" role="tablist" aria-label={label}>{options.map(([k,t])=><button key={k} type="button" role="tab" aria-selected={value===k} className={value===k?'on':''} onClick={()=>onChange(k)}>{t}</button>)}</div>;
 }
+/** Puts overlays at the top of the app, outside any glass card: on iPhone a fixed layer inside a blurred card gets trapped in that card. */
+export function Layer({children}:{children:ReactNode}){
+ const [el,setEl]=useState<Element|null>(null);
+ useEffect(()=>{setEl(document.querySelector('.sj-app')||document.body)},[]);
+ return el?createPortal(children,el):null;
+}
+/** Stops the page behind from scrolling while an overlay is open. */
+export function useScrollLock(on=true){useEffect(()=>{if(!on)return;const h=document.documentElement;h.classList.add('sj-locked');return()=>h.classList.remove('sj-locked')},[on])}
 export function Sheet({title,onClose,children,full=false,tools}:{title:string;onClose:()=>void;children:ReactNode;full?:boolean;tools?:ReactNode}){
  useEffect(()=>{const fn=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};document.addEventListener('keydown',fn);document.documentElement.classList.add('sj-locked');return()=>{document.removeEventListener('keydown',fn);document.documentElement.classList.remove('sj-locked')}},[onClose]);
- return <div className="sj-sheet-wrap" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
+ return <Layer><div className="sj-sheet-wrap" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
   <section className={'sj-sheet '+(full?'full':'')} role="dialog" aria-modal="true" aria-label={title}>
    {!full&&<span className="sj-grabber" aria-hidden="true"/>}
    <header><button type="button" className="sj-icon" aria-label="إغلاق" onClick={onClose}><X size={20}/></button><h2>{title}</h2><div className="sj-sheet-tools">{tools}</div></header>
    <div className="sj-sheet-body">{children}</div>
   </section>
- </div>;
+ </div></Layer>;
 }
 
 export type DayPrayers={prayers:CalcPrayer[];source:string;approx:boolean;tomorrowFajr:CalcPrayer};

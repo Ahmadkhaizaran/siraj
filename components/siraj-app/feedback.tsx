@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {Layer} from './shared';
 
 /** Sounds are made in the browser (Web Audio), soft bells and clicks only, no recorded voices. */
 const KEY='siraj:sound';
@@ -35,8 +36,8 @@ export function StarBurst({show,onDone}:{show:number;onDone?:()=>void}){
  const [live,setLive]=useState(0);
  useEffect(()=>{if(!show)return;setLive(show);const t=window.setTimeout(()=>{setLive(0);onDone?.()},1900);return()=>clearTimeout(t)},[show]);
  if(!live)return null;
- return <div className="sj-burst" aria-hidden="true" key={live}>
+ return <Layer><div className="sj-burst" aria-hidden="true" key={live}>
   <span className="sj-burst-glow"/>
   {Array.from({length:18},(_,i)=>{const a=i*20+(i%2?8:0),d=110+(i%3)*55,s=10+(i%4)*5;return <i key={i} style={{'--a':a+'deg','--d':d+'px','--s':s+'px','--t':(i%5)*.04+'s'} as any}><svg viewBox="0 0 20 20"><path d="M10 0l2.6 4.2L17 3l-1.2 4.4L20 10l-4.2 2.6L17 17l-4.4-1.2L10 20l-2.6-4.2L3 17l1.2-4.4L0 10l4.2-2.6L3 3l4.4 1.2z"/></svg></i>})}
- </div>;
+ </div></Layer>;
 }

@@ -3,6 +3,7 @@ import {useState,type KeyboardEvent} from 'react';
 import {X,MailCheck,LogIn,UserPlus} from 'lucide-react';
 import {lang} from '../../lib/i18n';
 import {PasswordField} from './password-field';
+import {Layer,useScrollLock} from './shared';
 
 type Mode='signup'|'code'|'login';
 
@@ -19,6 +20,7 @@ async function post(path:string,body:Record<string,unknown>){
  * signed in, and the device's log is saved to the account.
  */
 export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:string;onClose:()=>void}){
+ useScrollLock();
  const [mode,setMode]=useState<Mode>(start),[name,setName]=useState(initialName||''),[email,setEmail]=useState(''),[pw,setPw]=useState(''),[code,setCode]=useState('');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[note,setNote]=useState('');
  const run=async(fn:()=>Promise<void>)=>{if(busy)return;setBusy(true);setError('');try{await fn()}catch(e){setError((e as Error).message)}finally{setBusy(false)}};
@@ -27,7 +29,7 @@ export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:st
  const resend=()=>run(async()=>{await post('account/resend',{email:email.trim()});setNote('بعتنالك رمز جديد.')});
  const login=()=>run(async()=>{await post('auth/login',{username:email.trim(),password:pw});location.replace('/app?tab=me')});
  const enter=(fn:()=>void)=>(e:KeyboardEvent)=>{if(e.key==='Enter')fn()};
- return <div className="sj-welcome sj-email" role="dialog" aria-modal="true" aria-label="حساب بالإيميل" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}} onKeyDown={e=>{if(e.key==="Escape"&&!busy){e.stopPropagation();onClose()}}}>
+ return <Layer><div className="sj-welcome sj-email" role="dialog" aria-modal="true" aria-label="حساب بالإيميل" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose()}} onKeyDown={e=>{if(e.key==="Escape"&&!busy){e.stopPropagation();onClose()}}}>
   <div className="sj-welcome-card sj-glass">
    <button type="button" className="sj-email-close" aria-label="إغلاق" onClick={onClose}><X size={18}/></button>
    <span className="sj-welcome-mark">{mode==='code'?<MailCheck size={30}/>:mode==='login'?<LogIn size={28}/>:<UserPlus size={28}/>}</span>
@@ -65,5 +67,5 @@ export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:st
    {note&&<p className="sj-hint" role="status">{note}</p>}
    {error&&<p className="sj-email-error" role="alert">{error}</p>}
   </div>
- </div>;
+ </div></Layer>;
 }

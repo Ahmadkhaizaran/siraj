@@ -54,7 +54,7 @@ export default function SirajApp(){
  if(!me||!ready)return <div className="sj-app"><div className="sj-shell"><div className="sj-loading"><SirajMark size={44}/></div></div></div>;
  const marks=me.days[beirutToday()]?.prayers||{};
  const waiting=FARD.filter(([k])=>{const at=prayers?.prayers.find(p=>p.key===k)?.at;return at!==undefined&&at<=now&&!marks[k]}).length;
- return <div className={'sj-app look-'+look.shown+(radial?' radial-open':'')} data-mushaf={look.mushaf} style={{['--ui-zoom' as string]:look.zoom}}>
+ return <div className={'sj-app look-'+look.shown+(radial?' radial-open':'')+(look.zoom!==1?' ui-zoomed':'')} data-mushaf={look.mushaf} style={look.zoom!==1?{['--ui-zoom' as string]:look.zoom}:undefined}>
   <span className="sj-bg" aria-hidden="true"/>
   <main className="sj-shell" id="siraj-main">
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} update={update} open={openWhat}/>}
