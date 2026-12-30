@@ -58,11 +58,12 @@ export function EmailSheet({start,name:initialName,onClose}:{start:Mode;name?:st
     <p className="sj-hint">ما وصل؟ شوف بالـ Spam.</p>
    </>}
    {mode==='login'&&<>
-    <h1>ادخل بحسابك</h1>
-    <label className="glass-input"><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="الإيميل أو اسم المستخدم" aria-label="الإيميل أو اسم المستخدم" autoComplete="username" dir="ltr"/></label>
-    <PasswordField value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={enter(login)} placeholder="كلمة السر" aria-label="كلمة السر" autoComplete="current-password"/>
-    <button type="button" className="sj-btn wide sj-welcome-go" disabled={busy} onClick={login}>{busy?'لحظة…':'ادخل'}</button>
-    <a className="sj-hint sj-email-link" href="/?login=1">حساب مسجد؟ ادخل من صفحة المسجد</a>
+    <h1>تسجيل الدخول</h1>
+    <p className="sj-welcome-lead">حسابك الشخصي أو حساب المسجد، من هنا.</p>
+    <label className="glass-input"><input value={email} onChange={e=>setEmail(e.target.value)} placeholder="البريد الإلكتروني أو اسم المستخدم" aria-label="البريد الإلكتروني أو اسم المستخدم" autoComplete="username" dir="ltr"/></label>
+    <PasswordField value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={enter(login)} placeholder="كلمة المرور" aria-label="كلمة المرور" autoComplete="current-password"/>
+    <button type="button" className="sj-btn wide sj-welcome-go" disabled={busy} onClick={login}>{busy?'لحظة…':'دخول'}</button>
+    <p className="sj-hint">لحساب المسجد، اكتب اسم المستخدم وكلمة المرور اللذين أعطاك إياهما المسجد.</p>
    </>}
    {note&&<p className="sj-hint" role="status">{note}</p>}
    {error&&<p className="sj-email-error" role="alert">{error}</p>}

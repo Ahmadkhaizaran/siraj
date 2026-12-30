@@ -111,11 +111,7 @@ function FastingCard({day,today,onDay}:{day:DayLog;today:string;onDay:(fn:(d:Day
 /* ───────── المسجد والحلقة ───────── */
 function MosqueCard({user,now}:{user:AppUser;now:number}){
  if(!user)return <SaveCard/>;
- if(user.role==='member')return <a className="sj-glass sj-card sj-join" href="/?login=1">
-  <span className="sj-join-icon"><GraduationCap size={22}/></span>
-  <span><b>إنت طالب أو معلّم بمسجد؟</b><small>ادخل بحساب مسجدك لتتابع حلقتك وتسميعك من نفس التطبيق.</small></span>
-  <LogIn size={18}/>
- </a>;
+ if(user.role==='member')return <MosqueJoin/>;
  if(user.role==='student')return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><GraduationCap size={22}/></span><span><b>حلقتي</b><small>مواعيدك، تسميعك، وإنجازك بالحلقة.</small></span><ChevronLeft size={18}/></a>;
  if(['primary','supervisor','teacher'].includes(user.role))return <TeacherToday user={user} now={now}/>;
  return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Users size={22}/></span><span><b>إدارة المنصّة</b><small>افتح لوحة سراج.</small></span><ChevronLeft size={18}/></a>;
@@ -175,15 +171,23 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
 }
 
 /** For guests: what they log stays on this phone only, so offer an account to keep it. */
-function SaveCard(){
+function MosqueJoin(){
  const [sheet,setSheet]=useState(false);
+ return <><button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet(true)}>
+  <span className="sj-join-icon"><GraduationCap size={22}/></span>
+  <span><b>هل أنت طالب أو معلّم في مسجد؟</b><small>ادخل بحساب مسجدك لتتابع حلقتك وتسميعك من التطبيق نفسه.</small></span>
+  <LogIn size={18}/>
+ </button>{sheet&&<EmailSheet start="login" onClose={()=>setSheet(false)}/>}</>;
+}
+function SaveCard(){
+ const [sheet,setSheet]=useState<'signup'|'login'|null>(null);
  return <section className="sj-glass sj-card sj-save">
-  <div className="sj-save-head"><span className="sj-join-icon"><CloudUpload size={22}/></span><span><b>احفظ نشاطك</b><small>صلاتك ووردك ونقاطك محفوظين على هالجهاز بس. بحساب، بيضلّوا معك على أي جهاز.</small></span></div>
+  <div className="sj-save-head"><span className="sj-join-icon"><CloudUpload size={22}/></span><span><b>احفظ نشاطك</b><small>يُحفظ سجل صلاتك ووردك ونقاطك على هذا الجهاز فقط. أنشئ حسابًا لتجد نشاطك على أجهزتك الأخرى.</small></span></div>
   <div className="sj-welcome-row">
-   <button type="button" className="sj-btn" onClick={()=>setSheet(true)}><MailPlus size={16}/>حساب شخصي</button>
-   <a className="sj-btn ghost" href="/?login=1"><GraduationCap size={16}/>حساب المسجد</a>
+   <button type="button" className="sj-btn" onClick={()=>setSheet('signup')}><MailPlus size={16}/>أنشئ حسابًا</button>
+   <button type="button" className="sj-btn ghost" onClick={()=>setSheet('login')}><LogIn size={16}/>لدي حساب</button>
   </div>
-  {sheet&&<EmailSheet start="signup" onClose={()=>setSheet(false)}/>}
+  {sheet&&<EmailSheet start={sheet} onClose={()=>setSheet(null)}/>}
  </section>;
 }
 

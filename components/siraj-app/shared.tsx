@@ -68,9 +68,12 @@ export function usePrayers(me:MeState|null,user:AppUser):DayPrayers|null{
  if(!me)return null;
  const city=CITIES.find(c=>c.id===me.city)||CITIES[0];
  const lat=me.city==='here'&&me.coords?me.coords.lat:city.lat,lng=me.city==='here'&&me.coords?me.coords.lng:city.lng;
- const placeName=me.city==='here'&&me.coords?'موقعك':city.name;
- const computed=computePrayers(today,lat,lng),tomorrowFajr=computePrayers(addDays(today,1),lat,lng)[0];
+ const here=me.city==='here'&&!!me.coords,placeName=here?'موقعك':city.name;
+ // Abroad, the day and the clock are the phone's own (London, for example), not Beirut's.
+ const day=here?localDay():today,tz=(d:string)=>here?-new Date(d+'T12:00:00').getTimezoneOffset():undefined;
+ const computed=computePrayers(day,lat,lng,tz(day)),tomorrowFajr=computePrayers(addDays(day,1),lat,lng,tz(addDays(day,1)))[0];
  if(remote)return {prayers:remote.prayers,source:remote.source,approx:false,tomorrowFajr};
  return {prayers:computed,source:'توقيت '+placeName+' · تقريبي',approx:true,tomorrowFajr};
 }
+export const localDay=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 export function useNow(step=30000){const [now,setNow]=useState(()=>Date.now());useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),step);return()=>clearInterval(t)},[step]);return now}

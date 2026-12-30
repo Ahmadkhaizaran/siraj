@@ -49,7 +49,7 @@ export default function StudentJoin(){
      <div><span>كلمة السر</span><strong dir="ltr">{login.password}</strong><button type="button" className="btn secondary" onClick={()=>copy(login.password,'p')}>{copied==='p'?<Check size={15}/>:<Copy size={15}/>}انسخ</button></div>
     </div>
     <p className="muted">إذا ضيّعتهن، المشرف الأساسي بالمسجد بيقدر يرجعلك ياهن.{kind==='teacher'?' الحلقات بيوزّعها المشرف بعدين.':''}</p>
-    <a className="btn primary" href="/?login=1"><LogIn size={16}/>ادخل على سراج</a>
+    <a className="btn primary" href="/app?tab=me&signin=1"><LogIn size={16}/>ادخل على سراج</a>
    </section>}
    {state==='form'&&<form className="registration-sheet" onSubmit={submit} noValidate>
     <header className="registration-sheet-head">

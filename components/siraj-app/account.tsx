@@ -14,6 +14,8 @@ const ROLE:Record<string,string>={student:'طالب',teacher:'معلّم',superv
 export function AccountTab({me,user,update,reset,openQibla,openSettings,openStudent}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;reset:()=>void;openQibla:()=>void;openSettings:()=>void;openStudent:(p:StudentPage)=>void}){
  const [locating,setLocating]=useState(''),[name,setName]=useState(me.name||''),[sure,setSure]=useState(false),[sheet,setSheet]=useState<'signup'|'login'|null>(null);
  const member=user?.role==='member',personal=!user||member;
+ // A link with ?signin=1 (sent with someone's sign-in details) opens the one sign-in sheet.
+ useEffect(()=>{const q=new URLSearchParams(location.search);if(q.get('signin')==='1'){q.delete('signin');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));if(!user||member)setSheet('login')}},[]);
  const locate=()=>{if(!navigator.geolocation){setLocating('جهازك ما بيدعم تحديد الموقع');return}setLocating('عم نحدّد موقعك…');
   navigator.geolocation.getCurrentPosition(p=>{update(s=>({...s,city:'here',coords:{lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)}}));setLocating('')},()=>setLocating('ما قدرنا نحدّد موقعك. اختار مدينة.'),{timeout:12000,maximumAge:3600000})};
  const display=user?.name||me.name||'';

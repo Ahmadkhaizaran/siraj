@@ -32,11 +32,12 @@ export function beirutOffset(day:string){
  return (h*60+m)-12*60;
 }
 const clock=(minutes:number)=>{const m=Math.round(minutes)%1440,h=Math.floor(m/60),mm=m%60;return `${h%12||12}:${String(mm).padStart(2,'0')} ${h<12?'ص':'م'}`};
-export function computePrayers(day:string,lat:number,lng:number):CalcPrayer[]{
+/** tzMinutes: the place's offset from UTC in minutes; Beirut's when left out. */
+export function computePrayers(day:string,lat:number,lng:number,tzMinutes?:number):CalcPrayer[]{
  const [y,mo,d]=day.split('-').map(Number);
  const jd=Date.UTC(y,mo-1,d)/86400000+2440587.5-lng/360;
  const {decl,eqt}=sun(jd+0.5);
- const tz=beirutOffset(day)/60;
+ const tz=(tzMinutes??beirutOffset(day))/60;
  const noon=12+tz-lng/15-eqt;
  const hourAngle=(alt:number)=>{const c=(Math.sin(rad(alt))-Math.sin(rad(lat))*Math.sin(rad(decl)))/(Math.cos(rad(lat))*Math.cos(rad(decl)));return deg(Math.acos(Math.max(-1,Math.min(1,c))))/15};
  const asrAlt=deg(Math.atan(1/(1+Math.tan(rad(Math.abs(lat-decl))))));
