@@ -855,3 +855,7 @@ html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-facts div:last-child{border-bottom:0}
 .sj-facts dt{color:var(--faint);font-size:14px}
 .sj-facts dd{font-weight:600;font-size:14px;text-align:end}
+
+/* Dec 30 part 7: mosque pages inside the app */
+.sj-mosque-frame{display:block;width:100%;height:calc(100dvh - 76px - env(safe-area-inset-top));border:0;background:transparent}
+button.sj-stat{font:inherit;color:inherit;cursor:pointer;text-align:inherit}

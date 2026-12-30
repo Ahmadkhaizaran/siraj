@@ -42,3 +42,8 @@ body:has(.app-shell){background:
 .owner-settings-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .owner-settings-actions .btn{display:inline-flex;align-items:center;gap:8px}
 @media(max-width:600px){.owner-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.owner-quick-btn{padding:14px 4px}.owner-quick-btn strong{font-size:12px}}
+
+/* A mosque page opened inside the app: the app gives the title and the back button, so the page shows only its content. */
+.staff-shell.embedded .siraj-home-header,.staff-shell.embedded .platform-message-notice,.staff-shell.embedded .main-footer,.staff-shell.embedded .siraj-dock,.staff-shell.embedded .page-heading .eyebrow{display:none!important}
+.staff-shell.embedded{padding-bottom:24px!important;min-height:0}
+.staff-shell.embedded .content{padding-top:12px}

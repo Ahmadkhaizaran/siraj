@@ -12,6 +12,7 @@ import {fx} from './feedback';
 import {season} from './settings';
 import {EmailSheet} from './email-account';
 import {nextRecitationDay,beirutStart,type Slot} from '../../lib/individual-recitation';
+import {StaffTools,useMosquePanel} from './mosque-panel';
 
 export function Today({me,user,prayers,now,onDay,update,open}:{me:MeState;user:AppUser;prayers:DayPrayers|null;now:number;onDay:(fn:(d:DayLog)=>DayLog)=>void;update:(fn:(s:MeState)=>MeState)=>void;open:(what:string,arg?:string)=>void}){
  const today=beirutToday(),day=me.days[today]||{};
@@ -137,13 +138,14 @@ function beirutMinute(at:number){const p=new Intl.DateTimeFormat('en-GB',{timeZo
 /** The teacher's recitation day, read from the schedule that already exists. Sessions open in the glass sheet. */
 function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
  const [data,setData]=useState<Row|null|false>(null),[tick,setTick]=useState(0),[open,setOpen]=useState<{id:string;day:string}|null>(null),[toast,setToast]=useState('');
+ const panel=useMosquePanel();
  useEffect(()=>{if(!user.mosque_id){setData(false);return}let live=true;
   fetch('/api/individual-recitation?mosque='+encodeURIComponent(user.mosque_id),{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(live)setData(d&&Array.isArray(d.slots)?d:false)}).catch(()=>{if(live)setData(prev=>prev||false)});
   return()=>{live=false}},[user.mosque_id,tick]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2600);return()=>clearTimeout(t)},[toast]);
  const today=beirutToday(),minute=beirutMinute(now);
  if(data===null)return <section className="sj-hero sj-teacher sj-skeleton" aria-busy="true"/>;
- if(!data)return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Users size={22}/></span><span><b>حلقاتي</b><small>افتح لوحة المسجد: الحلقات والطلاب.</small></span><ChevronLeft size={18}/></a>;
+ if(!data)return <><StaffTools user={user} onOpen={panel.open}/>{panel.view}</>;
  const slots:Row[]=data.slots||[],students:Row[]=data.students||[],evals:Row=data.evaluations||{},replies:Row=data.responses||{};
  const studentOf=(id:string)=>students.find(s=>s.id===id);
  const active=(id:string)=>studentOf(id)?.status!=='inactive';
@@ -155,19 +157,19 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
  const people=new Set(slots.map(s=>s.student_id).filter(active)).size;
  const dueNow=todays.find(s=>s.can_evaluate&&s.minute<=minute&&!evals[s.id+':'+today]&&replies[s.id+':'+today]?.status!=='excused');
  const heroSlot=dueNow||next;
- const state=(s:Row,d:string)=>{const e=evals[s.id+':'+d],r=replies[s.id+':'+d];return e?.no_show?['ما حضر','warn']:e?.approved?['معتمد','ok']:e?['مقيّم','ok']:r?.status==='excused'?['معتذر','warn']:d===today&&s.minute>minute?[r?.status==='confirmed'?'أكّد':'لسّا','']:['بدها تقييم','due']};
+ const state=(s:Row,d:string)=>{const e=evals[s.id+':'+d],r=replies[s.id+':'+d];return e?.no_show?['لم يحضر','warn']:e?.approved?['معتمد','ok']:e?['مقيّم','ok']:r?.status==='excused'?['معتذر','warn']:d===today&&s.minute>minute?[r?.status==='confirmed'?'أكّد حضوره':'لم يردّ','']:['يحتاج تقييمًا','due']};
  const session=open&&slots.find(s=>s.id===open.id);
  return <>
   <section className="sj-hero sj-teacher" aria-label="موعدك القادم">
    <span className="sj-hero-rays" aria-hidden="true"/>
-   <div className="sj-hero-head"><span>{dueNow?'جلسة هلّق':next?'موعد التسميع القادم · اليوم':'التسميع الفردي'}</span><small>{ar(todays.length)} مواعيد اليوم</small></div>
-   {heroSlot?<><div className="sj-hero-main"><h2>{name(heroSlot.student_id)}</h2><strong><bdi>{clock(heroSlot.minute)}</bdi></strong></div><p className="sj-hero-wait">{heroSlot.minute<=minute?'هلّق':wait(heroSlot.minute-minute)}</p></>
-    :<div className="sj-hero-main"><h2>ما في مواعيد باقية اليوم</h2></div>}
-   {heroSlot?<button type="button" className="sj-hero-btn" onClick={()=>setOpen({id:heroSlot.id,day:today})}><CalendarCheck size={18}/>{dueNow?'سجّل الجلسة':'افتح الجلسة'}</button>
-    :<a className="sj-hero-btn" href="/?go=individual-recitation"><CalendarCheck size={18}/>كل المواعيد</a>}
+   <div className="sj-hero-head"><span>{dueNow?'الجلسة الآن':next?'موعد التسميع القادم · اليوم':'التسميع الفردي'}</span><small>مواعيد اليوم: {ar(todays.length)}</small></div>
+   {heroSlot?<><div className="sj-hero-main"><h2>{name(heroSlot.student_id)}</h2><strong><bdi>{clock(heroSlot.minute)}</bdi></strong></div><p className="sj-hero-wait">{heroSlot.minute<=minute?'الآن':wait(heroSlot.minute-minute)}</p></>
+    :<div className="sj-hero-main"><h2>لا توجد مواعيد متبقية اليوم</h2></div>}
+   {heroSlot?<button type="button" className="sj-hero-btn" onClick={()=>setOpen({id:heroSlot.id,day:today})}><CalendarCheck size={18}/>{dueNow?'ابدأ التقييم':'افتح الجلسة'}</button>
+    :<button type="button" className="sj-hero-btn" onClick={()=>panel.open('individual-recitation')}><CalendarCheck size={18}/>كل المواعيد</button>}
   </section>
   <div className="sj-duo">
-   <a className="sj-glass sj-stat" href="/?go=individual-recitation"><strong>{ar(people)}</strong><span>طلابي</span></a>
+   <button type="button" className="sj-glass sj-stat" onClick={()=>panel.open('students')}><strong>{ar(people)}</strong><span>طلابي</span></button>
    <div className={'sj-glass sj-stat '+(follow.length?'warn':'')}><strong>{ar(follow.length)}</strong><span>بلا تقييم</span></div>
   </div>
   {todays.length>0&&<section className="sj-glass sj-card">
@@ -176,9 +178,10 @@ function TeacherToday({user,now}:{user:NonNullable<AppUser>;now:number}){
   </section>}
   {follow.length>0&&<section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>جلسات بلا تقييم</h3><AlertCircle size={18}/></div>
-   <ul className="sj-list">{follow.slice(0,5).map(({slot,day})=><li key={slot.id+day}><button type="button" onClick={()=>setOpen({id:slot.id,day})}><span className="sj-avatar">{name(slot.student_id)[0]}</span><span><b>{name(slot.student_id)}</b><small>{new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'})} · <bdi>{clock(slot.minute)}</bdi></small></span><em className="sj-tag due">قيّم</em><ChevronLeft size={16}/></button></li>)}</ul>
+   <ul className="sj-list">{follow.slice(0,5).map(({slot,day})=><li key={slot.id+day}><button type="button" onClick={()=>setOpen({id:slot.id,day})}><span className="sj-avatar">{name(slot.student_id)[0]}</span><span><b>{name(slot.student_id)}</b><small>{new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long'})} · <bdi>{clock(slot.minute)}</bdi></small></span><em className="sj-tag due">ابدأ التقييم</em><ChevronLeft size={16}/></button></li>)}</ul>
   </section>}
-  <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Flame size={20}/></span><span><b>لوحة المسجد</b><small>الحلقات، الطلاب، والمواعيد.</small></span><ChevronLeft size={18}/></a>
+  <StaffTools user={user} onOpen={panel.open}/>
+  {panel.view}
   {session&&open&&user.mosque_id&&<RecitationSession mosque={user.mosque_id} role={user.role} slot={session} day={open.day} student={studentOf(session.student_id)||{name:'طالب'}} data={data} onClose={()=>setOpen(null)} onSaved={msg=>{setToast(msg);setTick(n=>n+1)}}/>}
   {toast&&<Layer><div className="sj-toast" role="status">{toast}</div></Layer>}
  </>;
