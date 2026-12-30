@@ -12,6 +12,10 @@ on:
         description: Commit or branch to deploy
         required: true
         default: main
+      migration:
+        description: Optional SQL file to apply first, for example deployment/supabase/007_member_accounts.sql
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -52,6 +56,19 @@ jobs:
           name: live-backend-before-${{ github.run_id }}
           path: /tmp/live
           retention-days: 90
+
+      - name: Apply the database change (only when a migration file is given)
+        if: ${{ inputs.migration != '' }}
+        env:
+          MIGRATION: ${{ inputs.migration }}
+        run: |
+          echo "$MIGRATION" | grep -qE '^deployment/supabase/[0-9]{3}_[a-z_]+\.sql$' || { echo "Migration must be a file in deployment/supabase/"; exit 1; }
+          test -f "$MIGRATION" || { echo "No such file: $MIGRATION"; exit 1; }
+          jq -Rs '{query: .}' "$MIGRATION" > /tmp/query.json
+          code=$(curl -s -o /tmp/query-out -w '%{http_code}' -X POST "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/query.json)
+          cat /tmp/query-out; echo
+          case "$code" in 2*) echo "Applied $MIGRATION";; *) echo "Migration failed with $code. Nothing was deployed."; exit 1;; esac
 
       - name: Read the key hash from the live backend
         run: |

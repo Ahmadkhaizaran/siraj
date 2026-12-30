@@ -25,9 +25,11 @@ const TOOLS:[ToolKey,string,string,any,string][]=[
  ['calendar','التقويم والنشاطات','مواعيد اللقاءات والنشاطات والمناسبات.',CalendarDays,'rose'],
  ['about','هدفنا من سراج','من نحن، ولماذا سراج، ولمن صُمّمت.',Landmark,'gold'],
 ];
-export default function IslamicTools({initialTool,userId,children,onBack}:{initialTool?:ToolKey;userId?:string;children?:ReactNode;onBack?:()=>void}){
+/** `only` limits the hub to some tools: the dashboards keep the mosque's calendar and «هدفنا من سراج», and the
+ * worship tools (mushaf, adhkar, tasbeeh, qibla…) live in the app outside. */
+export default function IslamicTools({initialTool,userId,children,onBack,only}:{initialTool?:ToolKey;userId?:string;children?:ReactNode;onBack?:()=>void;only?:ToolKey[]}){
  const allowed=useServiceAccess();
- const can=(t:ToolKey)=>t==='tasbeeh'?allowed('adhkar'):SERVICE_TOOLS.includes(t)?allowed(t as any):true;
+ const can=(t:ToolKey)=>(only?only.includes(t):true)&&(t==='tasbeeh'?allowed('adhkar'):SERVICE_TOOLS.includes(t)?allowed(t as any):true);
  const [tool,setTool]=useState<ToolKey|null>(initialTool||null);
  useEffect(()=>{if(tool&&!can(tool))setTool(null)},[tool,allowed]);
  const body=(t:ToolKey)=>t==='quran'?<QuranReader/>:t==='calendar'?<CommunityCalendar/>:t==='adhkar'?<Adhkar userId={userId}/>:t==='tasbeeh'?<Tasbeeh userId={userId}/>:t==='qibla'?<Qibla/>:t==='prayers'?<PrayerTimesTool/>:t==='fasting'?<FastingCalendar/>:t==='hijri'?<HijriCalendar/>:t==='umrah'?<UmrahGuide userId={userId}/>:<AboutSiraj/>;

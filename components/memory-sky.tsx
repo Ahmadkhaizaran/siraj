@@ -11,8 +11,8 @@ export default function MemorySky({memory}:{memory:{surah:number;ranges:Range[]}
  const [sel,setSel]=useState(first.id);const star=stars[sel-1];
  const full=stars.filter(s=>s.state==='full').length,ayat=stars.reduce((n,s)=>n+Math.min(s.n,s.count),0);
  return <section className="memory-sky" aria-label="سماء حفظي">
-  <div className="memory-sky-head"><div><span className="eyebrow">سماء حفظي</span><h3>كل سورة نجمة</h3></div><p><strong>{ar(full)}</strong> سورة مضوية · <strong>{ar(ayat)}</strong> آية</p></div>
+  <div className="memory-sky-head"><div><span className="eyebrow">سماء حفظي</span><h3>كل سورة نجمة</h3></div><p><strong>{ar(full)}</strong> سورة مضيئة · <strong>{ar(ayat)}</strong> آية</p></div>
   <div className="memory-sky-field">{stars.map(s=><button type="button" key={s.id} className={'sky-star '+s.state+(s.id===sel?' selected':'')} style={{left:s.x+'%',top:s.y+'%'}} aria-label={'سورة '+s.name+(s.state==='full'?'، محفوظة كاملة':s.state==='part'?'، محفوظ منها '+ar(s.n)+' من '+ar(s.count):'')} aria-pressed={s.id===sel} onClick={()=>setSel(s.id)}/>)}</div>
-  <div className="memory-sky-card" aria-live="polite"><strong>سورة {star.name}</strong><span>{star.state==='full'?'محفوظة كاملة · '+ar(star.count)+' آية':star.state==='part'?'حافظ '+ar(star.n)+' من '+ar(star.count)+' آية · كمّلها لتضوي':'لسّا ما بلّشت فيها · '+ar(star.count)+' آية'}</span></div>
+  <div className="memory-sky-card" aria-live="polite"><strong>سورة {star.name}</strong><span>{star.state==='full'?'محفوظة كاملة · '+ar(star.count)+' آية':star.state==='part'?'حافظ '+ar(star.n)+' من '+ar(star.count)+' آية · أكملها لتضيء':'لم تبدأ بها بعد · '+ar(star.count)+' آية'}</span></div>
  </section>;
 }

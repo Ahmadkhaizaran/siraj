@@ -4,7 +4,7 @@ import {BookOpen,ChevronLeft,ChevronRight,Minus,Plus,EyeOff,Eye,BookmarkCheck,Pl
 import {SURAHS,JUZ_STARTS,juzFor} from '../lib/quran';
 const n=(v:number)=>new Intl.NumberFormat('ar-LB').format(v);
 /** Recitations served per ayah by EveryAyah (everyayah.com). Played in the reader's browser; nothing is stored by Siraj. */
-const RECITERS:[string,string][]=[['Husary_128kbps','محمود خليل الحصري'],['Husary_Muallim_128kbps','الحصري · المصحف المعلّم'],['Minshawy_Murattal_128kbps','محمد صدّيق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد'],['Alafasy_128kbps','مشاري راشد العفاسي']];
+const RECITERS:[string,string][]=[['Husary_128kbps','محمود خليل الحصري'],['Husary_Muallim_128kbps','الحصري · المصحف المعلّم'],['Minshawy_Murattal_128kbps','محمد صدّيق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبد الباسط عبد الصمد']];
 const ayahAudio=(reciter:string,surah:number,ayah:number)=>`https://everyayah.com/data/${reciter}/${String(surah).padStart(3,'0')}${String(ayah).padStart(3,'0')}.mp3`;
 export default function QuranReader(){
  const [quran,setQuran]=useState<any>(null),[error,setError]=useState(''),[surah,setSurah]=useState(1),[juz,setJuz]=useState(0),[size,setSize]=useState(30),[query,setQuery]=useState(''),[retry,setRetry]=useState(0);
