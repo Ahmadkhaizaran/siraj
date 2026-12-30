@@ -1,18 +1,18 @@
 'use client';
 import {useState,useEffect} from 'react';
-import {LogIn,LogOut,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Compass,Volume2,VolumeX,Languages,MailPlus,BadgeCheck,Settings} from 'lucide-react';
+import {LogIn,LogOut,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Volume2,VolumeX,Languages,MailPlus,BadgeCheck,Settings,UserX} from 'lucide-react';
 import {EmailSheet} from './email-account';
 import {StudentRows,type StudentPage} from './student-space';
 import {LangChips,pickLang,versionLabel} from './welcome';
-import {fx,soundOn,setSoundOn} from './feedback';
 import {CITIES} from '../../lib/prayer-calc';
 import {type MeState} from '../../lib/siraj-me';
 import {PasswordField} from './password-field';
-import {SirajMark,type AppUser} from './shared';
+import {SirajMark,Sheet,type AppUser} from './shared';
+import {LANGS} from '../../lib/i18n';
 
 const ROLE:Record<string,string>={student:'طالب',teacher:'معلّم',supervisor:'مشرف',primary:'المشرف الأساسي',admin:'مدير المنصّة',platform_supervisor:'مشرف المنصّة',member:'حساب شخصي'};
 export function AccountTab({me,user,update,reset,openQibla,openSettings,openStudent}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;reset:()=>void;openQibla:()=>void;openSettings:()=>void;openStudent:(p:StudentPage)=>void}){
- const [locating,setLocating]=useState(''),[name,setName]=useState(me.name||''),[sure,setSure]=useState(false),[sheet,setSheet]=useState<'signup'|'login'|null>(null);
+ const [locating,setLocating]=useState(''),[name,setName]=useState(user?.name||me.name||''),[sheet,setSheet]=useState<'signup'|'login'|null>(null),[langOpen,setLangOpen]=useState(false);
  const member=user?.role==='member',personal=!user||member;
  // A link with ?signin=1 (sent with someone's sign-in details) opens the one sign-in sheet.
  useEffect(()=>{const q=new URLSearchParams(location.search);if(q.get('signin')==='1'){q.delete('signin');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));if(!user||member)setSheet('login')}},[]);
@@ -28,21 +28,20 @@ export function AccountTab({me,user,update,reset,openQibla,openSettings,openStud
   </section>
   {member?<MemberCard/>:user?.role==='student'?<StudentRows onOpen={openStudent}/>:user?<a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>لوحة سراج</b><small>حلقاتك وإدارة المسجد</small></span><ChevronLeft size={18}/></a>
   :<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('login')}><span className="sj-join-icon"><LogIn size={20}/></span><span><b>ادخل بحسابك</b><small>حساب بالإيميل، أو حساب مسجدك لتتابع حلقتك.</small></span><ChevronLeft size={18}/></button>}
-  {!user&&<section className="sj-glass sj-card"><div className="sj-card-head"><h3>شو منناديك؟</h3></div><label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} onBlur={()=>update(s=>({...s,name:name.trim().slice(0,40)||undefined}))} placeholder="اسمك (اختياري)" aria-label="اسمك"/></label></section>}
+  {personal&&<section className="sj-glass sj-card"><div className="sj-card-head"><h3>الاسم</h3></div><label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} onBlur={()=>{const n=name.trim().slice(0,60);update(s=>({...s,name:n||undefined}));if(member&&n&&n!==user?.name)fetch('/api/account/name',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})}).catch(()=>{})}} placeholder="أدخل اسمك" aria-label="الاسم" autoComplete="name"/></label></section>}
   {personal&&<section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>مواقيت الصلاة</h3><MapPin size={18}/></div>
    <div className="sj-chips">{CITIES.map(c=><button key={c.id} type="button" className={me.city===c.id?'on':''} onClick={()=>update(s=>({...s,city:c.id}))}>{c.name}</button>)}<button type="button" className={me.city==='here'?'on':''} onClick={locate}><LocateFixed size={15}/>موقعي</button></div>
-   <p className="sj-hint">{locating||'المواقيت محسوبة على الجهاز وتقريبية. لما تدخل بحساب مسجدك بتطلعلك مواقيت مسجدك.'}</p>
+   <p className="sj-hint">{locating||'المواقيت محسوبة على الجهاز وتقريبية. إذا دخلت بحساب مسجدك تظهر لك مواقيت مسجدك.'}</p>
   </section>}
-  <section className="sj-glass sj-card"><div className="sj-card-head"><h3>اللغة</h3><Languages size={18}/></div><LangChips value={me.lang||'ar'} onPick={l=>pickLang(update,l)}/></section>
-  {!user&&<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('signup')}><span className="sj-join-icon"><MailPlus size={20}/></span><span><b>احفظ سجلّك بحساب</b><small>حساب بالإيميل وكلمة سر، وسجلّك بيضلّ معك على أي جهاز.</small></span><ChevronLeft size={18}/></button>}
-  <SoundRow/>
-  <button type="button" className="sj-glass sj-card sj-join" onClick={openSettings}><span className="sj-join-icon"><Settings size={20}/></span><span><b>الإعدادات</b><small>المظهر وحجم النص، الجهاز، وعن سراج</small></span><ChevronLeft size={18}/></button>
-  <button type="button" className="sj-glass sj-card sj-join" onClick={openQibla}><span className="sj-join-icon"><Compass size={20}/></span><span><b>اتجاه القبلة</b><small>بوصلة بتدلّك عالكعبة من مكانك</small></span><ChevronLeft size={18}/></button>
-  <button type="button" className="sj-btn danger wide" onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);reset()}}><Trash2 size={16}/>{sure?'متأكد؟ كبوس كمان مرّة، ما بيرجع':'امسح سجلّي من هالجهاز'}</button>
-  {member&&<MemberDanger/>}
+  <button type="button" className="sj-glass sj-card sj-join" onClick={()=>setLangOpen(true)}><span className="sj-join-icon"><Languages size={20}/></span><span><b>اللغة</b><small data-keep>{LANGS.find(l=>l.code===(me.lang||'ar'))?.name}</small></span><ChevronLeft size={18}/></button>
+  {!user&&<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('signup')}><span className="sj-join-icon"><MailPlus size={20}/></span><span><b>احفظ سجلّك بحساب</b><small>بالبريد الإلكتروني وكلمة المرور، ويبقى سجلّك معك على كل أجهزتك.</small></span><ChevronLeft size={18}/></button>}
+  <button type="button" className="sj-glass sj-card sj-join" onClick={openSettings}><span className="sj-join-icon"><Settings size={20}/></span><span><b>الإعدادات</b><small>المظهر وحجم النص والأصوات والجهاز</small></span><ChevronLeft size={18}/></button>
+  {!user&&<ClearDevice reset={reset}/>}
+  {member&&<MemberDanger reset={reset}/>}
   <p className="sj-source">{versionLabel()}</p>
   {sheet&&<EmailSheet start={sheet} name={me.name} onClose={()=>setSheet(null)}/>}
+  {langOpen&&<Sheet title="اللغة" onClose={()=>setLangOpen(false)}><div className="sj-tool-body"><LangChips value={me.lang||'ar'} onPick={l=>pickLang(update,l)}/><p className="sj-hint">يبقى القرآن والأذكار بالعربية.</p></div></Sheet>}
  </div>;
 }
 
@@ -55,27 +54,36 @@ function MemberCard(){
   <button type="button" className="sj-btn ghost" onClick={out}><LogOut size={16}/>اطلع</button></section>;
 }
 
-/** Deleting a personal account asks for its password; the log on the server goes with it. */
-function MemberDanger(){
- const [open,setOpen]=useState(false),[pw,setPw]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const remove=async()=>{if(busy)return;setBusy(true);setError('');
-  try{const r=await fetch('/api/account/delete',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
-   if(!r.ok){const d:any=await r.json().catch(()=>({}));throw new Error(String(d?.error||'صار خطأ. جرّب كمان مرّة.'))}
-   location.replace('/app?tab=me')}catch(e){setError((e as Error).message);setBusy(false)}};
- if(!open)return <button type="button" className="sj-btn ghost wide" onClick={()=>setOpen(true)}><Trash2 size={16}/>امسح حسابي</button>;
- return <section className="sj-glass sj-card"><div className="sj-card-head"><h3>امسح حسابي</h3></div>
-  <p className="sj-hint">بينمسح الحساب وسجلّك المحفوظ فيه. اكتب كلمة السر لتأكّد.</p>
-  <PasswordField value={pw} onChange={e=>setPw(e.target.value)} placeholder="كلمة السر" aria-label="كلمة السر" autoComplete="current-password"/>
-  {error&&<p className="sj-email-error" role="alert">{error}</p>}
-  <div className="sj-account-actions"><button type="button" className="sj-btn danger" disabled={busy||!pw} onClick={remove}>امسح الحساب نهائيًا</button><button type="button" className="sj-btn ghost" onClick={()=>{setOpen(false);setPw('');setError('')}}>رجوع</button></div>
+const REASONS=['لم أعد أرغب في استخدام سراج','أريد أن أبدأ من جديد','سأستخدم حسابًا','سبب آخر'];
+/** A guest clears this device's record: an explicit confirmation, with an optional reason (kept nowhere, it only helps the person decide). */
+function ClearDevice({reset}:{reset:()=>void}){
+ const [open,setOpen]=useState(false),[why,setWhy]=useState('');
+ if(!open)return <button type="button" className="sj-btn ghost wide sj-danger-text" onClick={()=>setOpen(true)}><Trash2 size={16}/>مسح سجلي من هذا الجهاز</button>;
+ return <section className="sj-glass sj-card sj-danger-card"><div className="sj-card-head"><h3>مسح سجلك من هذا الجهاز</h3></div>
+  <p className="sj-hint">ما سبب المسح؟</p>
+  <div className="sj-chips">{REASONS.map(r=><button key={r} type="button" className={why===r?'on':''} aria-pressed={why===r} onClick={()=>setWhy(r)}>{r}</button>)}</div>
+  <p className="sj-hint">سيُمسح سجل صلاتك وصيامك ووردك ونقاطك من هذا الجهاز، ولا يمكن استرجاعه.</p>
+  <div className="sj-account-actions"><button type="button" className="sj-btn danger" disabled={!why} onClick={()=>{reset();setOpen(false);setWhy('')}}>نعم، امسح سجلي</button><button type="button" className="sj-btn ghost" onClick={()=>{setOpen(false);setWhy('')}}>تراجع</button></div>
  </section>;
 }
 
-function SoundRow(){
- const [on,setOn]=useState(()=>typeof window==='undefined'?true:soundOn());
- return <section className="sj-glass sj-card sj-sound-row">
-  <span className="sj-join-icon">{on?<Volume2 size={20}/>:<VolumeX size={20}/>}</span>
-  <span><b>الأصوات</b><small>رنّة لما تخلّص ذكر، أو تثبت عالقبلة</small></span>
-  <button type="button" className={'sj-switch '+(on?'on':'')} role="switch" aria-checked={on} aria-label="الأصوات" onClick={()=>{const v=!on;setOn(v);setSoundOn(v);if(v)fx('done')}}><span/></button>
+/** A personal account: «مسح سجلي» empties the record (here and in the account); «حذف حسابي» asks for the password. */
+function MemberDanger({reset}:{reset:()=>void}){
+ const [open,setOpen]=useState<''|'clear'|'delete'>(''),[pw,setPw]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const remove=async()=>{if(busy)return;setBusy(true);setError('');
+  try{const r=await fetch('/api/account/delete',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+   if(!r.ok){const d:any=await r.json().catch(()=>({}));throw new Error(String(d?.error||'حدث خطأ. حاول مرة أخرى.'))}
+   location.replace('/app?tab=me')}catch(e){setError((e as Error).message);setBusy(false)}};
+ const close=()=>{setOpen('');setPw('');setError('')};
+ if(!open)return <div className="sj-account-actions"><button type="button" className="sj-btn ghost sj-danger-text" onClick={()=>setOpen('clear')}><Trash2 size={16}/>مسح سجلي</button><button type="button" className="sj-btn ghost sj-danger-text" onClick={()=>setOpen('delete')}><UserX size={16}/>حذف حسابي</button></div>;
+ if(open==='clear')return <section className="sj-glass sj-card sj-danger-card"><div className="sj-card-head"><h3>مسح سجلي</h3></div>
+  <p className="sj-hint">سيُمسح سجل صلاتك وصيامك ووردك ونقاطك من حسابك ومن هذا الجهاز، ويبقى حسابك.</p>
+  <div className="sj-account-actions"><button type="button" className="sj-btn danger" onClick={()=>{reset();close()}}>نعم، امسح سجلي</button><button type="button" className="sj-btn ghost" onClick={close}>تراجع</button></div></section>;
+ return <section className="sj-glass sj-card sj-danger-card"><div className="sj-card-head"><h3>حذف حسابي</h3></div>
+  <p className="sj-hint">سيُحذف حسابك وسجلّك المحفوظ فيه. اكتب كلمة المرور للتأكيد.</p>
+  <PasswordField value={pw} onChange={e=>setPw(e.target.value)} placeholder="كلمة المرور" aria-label="كلمة المرور" autoComplete="current-password"/>
+  {error&&<p className="sj-email-error" role="alert">{error}</p>}
+  <div className="sj-account-actions"><button type="button" className="sj-btn danger" disabled={busy||!pw} onClick={remove}>احذف حسابي</button><button type="button" className="sj-btn ghost" onClick={close}>تراجع</button></div>
  </section>;
 }
+

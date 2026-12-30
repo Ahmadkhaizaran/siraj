@@ -5,11 +5,12 @@
  * personal log, so it follows a signed-in account to other devices.
  */
 import {useEffect,useState,type ReactNode} from 'react';
-import {Sun,Fingerprint,Palette,Library,Headphones,Bell,Star,Headset,AtSign,ChevronLeft,Sparkles} from 'lucide-react';
+import {Sun,Fingerprint,Palette,Library,Headphones,Bell,ChevronLeft,Sparkles,Volume2,Target} from 'lucide-react';
 import {type MeState} from '../../lib/siraj-me';
 import {hijriParts} from '../../lib/islamic-calendar';
 import {Sheet,Segmented} from './shared';
-import {fx} from './feedback';
+import {fx,soundOn,setSoundOn} from './feedback';
+import {GoalSheet} from './goal';
 
 export type Look='white'|'cream'|'night'|'phone';
 export type UiSize='phone'|'small'|'normal'|'large'|'larger';
@@ -55,7 +56,7 @@ export async function unlock(){const id=lockId();if(!id)return true;
 export function SettingsSheet({me,update,onClose,openRecitations}:{me:MeState;update:(fn:(s:MeState)=>MeState)=>void;onClose:()=>void;openRecitations:()=>void}){
  const set=<K extends keyof MeState>(k:K,v:MeState[K])=>{fx('mark');update(s=>({...s,[k]:v}))};
  const [lockOn,setLockOn]=useState(false),[lockMsg,setLockMsg]=useState(''),[canLock,setCanLock]=useState<boolean|null>(null);
- const [perm,setPerm]=useState<string>('');
+ const [perm,setPerm]=useState<string>(''),[sound,setSound]=useState(()=>typeof window==='undefined'?true:soundOn()),[goal,setGoal]=useState(false);
  useEffect(()=>{setLockOn(!!lockId());lockSupported().then(setCanLock);setPerm(typeof Notification==='undefined'?'none':Notification.permission)},[]);
  const toggleLock=async()=>{setLockMsg('');
   if(lockOn){if(!await unlock()){setLockMsg('لازم تفتح بالبصمة أو الرمز لتطفي القفل.');return}localStorage.removeItem(LOCK_KEY);setLockOn(false);fx('mark');return}
@@ -69,10 +70,11 @@ export function SettingsSheet({me,update,onClose,openRecitations}:{me:MeState;up
    <h3 className="sj-set-label">المظهر</h3>
    <section className="sj-glass sj-card sj-set-card">
     <p className="sj-set-name">الوضع</p>
-    <Segmented label="الوضع" value={me.look||'cream'} onChange={v=>set('look',v)} options={[['white','أبيض'],['cream','كريمي'],['night','ليلي'],['phone','كهاتفي']]}/>
+    <Segmented label="الوضع" value={me.look||'cream'} onChange={v=>set('look',v)} options={[['phone','حسب الهاتف'],['night','ليلي'],['cream','كريمي'],['white','أبيض']]}/>
     <p className="sj-set-name">حجم النص</p>
-    <Segmented label="حجم النص" value={size} onChange={v=>set('uiSize',v)} options={[['phone','كهاتفي'],['small','صغير'],['normal','عادي'],['large','كبير'],['larger','أكبر']]}/>
+    <Segmented label="حجم النص" value={size} onChange={v=>set('uiSize',v)} options={[['phone','حسب الهاتف'],['small','صغير'],['normal','عادي'],['large','كبير'],['larger','أكبر']]}/>
     <p className="sj-set-preview">هيك بيبيّن النص بسراج. للمصحف حجم خط لحاله من جوّا المصحف.</p>
+    <Row icon={<Volume2 size={20}/>} title="الأصوات" sub="رنّة عند إتمام الذكر، وعند التوجّه إلى القبلة"><Switch on={sound} label="الأصوات" onChange={v=>{setSound(v);setSoundOn(v);if(v)fx('done')}}/></Row>
     <Row icon={<Sparkles size={20}/>} title="زينة المواسم" sub="تهنئة وزينة خفيفة برمضان والعيدين والعشر، على «اليوم»"><Switch on={me.seasonal!==false} label="زينة المواسم" onChange={v=>set('seasonal',v)}/></Row>
    </section>
 
@@ -92,11 +94,10 @@ export function SettingsSheet({me,update,onClose,openRecitations}:{me:MeState;up
 
    <h3 className="sj-set-label">عن سراج</h3>
    <section className="sj-glass sj-card sj-set-card">
-    <Row icon={<Star size={20}/>} title="قيّم سراج" sub="رأيك على Google Play بيدلّ غيرك على سراج"><span className="sj-soon">قريبًا</span></Row>
-    <Row icon={<Headset size={20}/>} title="المساعدة والتواصل" sub="أجوبة سريعة، وراسلنا عالواتساب أو الإيميل"><span className="sj-soon">قريبًا</span></Row>
-    <div className="sj-set-row"><span className="sj-set-icon"><AtSign size={20}/></span><span><b>تابع سراج</b><small>فيسبوك، إنستغرام، ثريدز، تيك توك: قريبًا</small></span></div>
+    <Row icon={<Target size={20}/>} title="هدفنا من سراج" sub="لماذا بدأنا سراج، وإلى أين نمضي" onClick={()=>setGoal(true)}><ChevronLeft size={18}/></Row>
    </section>
   </div>
+  {goal&&<GoalSheet onClose={()=>setGoal(false)}/>}
  </Sheet>;
 }
 

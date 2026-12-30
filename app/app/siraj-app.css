@@ -824,3 +824,15 @@ html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-index button{min-height:58px}
 .sj-quick button.gold{order:-1}
 .sj-app .memory-sky{border-radius:24px}
+
+/* Dec 30 part 5: حسابي, settings, goal page */
+.sj-danger-text{color:#A23A2A}
+.sj-danger-card{border:1px solid rgba(162,58,42,.25)}
+.sj-goal{display:grid;gap:14px;padding:8px 22px 60px;max-width:560px;margin:0 auto;text-align:center}
+.sj-goal-art{margin:0 auto;width:min(100%,320px)}
+.sj-goal-art svg{width:100%;height:auto;display:block}
+.sj-goal h2{font-family:'Tajawal','IBM Plex Sans Arabic',sans-serif;font-weight:800;font-size:28px;color:var(--cedar)}
+.sj-goal p{font-size:15px;line-height:1.9;color:var(--text)}
+.sj-goal blockquote{font-family:'Amiri Quran','Amiri',serif;font-size:24px;color:var(--gold-2);display:grid;gap:4px}
+.sj-goal cite{font-family:inherit;font-style:normal;font-size:12px;color:var(--faint)}
+.sj-app.look-night .sj-goal h2{color:var(--gold)}
