@@ -126,7 +126,7 @@ function FastingCard({me,day,today,update}:{me:MeState;day:DayLog;today:string;u
 function MosqueCard({user,now}:{user:AppUser;now:number}){
  if(!user)return <SaveCard/>;
  if(user.role==='member')return <MosqueJoin/>;
- if(user.role==='student')return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><GraduationCap size={22}/></span><span><b>حلقتي</b><small>مواعيدك، تسميعك، وإنجازك بالحلقة.</small></span><ChevronLeft size={18}/></a>;
+ if(user.role==='student')return null;
  if(['primary','supervisor','teacher'].includes(user.role))return <TeacherToday user={user} now={now}/>;
  return <a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><Users size={22}/></span><span><b>إدارة المنصّة</b><small>افتح لوحة سراج.</small></span><ChevronLeft size={18}/></a>;
 }
@@ -221,11 +221,11 @@ function leftLabel(ms:number){
  return days&&hours?`${d} و${h}`:days?d:h;
 }
 function StudentWeek({now}:{now:number}){
- const [circles,setCircles]=useState<CircleAppt[]|null>(null),[slots,setSlots]=useState<StudentSlot[]|null>(null);
+ const [circles,setCircles]=useState<CircleAppt[]|null>(null),[slots,setSlots]=useState<StudentSlot[]|null>(null),[replies,setReplies]=useState<Record<string,Reply>>({}),[mosque,setMosque]=useState('');
  useEffect(()=>{let live=true;
   fetch('/api/student-circle-appointments',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{if(live)setCircles(Array.isArray(d?.appointments)?d.appointments:[])}).catch(()=>{if(live)setCircles([])});
-  fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{const m=d?.user?.mosque_id;if(!m){if(live)setSlots([]);return null}
-   return fetch('/api/individual-recitation?mosque='+encodeURIComponent(m),{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((x:any)=>{if(live)setSlots(Array.isArray(x?.slots)?x.slots:[])})}).catch(()=>{if(live)setSlots([])});
+  fetch('/api/auth/status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:any)=>{const m=d?.user?.mosque_id;if(!m){if(live)setSlots([]);return null}if(live)setMosque(m);
+   return fetch('/api/individual-recitation?mosque='+encodeURIComponent(m),{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then((x:any)=>{if(live){setSlots(Array.isArray(x?.slots)?x.slots:[]);setReplies(x?.responses&&typeof x.responses==='object'?x.responses:{})}})}).catch(()=>{if(live)setSlots([])});
   return()=>{live=false}},[]);
  if(circles===null||slots===null)return null;
  const week=addDays(beirutToday(),7);
@@ -238,15 +238,47 @@ function StudentWeek({now}:{now:number}){
    <p className="sj-study-when"><b>{weekday(recite.day)}</b> <bdi>{clock24(recite.slot.minute)}</bdi></p>
    {recite.slot.teacher_name&&<p className="sj-study-who">مع {recite.slot.teacher_name}</p>}
    <span className="sj-pill gold">بعد {leftLabel(recite.at-now)}</span>
+   <RecitationReply mosque={mosque} slot={recite.slot} day={recite.day} at={recite.at} now={now} reply={replies[recite.slot.id+':'+recite.day]} onSaved={r=>setReplies(x=>({...x,[recite.slot.id+':'+recite.day]:r}))}/>
   </section>}
   {halaqat.length>0&&<section className="sj-glass sj-card sj-study-card">
-   <div className="sj-card-head"><h3>حلقاتك لهذا الأسبوع</h3><UsersRound size={18}/></div>
+   <div className="sj-card-head"><h3>حلقاتك هذا الأسبوع</h3><UsersRound size={18}/></div>
    <ul className="sj-study-list">{halaqat.slice(0,4).map(c=>{const at=c.minute!==null?beirutStart(c.day!,c.minute):null;return <li key={c.id}>
     <b>{c.name}</b>
     <small>{weekday(c.day!)}{c.minute!==null&&<> <bdi>{clock24(c.minute)}</bdi></>}{c.teacher_name&&<> · {c.teacher_name}</>}</small>
     {at!==null&&<em>بعد {leftLabel(at-now)}</em>}
    </li>})}</ul>
   </section>}
+ </div>;
+}
+
+type Reply={status:'confirmed'|'excused';changes_used?:number;reason?:string};
+const CHANGES=3;
+/**
+ * The student answers their next recitation: «أؤكّد حضوري» or «أعتذر» with a reason. The server keeps the rules
+ * (answers open three days before, three changes at most, no excuse in the last half hour); this card shows them.
+ */
+function RecitationReply({mosque,slot,day,at,now,reply,onSaved}:{mosque:string;slot:StudentSlot;day:string;at:number;now:number;reply?:Reply;onSaved:(r:Reply)=>void}){
+ const [excusing,setExcusing]=useState(false),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ if(!mosque||now>=at)return null;
+ if(day>addDays(beirutToday(),3))return <p className="sj-hint">يمكنك تأكيد حضورك أو الاعتذار قبل الموعد بثلاثة أيام.</p>;
+ const used=reply?.changes_used??0,left=CHANGES-used,locked=!!reply&&left<=0,lateExcuse=now>=at-30*60000;
+ const send=async(status:'confirmed'|'excused')=>{if(busy)return;setBusy(true);setError('');
+  try{const r=await fetch('/api/individual-recitation?mosque='+encodeURIComponent(mosque),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'respond',id:slot.id,day,status,...(status==='excused'?{reason:reason.trim()}:{})})});
+   const d:any=await r.json().catch(()=>({}));if(!r.ok)throw Error(String(d?.error||'تعذّر حفظ ردّك. حاول مرة أخرى.'));
+   onSaved({status,changes_used:typeof d?.reply?.changes_used==='number'?d.reply.changes_used:used+(reply?1:0),reason:status==='excused'?reason.trim():''});setExcusing(false);setReason('')}
+  catch(e){setError((e as Error).message)}finally{setBusy(false)}};
+ return <div className="sj-reply">
+  {reply&&<p className={'sj-reply-state '+reply.status}>{reply.status==='confirmed'?'أكّدت حضورك.':'اعتذرت عن هذا الموعد.'}</p>}
+  {excusing?<>
+   <label className="glass-input"><textarea value={reason} onChange={e=>setReason(e.target.value)} placeholder="اكتب سبب الاعتذار" aria-label="سبب الاعتذار" rows={2} maxLength={500}/></label>
+   <div className="sj-account-actions"><button type="button" className="sj-btn danger" disabled={busy||!reason.trim()} onClick={()=>send('excused')}>أرسل الاعتذار</button><button type="button" className="sj-btn ghost" onClick={()=>{setExcusing(false);setReason('')}}>تراجع</button></div>
+  </>:!locked&&<div className="sj-account-actions">
+   {reply?.status!=='confirmed'&&<button type="button" className="sj-btn" disabled={busy} onClick={()=>send('confirmed')}>أؤكّد حضوري</button>}
+   {reply?.status!=='excused'&&!lateExcuse&&<button type="button" className="sj-btn ghost" disabled={busy} onClick={()=>setExcusing(true)}>أعتذر</button>}
+  </div>}
+  {reply&&<p className="sj-hint">{locked?'استخدمت فرص تعديل الرد الثلاث. للتغيير، تواصل مع معلّمك.':`يمكنك تغيير ردّك ${left===1?'مرة واحدة':left===2?'مرتين':'ثلاث مرات'} بعد.`}</p>}
+  {lateExcuse&&reply?.status!=='excused'&&<p className="sj-hint">انتهت مهلة الاعتذار قبل الموعد بنصف ساعة. للاعتذار الآن، تواصل مع معلّمك.</p>}
+  {error&&<p className="sj-email-error" role="alert">{error}</p>}
  </div>;
 }
 

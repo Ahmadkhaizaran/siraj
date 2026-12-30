@@ -836,3 +836,22 @@ html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-goal blockquote{font-family:'Amiri Quran','Amiri',serif;font-size:24px;color:var(--gold-2);display:grid;gap:4px}
 .sj-goal cite{font-family:inherit;font-style:normal;font-size:12px;color:var(--faint)}
 .sj-app.look-night .sj-goal h2{color:var(--gold)}
+
+/* Dec 30 part 6: mosque student */
+.sj-reply{display:grid;gap:8px;margin-top:10px}
+.sj-reply textarea{width:100%;resize:vertical;min-height:58px;font:inherit;background:transparent;border:0;outline:0;color:inherit}
+.sj-reply-state{font-weight:700;font-size:14px}
+.sj-reply-state.confirmed{color:var(--cedar)}
+.sj-reply-state.excused{color:#A23A2A}
+.sj-app.look-night .sj-reply-state.confirmed{color:var(--gold)}
+.sj-mosque-id{display:flex;align-items:center;gap:14px}
+.sj-mosque-id-logo{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:rgba(16,77,64,.08);flex:none}
+.sj-mosque-id div{display:grid;gap:2px}
+.sj-mosque-id small{font-size:12px;color:var(--faint)}
+.sj-mosque-id b{font-family:'Tajawal','IBM Plex Sans Arabic',sans-serif;font-weight:800;font-size:18px}
+.sj-mosque-id span{font-size:13px;color:var(--faint)}
+.sj-facts{display:grid;gap:0;margin:4px 0 8px}
+.sj-facts div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(16,77,64,.08)}
+.sj-facts div:last-child{border-bottom:0}
+.sj-facts dt{color:var(--faint);font-size:14px}
+.sj-facts dd{font-weight:600;font-size:14px;text-align:end}

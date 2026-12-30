@@ -2,7 +2,7 @@
 import {useState,useEffect} from 'react';
 import {LogIn,LogOut,MapPin,LocateFixed,Trash2,ChevronLeft,ShieldCheck,Volume2,VolumeX,Languages,MailPlus,BadgeCheck,Settings,UserX} from 'lucide-react';
 import {EmailSheet} from './email-account';
-import {StudentRows,type StudentPage} from './student-space';
+import {StudentProfile,type StudentPage} from './student-space';
 import {LangChips,pickLang,versionLabel} from './welcome';
 import {CITIES} from '../../lib/prayer-calc';
 import {type MeState} from '../../lib/siraj-me';
@@ -26,7 +26,7 @@ export function AccountTab({me,user,update,reset,openQibla,openSettings,openStud
    <span className="sj-profile-mark">{display?display.trim()[0]:<SirajMark size={34} light/>}</span>
    <div><h2>{display||'زائر'}</h2><p>{user?ROLE[user.role]||'حساب سراج':'عم تتصفّح سراج زائر. سجلّك محفوظ على هالجهاز.'}</p></div>
   </section>
-  {member?<MemberCard/>:user?.role==='student'?<StudentRows onOpen={openStudent}/>:user?<a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>لوحة سراج</b><small>حلقاتك وإدارة المسجد</small></span><ChevronLeft size={18}/></a>
+  {member?<MemberCard/>:user?.role==='student'?<StudentProfile onOpen={openStudent}/>:user?<a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>لوحة سراج</b><small>حلقاتك وإدارة المسجد</small></span><ChevronLeft size={18}/></a>
   :<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('login')}><span className="sj-join-icon"><LogIn size={20}/></span><span><b>ادخل بحسابك</b><small>حساب بالإيميل، أو حساب مسجدك لتتابع حلقتك.</small></span><ChevronLeft size={18}/></button>}
   {personal&&<section className="sj-glass sj-card"><div className="sj-card-head"><h3>الاسم</h3></div><label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} onBlur={()=>{const n=name.trim().slice(0,60);update(s=>({...s,name:n||undefined}));if(member&&n&&n!==user?.name)fetch('/api/account/name',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})}).catch(()=>{})}} placeholder="أدخل اسمك" aria-label="الاسم" autoComplete="name"/></label></section>}
   {personal&&<section className="sj-glass sj-card">
