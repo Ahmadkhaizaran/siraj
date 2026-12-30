@@ -17,18 +17,18 @@ export function AccountTab({me,user,update,reset,openQibla,openSettings,openStud
  const member=user?.role==='member',personal=!user||member;
  // A link with ?signin=1 (sent with someone's sign-in details) opens the one sign-in sheet.
  useEffect(()=>{const q=new URLSearchParams(location.search);if(q.get('signin')==='1'){q.delete('signin');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));if(!user||member)setSheet('login')}},[]);
- const locate=()=>{if(!navigator.geolocation){setLocating('جهازك ما بيدعم تحديد الموقع');return}setLocating('عم نحدّد موقعك…');
-  navigator.geolocation.getCurrentPosition(p=>{update(s=>({...s,city:'here',coords:{lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)}}));setLocating('')},()=>setLocating('ما قدرنا نحدّد موقعك. اختار مدينة.'),{timeout:12000,maximumAge:3600000})};
+ const locate=()=>{if(!navigator.geolocation){setLocating('جهازك لا يدعم تحديد الموقع');return}setLocating('جارٍ تحديد موقعك…');
+  navigator.geolocation.getCurrentPosition(p=>{update(s=>({...s,city:'here',coords:{lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)}}));setLocating('')},()=>setLocating('تعذّر تحديد موقعك. اختر مدينة.'),{timeout:12000,maximumAge:3600000})};
  const display=user?.name||me.name||'';
  return <div className="sj-page">
   <header className="sj-top"><div><h1>حسابي</h1></div></header>
   <section className="sj-hero sj-profile">
    <span className="sj-hero-rays" aria-hidden="true"/>
    <span className="sj-profile-mark">{display?display.trim()[0]:<SirajMark size={34} light/>}</span>
-   <div><h2>{display||'زائر'}</h2><p>{user?ROLE[user.role]||'حساب سراج':'عم تتصفّح سراج زائر. سجلّك محفوظ على هالجهاز.'}</p></div>
+   <div><h2>{display||'زائر'}</h2><p>{user?ROLE[user.role]||'حساب سراج':'تتصفّح سراج زائرًا. سجلّك محفوظ على هذا الجهاز.'}</p></div>
   </section>
   {member?<MemberCard/>:user?.role==='student'?<StudentProfile onOpen={openStudent}/>:user&&['admin','platform_supervisor'].includes(user.role)?<a className="sj-glass sj-card sj-join" href="/?home=1"><span className="sj-join-icon"><ShieldCheck size={20}/></span><span><b>إدارة المنصّة</b><small>المساجد والحسابات والتواصل</small></span><ChevronLeft size={18}/></a>:user?<SignOut/>
-  :<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('login')}><span className="sj-join-icon"><LogIn size={20}/></span><span><b>ادخل بحسابك</b><small>حساب بالإيميل، أو حساب مسجدك لتتابع حلقتك.</small></span><ChevronLeft size={18}/></button>}
+  :<button type="button" className="sj-glass sj-card sj-join" onClick={()=>setSheet('login')}><span className="sj-join-icon"><LogIn size={20}/></span><span><b>ادخل بحسابك</b><small>حساب بالبريد الإلكتروني، أو حساب مسجدك لتتابع حلقتك.</small></span><ChevronLeft size={18}/></button>}
   {personal&&<section className="sj-glass sj-card"><div className="sj-card-head"><h3>الاسم</h3></div><label className="glass-input"><input value={name} onChange={e=>setName(e.target.value)} onBlur={()=>{const n=name.trim().slice(0,60);update(s=>({...s,name:n||undefined}));if(member&&n&&n!==user?.name)fetch('/api/account/name',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})}).catch(()=>{})}} placeholder="أدخل اسمك" aria-label="الاسم" autoComplete="name"/></label></section>}
   {personal&&<section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>مواقيت الصلاة</h3><MapPin size={18}/></div>

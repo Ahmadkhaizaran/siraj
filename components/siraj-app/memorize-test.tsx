@@ -36,7 +36,7 @@ function shuffle<T>(a:T[]){const b=[...a];for(let i=b.length-1;i>0;i--){const j=
 export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=>void;openReader:(surah:number,ayah:number)=>void}){
  const memorised=useMemorised(user);
  const [mushaf,setMushaf]=useState<Mushaf|null>(null),[pages,setPages]=useState<number[][]|null>(null),[error,setError]=useState('');
- useEffect(()=>{Promise.all([loadMushaf(),loadPages()]).then(([m,p])=>{setMushaf(m);setPages(p)}).catch(()=>setError('ما قدرت حمّل المصحف، تأكد من الإنترنت'))},[]);
+ useEffect(()=>{Promise.all([loadMushaf(),loadPages()]).then(([m,p])=>{setMushaf(m);setPages(p)}).catch(()=>setError('تعذّر تحميل المصحف، تأكّد من الاتصال بالإنترنت'))},[]);
  const [from,setFrom]=useState({surah:83,ayah:1}),[to,setTo]=useState({surah:83,ayah:36});
  const [count,setCount]=useState(5),[kind,setKind]=useState<Kind>('mixed');
  const [quiz,setQuiz]=useState<Question[]|null>(null),[at,setAt]=useState(0),[shown,setShown]=useState(false),[hint,setHint]=useState(false),[marks,setMarks]=useState<boolean[]>([]);
@@ -50,24 +50,24 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
  /** Builds one question of a kind from a position in the pool; null when that kind does not fit there. */
  const make=(k:Kind,i:number,pool:Set<number>):Question|null=>{
   const inPool=(n:number)=>n>=0&&n<TOTAL_AYAHS&&pool.has(n);
-  if(k==='next'&&inPool(i+1))return {kind:k,title:'ماذا بعد؟',ask:'اقرأ الآية اللي بعد هالآية.',shown:text(i),answer:[i+1],hint:firstWords(i+1),where:label(i+1)};
-  if(k==='prev'&&inPool(i-1))return {kind:k,title:'ماذا قبل؟',ask:'اقرأ الآية اللي قبل هالآية.',shown:text(i),answer:[i-1],hint:firstWords(i-1),where:label(i-1)};
-  if(k==='link2'&&inPool(i+1)){const w=text(i).split(/\s+/);return {kind:k,title:'ربط آيتين',ask:'كمّل الآية واربطها باللي بعدها.',shown:'…'+w.slice(-3).join(' '),answer:[i,i+1],hint:firstWords(i+1),where:label(i)}}
-  if(k==='linkMany'&&inPool(i+1)&&inPool(i+2)&&inPool(i+3))return {kind:k,title:'ربط عدة آيات',ask:'اقرأ الآيات التلاتة اللي بعد هالآية.',shown:text(i),answer:[i+1,i+2,i+3],hint:firstWords(i+1),where:label(i+1)};
-  if(k==='complete'){const w=text(i).split(/\s+/);if(w.length<4)return null;const cut=Math.max(2,Math.floor(w.length/2));return {kind:k,title:'أكمل من قوله تعالى',ask:'كمّل الآية.',shown:w.slice(0,cut).join(' ')+' …',answer:[i],hint:w.slice(cut,cut+2).join(' ')+'…',where:label(i)}}
-  if(k==='start')return {kind:k,title:'ابدأ من موضع',ask:'اقرأ هالآية من غير تلميح:',shown:null,place:label(i),answer:[i],hint:null,where:label(i)};
+  if(k==='next'&&inPool(i+1))return {kind:k,title:'ماذا بعد؟',ask:'اقرأ الآية التي تلي هذه الآية.',shown:text(i),answer:[i+1],hint:firstWords(i+1),where:label(i+1)};
+  if(k==='prev'&&inPool(i-1))return {kind:k,title:'ماذا قبل؟',ask:'اقرأ الآية التي تسبق هذه الآية.',shown:text(i),answer:[i-1],hint:firstWords(i-1),where:label(i-1)};
+  if(k==='link2'&&inPool(i+1)){const w=text(i).split(/\s+/);return {kind:k,title:'ربط آيتين',ask:'أكمل الآية واربطها بما بعدها.',shown:'…'+w.slice(-3).join(' '),answer:[i,i+1],hint:firstWords(i+1),where:label(i)}}
+  if(k==='linkMany'&&inPool(i+1)&&inPool(i+2)&&inPool(i+3))return {kind:k,title:'ربط عدة آيات',ask:'اقرأ الآيات الثلاث التي تلي هذه الآية.',shown:text(i),answer:[i+1,i+2,i+3],hint:firstWords(i+1),where:label(i+1)};
+  if(k==='complete'){const w=text(i).split(/\s+/);if(w.length<4)return null;const cut=Math.max(2,Math.floor(w.length/2));return {kind:k,title:'أكمل من قوله تعالى',ask:'أكمل الآية.',shown:w.slice(0,cut).join(' ')+' …',answer:[i],hint:w.slice(cut,cut+2).join(' ')+'…',where:label(i)}}
+  if(k==='start')return {kind:k,title:'ابدأ من موضع',ask:'اقرأ هذه الآية دون تلميح:',shown:null,place:label(i),answer:[i],hint:null,where:label(i)};
   const pg=pageOf(i);
   const onPage=[...pool].filter(n=>pageOf(n)===pg).sort((a,b)=>a-b);
   const first=onPage[0],last=onPage[onPage.length-1];
   const wholePage=(n:number)=>n===first&&(n===0||pageOf(n-1)!==pg);
-  if(k==='pageFirst'&&wholePage(first))return {kind:k,title:'أول آية في الصفحة',ask:`اقرأ أول آية بالصفحة ${ar(pg)}.`,shown:null,answer:[first],hint:firstWords(first),where:label(first)};
-  if(k==='pageLast'&&(last===TOTAL_AYAHS-1||pageOf(last+1)!==pg))return {kind:k,title:'آخر آية في الصفحة',ask:`اقرأ آخر آية بالصفحة ${ar(pg)}.`,shown:null,answer:[last],hint:firstWords(last),where:label(last)};
-  if(k==='pages'&&(last===TOTAL_AYAHS-1||pageOf(last+1)!==pg)&&inPool(last+1))return {kind:k,title:'انتقال الصفحات',ask:'هي آخر آية بالصفحة. اقرأ أول آية بالصفحة اللي بعدها.',shown:text(last),answer:[last+1],hint:firstWords(last+1),where:label(last+1)};
+  if(k==='pageFirst'&&wholePage(first))return {kind:k,title:'أول آية في الصفحة',ask:`اقرأ أول آية في الصفحة ${ar(pg)}.`,shown:null,answer:[first],hint:firstWords(first),where:label(first)};
+  if(k==='pageLast'&&(last===TOTAL_AYAHS-1||pageOf(last+1)!==pg))return {kind:k,title:'آخر آية في الصفحة',ask:`اقرأ آخر آية في الصفحة ${ar(pg)}.`,shown:null,answer:[last],hint:firstWords(last),where:label(last)};
+  if(k==='pages'&&(last===TOTAL_AYAHS-1||pageOf(last+1)!==pg)&&inPool(last+1))return {kind:k,title:'انتقال الصفحات',ask:'هذه آخر آية في الصفحة. اقرأ أول آية في الصفحة التالية.',shown:text(last),answer:[last+1],hint:firstWords(last+1),where:label(last+1)};
   return null;
  };
  const start=(pool:number[])=>{
   if(!mushaf||!pages)return;
-  if(!pool.length){setNote('ما في آيات بهالمدى.');return}
+  if(!pool.length){setNote('لا توجد آيات في هذا المدى.');return}
   const set=new Set(pool),out:Question[]=[];
   for(const i of shuffle(pool)){
    if(out.length>=count)break;
@@ -75,7 +75,7 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
    const q=make(k,i,set)||(kind==='mixed'?make('next',i,set)||make('complete',i,set):null);
    if(q&&!out.some(o=>o.where===q.where&&o.kind===q.kind))out.push(q);
   }
-  if(!out.length){setNote('هالنوع ما بيمشي على هالمدى. وسّع المدى أو اختار نوع تاني.');return}
+  if(!out.length){setNote('لا يناسب هذا النوعُ هذا المدى. وسّع المدى أو اختر نوعًا آخر.');return}
   setNote('');fx('mark');setQuiz(out);setAt(0);setShown(false);setHint(false);setMarks([]);
  };
  const range=()=>{const a=ayahIndex(from.surah,Math.min(from.ayah,SURAHS[from.surah-1].count)),b=ayahIndex(to.surah,Math.min(to.ayah,SURAHS[to.surah-1].count));const [x,y]=a<=b?[a,b]:[b,a];return Array.from({length:y-x+1},(_,n)=>x+n)};
@@ -87,7 +87,7 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
    {error&&<p className="sj-error">{error}</p>}
    {!quiz&&<>
     <h3 className="sj-test-label">ابدأ مباشرة</h3>
-    <button type="button" className="sj-choice" disabled={!memorised?.length} onClick={()=>memorised&&start(memorised)}><BookMarked size={22}/><span><b>اختبر محفوظي</b><small>{memorised===null?'عم نجيب حفظك…':memorised.length?`أسئلة متفرقة من ${ar(memorised.length)} آية حافظها`:'بيبيّن حفظك هون لمّا أستاذك يعتمده. هلّق اختار المدى تحت.'}</small></span></button>
+    <button type="button" className="sj-choice" disabled={!memorised?.length} onClick={()=>memorised&&start(memorised)}><BookMarked size={22}/><span><b>اختبر محفوظي</b><small>{memorised===null?'جارٍ تحميل حفظك…':memorised.length?`أسئلة متفرقة من ${ar(memorised.length)} آية تحفظها`:'يظهر حفظك هنا عندما يعتمده معلّمك. اختر المدى في الأسفل.'}</small></span></button>
     <h3 className="sj-test-label">الآيات</h3>
     <RangeRow label="من سورة" value={from} onChange={setFrom}/>
     <RangeRow label="إلى سورة" value={to} onChange={setTo}/>
@@ -95,9 +95,9 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
     <div className="sj-test-count">{[3,5,10].map(n=><button key={n} type="button" className={count===n?'on':''} aria-pressed={count===n} onClick={()=>setCount(n)}>{count===n&&<Check size={15}/>}{ar(n)}</button>)}</div>
     <h3 className="sj-test-label">نوع الأسئلة</h3>
     <div className="sj-chips">{KINDS.map(([k,t])=><button key={k} type="button" className={kind===k?'on':''} aria-pressed={kind===k} onClick={()=>setKind(k)}>{kind===k&&<Check size={14}/>}{t}</button>)}</div>
-    <p className="sj-hint">اقرأ غيبًا، بعدين قارن مع الجواب وقيّم حالك. النتيجة للتدريب بس، والحفظ الرسمي بيعتمده أستاذك.</p>
+    <p className="sj-hint">اقرأ غيبًا، ثم قارن بالجواب وقيّم نفسك. النتيجة للتدريب فقط، والحفظ الرسمي يعتمده معلّمك.</p>
     {note&&<p className="sj-email-error" role="alert">{note}</p>}
-    <button type="button" className="sj-btn wide sj-test-go" disabled={!mushaf} onClick={()=>start(range())}>{mushaf?'ابدأ الاختبار':'عم نحمّل…'}</button>
+    <button type="button" className="sj-btn wide sj-test-go" disabled={!mushaf} onClick={()=>start(range())}>{mushaf?'ابدأ الاختبار':'جارٍ تحميل…'}</button>
    </>}
    {quiz&&q&&mushaf&&<>
     <p className="sj-test-count-label">{`السؤال ${ar(at+1)} من ${ar(quiz.length)}`}</p>
@@ -117,9 +117,9 @@ export function MemorizeTest({user,onClose,openReader}:{user:AppUser;onClose:()=
    </>}
    {quiz&&!q&&<section className="sj-test-done">
     <h2>{`أتقنت ${ar(marks.filter(Boolean).length)} من ${ar(quiz.length)}`}</h2>
-    <p className="sj-hint">هالنتيجة لإلك، للتدريب. الحفظ الرسمي بيعتمده أستاذك.</p>
-    {marks.some(m=>!m)&&<><h3 className="sj-test-label">بدها مراجعة</h3><ul className="sj-wird-list">{quiz.map((x,i)=>marks[i]?null:<li key={i}><b>{x.title}</b><button type="button" className="sj-test-open" onClick={()=>{const p=fromIndex(x.answer[0]);onClose();openReader(p.surah,p.ayah)}}>{x.where}</button></li>)}</ul></>}
-    <div className="sj-welcome-row"><button type="button" className="sj-btn" onClick={()=>setQuiz(null)}><RotateCcw size={16}/>اختبار جديد</button><button type="button" className="sj-btn ghost" onClick={onClose}>خلّصت</button></div>
+    <p className="sj-hint">هذه النتيجة لك للتدريب. الحفظ الرسمي يعتمده معلّمك.</p>
+    {marks.some(m=>!m)&&<><h3 className="sj-test-label">تحتاج مراجعة</h3><ul className="sj-wird-list">{quiz.map((x,i)=>marks[i]?null:<li key={i}><b>{x.title}</b><button type="button" className="sj-test-open" onClick={()=>{const p=fromIndex(x.answer[0]);onClose();openReader(p.surah,p.ayah)}}>{x.where}</button></li>)}</ul></>}
+    <div className="sj-welcome-row"><button type="button" className="sj-btn" onClick={()=>setQuiz(null)}><RotateCcw size={16}/>اختبار جديد</button><button type="button" className="sj-btn ghost" onClick={onClose}>انتهيت</button></div>
    </section>}
   </div>
  </Sheet>;

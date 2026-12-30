@@ -27,7 +27,7 @@ export function AdhkarSheet({start,onClose,updateDay}:{start:string;onClose:()=>
  return <Sheet full title="الأذكار" onClose={onClose}>
   <div className="sj-adhkar">
    <div className="sj-sticky"><Segmented label="نوع الأذكار" value={cat} onChange={setCat} options={CATS}/><span className="sj-progress" aria-hidden="true"><i style={{width:(total?progress/total*100:0)+'%'}}/></span></div>
-   {finished&&<section className="sj-hero sj-done"><span className="sj-hero-rays" aria-hidden="true"/><span className="sj-done-seal"><Sparkles size={26}/></span><h2>تقبّل الله منك</h2><p>خلّصت أذكار {CATS.find(([k])=>k===cat)?.[1]}.</p><blockquote>﴿وَالذَّاكِرِينَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتِ أَعَدَّ اللَّهُ لَهُم مَّغْفِرَةً وَأَجْرًا عَظِيمًا﴾<small>الأحزاب: 35</small></blockquote><button type="button" className="sj-hero-btn" onClick={()=>{setCounts({});document.querySelector('.sj-sheet .sj-adhkar')?.scrollIntoView({block:'start'})}}><RotateCcw size={16}/>ابدأ من جديد</button></section>}
+   {finished&&<section className="sj-hero sj-done"><span className="sj-hero-rays" aria-hidden="true"/><span className="sj-done-seal"><Sparkles size={26}/></span><h2>تقبّل الله منك</h2><p>أنهيت أذكار {CATS.find(([k])=>k===cat)?.[1]}.</p><blockquote>﴿وَالذَّاكِرِينَ اللَّهَ كَثِيرًا وَالذَّاكِرَاتِ أَعَدَّ اللَّهُ لَهُم مَّغْفِرَةً وَأَجْرًا عَظِيمًا﴾<small>الأحزاب: 35</small></blockquote><button type="button" className="sj-hero-btn" onClick={()=>{setCounts({});document.querySelector('.sj-sheet .sj-adhkar')?.scrollIntoView({block:'start'})}}><RotateCcw size={16}/>ابدأ من جديد</button></section>}
    {list.map((d,i)=>{const n=counts[d.id]||0,done=n>=d.count;return <article key={d.id} ref={el=>{refs.current[d.id]=el}} className={'sj-glass sj-dhikr '+(done?'done ':'')+(pop===d.id?'pop':'')} onClick={()=>tap(i)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}}} aria-label={'ذكر '+ar(i+1)+': '+ar(n)+' من '+ar(d.count)}>
     <p>{d.text}</p>
     <footer>{d.note&&<small>{d.note}</small>}<span className="sj-count">{done?<Check size={16} strokeWidth={3}/>:<>{ar(n)}<i>/</i>{ar(d.count)}</>}</span></footer>
@@ -70,9 +70,9 @@ export function QiblaSheet({lat,lng,place,onClose}:{lat:number;lng:number;place:
  const [heading,setHeading]=useState<number|null>(null),[msg,setMsg]=useState('');
  useEffect(()=>()=>{window.removeEventListener('deviceorientation',onTurn as any,true);window.removeEventListener('deviceorientationabsolute',onTurn as any,true)},[]);
  function onTurn(e:DeviceOrientationEvent&{webkitCompassHeading?:number}){const h=typeof e.webkitCompassHeading==='number'?e.webkitCompassHeading:e.absolute&&e.alpha!==null?360-e.alpha:null;if(h!==null)setHeading(h)}
- const start=async()=>{setMsg('');const D:any=(window as any).DeviceOrientationEvent;if(!D){setMsg('جهازك ما فيه بوصلة. استعمل الزاوية من الشمال.');return}
-  try{if(typeof D.requestPermission==='function'){const ok=await D.requestPermission();if(ok!=='granted'){setMsg('لازم تسمح بالحركة لتشتغل البوصلة.');return}}
-   window.addEventListener('deviceorientationabsolute',onTurn as any,true);window.addEventListener('deviceorientation',onTurn as any,true);setMsg('دوّر التلفون لحتى يصير السهم الدهبي لفوق.')}catch{setMsg('ما قدرنا نشغّل البوصلة.')}};
+ const start=async()=>{setMsg('');const D:any=(window as any).DeviceOrientationEvent;if(!D){setMsg('لا يحتوي جهازك على بوصلة. استعمل الزاوية من الشمال.');return}
+  try{if(typeof D.requestPermission==='function'){const ok=await D.requestPermission();if(ok!=='granted'){setMsg('يجب أن تسمح باستخدام الحركة لتعمل البوصلة.');return}}
+   window.addEventListener('deviceorientationabsolute',onTurn as any,true);window.addEventListener('deviceorientation',onTurn as any,true);setMsg('أدِر الهاتف حتى يشير السهم الذهبي إلى الأعلى.')}catch{setMsg('تعذّر تشغيل البوصلة.')}};
  const dial=heading===null?0:-heading,needle=bearing+dial;
  const off=Math.abs(((needle%360)+540)%360-180);
  const aligned=heading!==null&&off<5;
@@ -96,7 +96,7 @@ export function QiblaSheet({lat,lng,place,onClose}:{lat:number;lng:number;place:
      <circle cx="120" cy="120" r="7" className="sj-compass-pin"/>
     </svg>
    </div>
-   <p className="sj-hint center">{aligned?'إنت باتجاه القبلة، تقبّل الله':msg||'السهم الدهبي بيدلّ عالقبلة لما يكون أعلى الشاشة للشمال.'}</p>
+   <p className="sj-hint center">{aligned?'أنت باتجاه القبلة، تقبّل الله':msg||'يشير السهم الذهبي إلى القبلة عندما يكون أعلى الشاشة نحو الشمال.'}</p>
    <button type="button" className="sj-btn" onClick={start}><Compass size={17}/>شغّل البوصلة</button>
   </div>
  </Sheet>;

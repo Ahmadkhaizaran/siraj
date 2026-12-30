@@ -82,7 +82,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
   body.current?.querySelector(`[data-ayah="${n}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});
   const {src,local}=await audioSrc(reciter,current,n);if(my!==tok.current){if(local)URL.revokeObjectURL(src);return}const a=new Audio(src);audio.current=a;
   const free=()=>{if(local)URL.revokeObjectURL(src)};
-  a.onended=()=>{free();if(audio.current!==a)return;if(n<s.count)play(n+1);else setPlaying(null)};a.onerror=()=>{free();if(audio.current!==a)return;setPlaying(null);setSaved(local?'تعذّر تشغيل التلاوة':'ما في إنترنت، حمّل السورة لتسمعها بلا إنترنت')};a.play().catch(()=>{if(audio.current===a)setPlaying(null)})};
+  a.onended=()=>{free();if(audio.current!==a)return;if(n<s.count)play(n+1);else setPlaying(null)};a.onerror=()=>{free();if(audio.current!==a)return;setPlaying(null);setSaved(local?'تعذّر تشغيل التلاوة':'لا يوجد اتصال بالإنترنت. حمّل السورة لتستمع إليها دون اتصال')};a.play().catch(()=>{if(audio.current===a)setPlaying(null)})};
  const stop=()=>{tok.current++;audio.current?.pause();audio.current=null;setPlaying(null)};
  const mark=(n:number)=>{fx('mark');update(st=>markReading(st,beirutToday(),current,n));setPicked(null);setSaved(`علّمت وقفتك عند الآية ${ar(n)}`);window.setTimeout(()=>setSaved(''),2600)};
  const go=(n:number)=>{stop();setPicked(null);setTafsir(null);setCurrent(n);body.current?.scrollTo({top:0})};
@@ -92,7 +92,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
  return <Sheet full title={'سورة '+SURAHS[current-1].name} onClose={onClose} tools={tools}>
   <div className="sj-reader" ref={body}>
    {error&&<p className="sj-error">{error}</p>}
-   {!s&&!error&&<p className="sj-muted" role="status">عم نحمّل المصحف…</p>}
+   {!s&&!error&&<p className="sj-muted" role="status">جارٍ تحميل المصحف…</p>}
    <div className="sj-read-mode"><Segmented label="شكل القراءة" value={mode} onChange={m=>{stop();setPicked(null);update(st=>({...st,readMode:m}))}} options={[['pages','صفحات'],['tajweed','مجوّد'],['text','نص']]}/>
     {mode==='pages'&&<button type="button" className={'sj-chip-toggle'+(pageColor?' on':'')} aria-pressed={pageColor} onClick={()=>update(st=>({...st,pageColor:!pageColor}))}><Palette size={15}/>ملوّن</button>}
     {mode!=='pages'&&<button type="button" className={'sj-chip-toggle'+(showTr?' on':'')} aria-pressed={showTr} onClick={()=>update(st=>({...st,trans:!showTr}))}><Languages size={15}/>ترجمة</button>}</div>
@@ -100,7 +100,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
    {s&&mode!=='pages'&&<>
     <div className="sj-surah-banner"><span className="sj-surah-name">سورة {s.name}</span><small>{ar(s.count)} آية · الجزء {ar(s.ayahs[0].juz)}</small></div>
     {current!==1&&current!==9&&<p className="sj-basmala">{data!.surahs[0].ayahs[0].text}</p>}
-    {showTr&&(trErr?<p className="sj-error">ما قدرت حمّل الترجمة، تأكد من الإنترنت</p>:!trText||trText.s!==current?<p className="sj-muted" role="status">عم نحمّل الترجمة…</p>:null)}
+    {showTr&&(trErr?<p className="sj-error">تعذّر تحميل الترجمة، تأكّد من الاتصال بالإنترنت</p>:!trText||trText.s!==current?<p className="sj-muted" role="status">جارٍ تحميل الترجمة…</p>:null)}
     {mode==='tajweed'?<TajweedText surah={current} size={size} picked={picked} playing={playing} mark={bookmarkHere} onPick={n=>setPicked(picked===n?null:n)} after={showTr?trLine:undefined}/>:showTr?
     <div className="sj-tr-list">{s.ayahs.map(a=>{const text=current!==1&&a.number===1&&a.text.startsWith('بِسْمِ')?a.text.split(/\s+/).slice(4).join(' '):a.text;
      return <div key={a.number} className="sj-tr-row"><p className="sj-ayahs" style={{fontSize:size}}><span data-ayah={a.number} className={(picked===a.number?'picked ':'')+(playing===a.number?'playing ':'')+(bookmarkHere===a.number+1?'mark ':'')} onClick={()=>setPicked(picked===a.number?null:a.number)}>{text} <i className="sj-ayah-end">{indic(a.number)}</i></span></p>{trLine(a.number)}</div>})}</div>:
@@ -117,16 +117,16 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
   </div>
   <div className="sj-reader-bar sj-glass">
    {picked?<><span className="sj-reader-pick">الآية {ar(picked)}</span>
-    <button type="button" className="sj-btn" onClick={()=>mark(picked)}><BookmarkCheck size={17}/>وصلت لهون</button>
+    <button type="button" className="sj-btn" onClick={()=>mark(picked)}><BookmarkCheck size={17}/>وصلتُ إلى هنا</button>
     <button type="button" className="sj-btn ghost" onClick={()=>playing===picked?stop():play(picked)}>{playing===picked?<Pause size={17}/>:<Play size={17}/>}استمع</button>
     <button type="button" className="sj-btn ghost" onClick={()=>setTafsir(picked)}><BookText size={17}/>تفسير</button>
     <button type="button" className="sj-icon" aria-label="إلغاء" onClick={()=>setPicked(null)}><X size={17}/></button></>
-   :<>{playing?<button type="button" className="sj-btn" onClick={stop}><Pause size={17}/>وقّف التلاوة</button>:<button type="button" className="sj-btn" onClick={()=>play(1)}><Play size={17}/>استمع للسورة</button>}
+   :<>{playing?<button type="button" className="sj-btn" onClick={stop}><Pause size={17}/>أوقف التلاوة</button>:<button type="button" className="sj-btn" onClick={()=>play(1)}><Play size={17}/>استمع للسورة</button>}
     <select className="sj-select" value={reciter} onChange={e=>{const id=e.target.value;stop();update(st=>({...st,reciter:id}))}} aria-label="القارئ">{RECITERS.map(r=><option key={r.id} value={r.id}>{reciterName(r.id)}</option>)}</select>
-    {dl.job?<button type="button" className="sj-icon sj-dl-busy" aria-label="وقّف التحميل" onClick={dl.stop}><span>{ar(Math.floor(dl.job.done/dl.job.total*100))}%</span><X size={14}/></button>
+    {dl.job?<button type="button" className="sj-icon sj-dl-busy" aria-label="أوقف التحميل" onClick={dl.stop}><span>{ar(Math.floor(dl.job.done/dl.job.total*100))}%</span><X size={14}/></button>
     :keptHere>=(s?.count||1)?<span className="sj-icon sj-kept" role="img" aria-label="السورة محمّلة على جهازك"><Check size={17}/></span>
-    :<button type="button" className="sj-icon" aria-label="حمّل السورة لتسمعها بلا إنترنت" onClick={()=>dl.start('s'+current,reciter,[current])}><Download size={17}/></button>}
-    <span className="sj-reader-hint">{saved||dl.msg||(mode==='pages'?'كبوس على كلمة لتختار آيتها':'كبوس على آية لتعلّم وقفتك أو تسمعها')}</span></>}
+    :<button type="button" className="sj-icon" aria-label="حمّل السورة لتستمع إليها دون اتصال" onClick={()=>dl.start('s'+current,reciter,[current])}><Download size={17}/></button>}
+    <span className="sj-reader-hint">{saved||dl.msg||(mode==='pages'?'اضغط على كلمة لتختار آيتها':'اضغط على آية لتحدّد موضع وقوفك أو تستمع إليها')}</span></>}
   </div>
   {tafsir&&s&&<TafsirPanel surah={current} ayah={tafsir} ayahText={s.ayahs[tafsir-1].text} onAyah={n=>{setTafsir(n);setPicked(n)}} onClose={()=>setTafsir(null)}/>}
  </Sheet>;
@@ -154,8 +154,8 @@ function Progress({me,memory}:{me:MeState;memory:Memory|null}){
  return <section className="sj-glass sj-card sj-progress-card">
   <div className="sj-card-head"><h3>إنجازك</h3><Trophy size={18}/></div>
   <div className="sj-trio">
-   <div className="sj-stat"><strong>{ar(week)}</strong><span>آية هالأسبوع</span></div>
-   <div className="sj-stat"><strong>{ar(month)}</strong><span>آية هالشهر</span></div>
+   <div className="sj-stat"><strong>{ar(week)}</strong><span>آية هذا الأسبوع</span></div>
+   <div className="sj-stat"><strong>{ar(month)}</strong><span>آية هذا الشهر</span></div>
    {me.khatmaOn?<div className="sj-stat gold"><strong>{ar(done)}<small>/{ar(total)}</small></strong><span>ورد من الختمة</span></div>
     :<div className="sj-stat"><strong>{ar(Math.round(me.khatmaAyahs/TOTAL_AYAHS*100))}٪</strong><span>من الختمة</span></div>}
   </div>

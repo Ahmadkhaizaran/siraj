@@ -60,12 +60,12 @@ export default function SirajApp(){
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} update={update} open={openWhat}/>}
    {tab==='mushaf'&&<MushafTab me={me} user={user} update={update} openStudent={user?.role==='student'?page=>setOpen({kind:'student',page}):undefined} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})} openTest={()=>setOpen({kind:'test'})}/>}
    {tab==='worship'&&<WorshipTab me={me} user={user} signedIn={!!user} update={update} updateDay={updateDay} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})} openTool={(w,arg)=>openWhat(w,arg)} openStudent={page=>setOpen({kind:'student',page})}/>}
-   {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')} openSettings={()=>setOpen({kind:'settings'})} openStudent={page=>setOpen({kind:'student',page})}/>}
+   {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('مُسح سجلّك من هذا الجهاز',null)}} openQibla={()=>openWhat('qibla')} openSettings={()=>setOpen({kind:'settings'})} openStudent={page=>setOpen({kind:'student',page})}/>}
   </main>
   {radial&&<MomentPanel me={me} prayers={prayers} now={now} onDay={dayUpdate} open={openWhat} onClose={()=>setRadial(false)} tell={tell}/>}
   <nav className="sj-dock" aria-label="أقسام سراج">
    {TABS.slice(0,2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
-   <button type="button" className={'sj-lamp'+(radial?' lit':'')} aria-label={radial?'إغلاق نور الوقت':'نور الوقت: عمل هالوقت'} aria-expanded={radial} onClick={()=>setRadial(r=>!r)}><span className="sj-lamp-star" aria-hidden="true"/><span className="sj-lamp-core"><SirajMark size={28} light/></span>{!radial&&waiting>0&&<i className="sj-lamp-badge" aria-label={waiting+' صلوات ما سجّلتها'}>{waiting}</i>}</button>
+   <button type="button" className={'sj-lamp'+(radial?' lit':'')} aria-label={radial?'إغلاق نور الوقت':'نور الوقت: عمل هذا الوقت'} aria-expanded={radial} onClick={()=>setRadial(r=>!r)}><span className="sj-lamp-star" aria-hidden="true"/><span className="sj-lamp-core"><SirajMark size={28} light/></span>{!radial&&waiting>0&&<i className="sj-lamp-badge" aria-label={waiting+' صلوات لم تسجّلها'}>{waiting}</i>}</button>
    {TABS.slice(2).map(([k,t,Icon])=><button key={k} type="button" className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>go(k)}><Icon size={22}/><span>{t}</span></button>)}
   </nav>
   {open?.kind==='reader'&&<Reader me={me} surah={open.surah} ayah={open.ayah} onClose={()=>setOpen(null)} update={update}/>}

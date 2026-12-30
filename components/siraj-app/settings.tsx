@@ -38,10 +38,10 @@ export function season(day:string):null|{key:'ramadan'|'fitr'|'adha'|'ten';title
  return null;
 }
 const SEASONS={
- ramadan:{key:'ramadan' as const,title:'رمضان مبارك',line:'شهر القرآن. الله يتقبّل صيامك وقيامك.'},
+ ramadan:{key:'ramadan' as const,title:'رمضان مبارك',line:'شهر القرآن. تقبّل الله صيامك وقيامك.'},
  fitr:{key:'fitr' as const,title:'عيد فطر مبارك',line:'تقبّل الله منّا ومنكم، وكل عام وأنت بخير.'},
  adha:{key:'adha' as const,title:'عيد أضحى مبارك',line:'تقبّل الله منّا ومنكم، وكل عام وأنت بخير.'},
- ten:{key:'ten' as const,title:'العشر من ذي الحجة',line:'أفضل أيام الدنيا. كتّر من الذكر والعمل الصالح.'},
+ ten:{key:'ten' as const,title:'العشر من ذي الحجة',line:'أفضل أيام الدنيا. أكثِر من الذكر والعمل الصالح.'},
 };
 
 const LOCK_KEY='siraj:lock:v1';
@@ -59,10 +59,10 @@ export function SettingsSheet({me,update,onClose,openRecitations}:{me:MeState;up
  const [perm,setPerm]=useState<string>(''),[sound,setSound]=useState(()=>typeof window==='undefined'?true:soundOn()),[goal,setGoal]=useState(false);
  useEffect(()=>{setLockOn(!!lockId());lockSupported().then(setCanLock);setPerm(typeof Notification==='undefined'?'none':Notification.permission)},[]);
  const toggleLock=async()=>{setLockMsg('');
-  if(lockOn){if(!await unlock()){setLockMsg('لازم تفتح بالبصمة أو الرمز لتطفي القفل.');return}localStorage.removeItem(LOCK_KEY);setLockOn(false);fx('mark');return}
+  if(lockOn){if(!await unlock()){setLockMsg('يجب أن تفتح بالبصمة أو الرمز لإلغاء القفل.');return}localStorage.removeItem(LOCK_KEY);setLockOn(false);fx('mark');return}
   try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'سراج'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'siraj',displayName:'سراج'},
    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}}) as PublicKeyCredential|null;
-   if(!c)throw Error();localStorage.setItem(LOCK_KEY,b64(c.rawId));setLockOn(true);fx('done')}catch{setLockMsg('ما زبط القفل. جرّب كمان مرّة.')}};
+   if(!c)throw Error();localStorage.setItem(LOCK_KEY,b64(c.rawId));setLockOn(true);fx('done')}catch{setLockMsg('لم يعمل القفل. حاول مرة أخرى.')}};
  const askNotify=async()=>{if(typeof Notification==='undefined')return;const p=await Notification.requestPermission();setPerm(p)};
  const size=me.uiSize||'phone';
  return <Sheet full title="الإعدادات" onClose={onClose}>
@@ -73,23 +73,23 @@ export function SettingsSheet({me,update,onClose,openRecitations}:{me:MeState;up
     <Segmented label="الوضع" value={me.look||'cream'} onChange={v=>set('look',v)} options={[['phone','حسب الهاتف'],['night','ليلي'],['cream','كريمي'],['white','أبيض']]}/>
     <p className="sj-set-name">حجم النص</p>
     <Segmented label="حجم النص" value={size} onChange={v=>set('uiSize',v)} options={[['phone','حسب الهاتف'],['small','صغير'],['normal','عادي'],['large','كبير'],['larger','أكبر']]}/>
-    <p className="sj-set-preview">هيك بيبيّن النص بسراج. للمصحف حجم خط لحاله من جوّا المصحف.</p>
+    <p className="sj-set-preview">هكذا يظهر النص في سراج. للمصحف حجم خط خاص به من داخل المصحف.</p>
     <Row icon={<Volume2 size={20}/>} title="الأصوات" sub="رنّة عند إتمام الذكر، وعند التوجّه إلى القبلة"><Switch on={sound} label="الأصوات" onChange={v=>{setSound(v);setSoundOn(v);if(v)fx('done')}}/></Row>
     <Row icon={<Sparkles size={20}/>} title="زينة المواسم" sub="تهنئة وزينة خفيفة برمضان والعيدين والعشر، على «اليوم»"><Switch on={me.seasonal!==false} label="زينة المواسم" onChange={v=>set('seasonal',v)}/></Row>
    </section>
 
-   <h3 className="sj-set-label">على هالجهاز</h3>
+   <h3 className="sj-set-label">على هذا الجهاز</h3>
    <section className="sj-glass sj-card sj-set-card">
-    <Row icon={<Sun size={20}/>} title="خلّي الشاشة مضوّية" sub="طول ما المصحف مفتوح"><Switch on={me.awake!==false} label="خلّي الشاشة مضوّية" onChange={v=>set('awake',v)}/></Row>
-    <Row icon={<Fingerprint size={20}/>} title="قفل سراج" sub={canLock===false?'جهازك أو متصفّحك ما بيدعم القفل بالبصمة هون':'ببصمتك أو رمز جهازك لتفتحه، لما ترجع عليه بعد دقيقة'}>
+    <Row icon={<Sun size={20}/>} title="إبقاء الشاشة مضاءة" sub="ما دام المصحف مفتوحًا"><Switch on={me.awake!==false} label="إبقاء الشاشة مضاءة" onChange={v=>set('awake',v)}/></Row>
+    <Row icon={<Fingerprint size={20}/>} title="قفل سراج" sub={canLock===false?'لا يدعم جهازك أو متصفّحك القفل بالبصمة هنا':'ببصمتك أو رمز جهازك لفتحه، عند عودتك إليه بعد دقيقة'}>
      <Switch on={lockOn} label="قفل سراج" disabled={!canLock&&!lockOn} onChange={toggleLock}/></Row>
     {lockMsg&&<p className="sj-email-error" role="alert">{lockMsg}</p>}
-    <div className="sj-set-row col"><span className="sj-set-icon"><Palette size={20}/></span><span><b>شكل المصحف</b><small>لون صفحات المصحف، أو متل التطبيق</small></span></div>
+    <div className="sj-set-row col"><span className="sj-set-icon"><Palette size={20}/></span><span><b>شكل المصحف</b><small>لون صفحات المصحف، أو مثل التطبيق</small></span></div>
     <Segmented label="شكل المصحف" value={me.mushafLook||'app'} onChange={v=>set('mushafLook',v)} options={[['app','كالتطبيق'],['white','أبيض'],['cream','كريمي'],['night','ليلي']]}/>
-    <Row icon={<Library size={20}/>} title="مكتبة التفاسير" sub="تفاسير بتنحمّل وبتنقرا بلا إنترنت"><span className="sj-soon">قريبًا</span></Row>
-    <Row icon={<Headphones size={20}/>} title="التلاوات على الجهاز" sub="نزّل قارئك لتسمع بلا إنترنت" onClick={()=>{onClose();openRecitations()}}><ChevronLeft size={18}/></Row>
-    <Row icon={<Bell size={20}/>} title="الإشعارات" sub={perm==='granted'?'مسموحة بهالمتصفّح. التنبيه والتطبيق مسكّر بيجي مع تطبيق أندرويد.':perm==='denied'?'مسكّرة. بتفتحها من إعدادات المتصفّح أو الهاتف.':perm==='none'?'هالمتصفّح ما بيدعم الإشعارات.':'ما سمحت فيها لسّا'}>
-     {perm==='default'?<button type="button" className="sj-btn ghost" onClick={askNotify}>اسمح</button>:<span className={'sj-soon'+(perm==='granted'?' ok':'')}>{perm==='granted'?'شغّالة':'—'}</span>}</Row>
+    <Row icon={<Library size={20}/>} title="مكتبة التفاسير" sub="تفاسير تُحمّل وتُقرأ دون اتصال"><span className="sj-soon">قريبًا</span></Row>
+    <Row icon={<Headphones size={20}/>} title="التلاوات على الجهاز" sub="حمّل قارئك لتستمع دون اتصال" onClick={()=>{onClose();openRecitations()}}><ChevronLeft size={18}/></Row>
+    <Row icon={<Bell size={20}/>} title="الإشعارات" sub={perm==='granted'?'مسموحة في هذا المتصفّح. ستأتي التنبيهات والتطبيق مغلقًا مع تطبيق أندرويد.':perm==='denied'?'مغلقة. يمكنك فتحها من إعدادات المتصفّح أو الهاتف.':perm==='none'?'لا يدعم هذا المتصفّح الإشعارات.':'لم تسمح بها بعد'}>
+     {perm==='default'?<button type="button" className="sj-btn ghost" onClick={askNotify}>اسمح</button>:<span className={'sj-soon'+(perm==='granted'?' ok':'')}>{perm==='granted'?'مفعّلة':'—'}</span>}</Row>
    </section>
 
    <h3 className="sj-set-label">عن سراج</h3>
@@ -114,11 +114,11 @@ export function LockScreen({onOpen}:{onOpen:()=>void}){
  const [fails,setFails]=useState(0);
  const go=async()=>{if(await unlock()){fx('done');onOpen()}else setFails(n=>n+1)};
  useEffect(()=>{go()},[]);// eslint-disable-line react-hooks/exhaustive-deps
- return <div className="sj-lock" role="dialog" aria-modal="true" aria-label="سراج مقفول">
+ return <div className="sj-lock" role="dialog" aria-modal="true" aria-label="سراج مقفل">
   <span className="sj-lock-mark"><Fingerprint size={40}/></span>
-  <h2>سراج مقفول</h2>
+  <h2>سراج مقفل</h2>
   <p>افتحه ببصمتك أو رمز جهازك.</p>
   <button type="button" className="sj-btn" onClick={go}>افتح</button>
-  {fails>=3&&<button type="button" className="sj-email-link" onClick={()=>{if(!confirm('بينمسح سجلّ سراج من هالجهاز وبينطفى القفل. إذا عندك حساب، سجلّك بيرجع لما تدخل.'))return;localStorage.removeItem(LOCK_KEY);localStorage.removeItem('siraj:me:v1');location.reload()}}>البصمة ما عم تزبط؟ امسح سجلّ هالجهاز وافتح</button>}
+  {fails>=3&&<button type="button" className="sj-email-link" onClick={()=>{if(!confirm('سيُمسح سجلّ سراج من هذا الجهاز ويُلغى القفل. إذا كان لديك حساب، يعود سجلّك عند دخولك.'))return;localStorage.removeItem(LOCK_KEY);localStorage.removeItem('siraj:me:v1');location.reload()}}>البصمة لا تعمل؟ امسح سجلّ هذا الجهاز وافتح</button>}
  </div>;
 }

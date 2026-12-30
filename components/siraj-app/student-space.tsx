@@ -51,7 +51,7 @@ export function StudentSheet({page,onClose}:{page:StudentPage;onClose:()=>void})
  return <Sheet full title={title} onClose={onClose}>
   <div className="sj-student-space" dir="rtl">
    {error&&<p className="sj-error">{error}</p>}
-   {!data&&!error&&<p className="sj-hint">عم نحمّل…</p>}
+   {!data&&!error&&<p className="sj-hint">جارٍ تحميل…</p>}
    {data&&student&&<ServiceProvider>
     {page==='learning'&&<StudentLearning student={student} mosqueId={data.mosque_id} readOnly/>}
     {page==='race'&&<RanksBoard studentView/>}

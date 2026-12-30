@@ -31,7 +31,7 @@ export function Today({me,user,prayers,now,onDay,update,open}:{me:MeState;user:A
    <WirdTile me={me} day={day} onOpen={()=>open('reader')}/>
    <AdhkarTile day={day} prayers={prayers} now={now} onOpen={cat=>open('adhkar',cat)}/>
   </div>
-  {(me.qada||0)>0&&me.qadaSeen!==today.slice(0,7)&&<section className="sj-glass sj-card sj-remind"><span className="sj-join-icon"><CalendarX size={20}/></span><span><b>{`عليك ${ar(me.qada!)} ${me.qada===1?'يوم':me.qada===2?'يومين':'أيام'} قضاء صيام`}</b><small>تذكير أول الشهر. فيك تسجّلهن من عباداتي.</small></span><button type="button" className="sj-btn ghost" onClick={()=>update(s=>({...s,qadaSeen:today.slice(0,7)}))}>تمام</button></section>}
+  {(me.qada||0)>0&&me.qadaSeen!==today.slice(0,7)&&<section className="sj-glass sj-card sj-remind"><span className="sj-join-icon"><CalendarX size={20}/></span><span><b>{`عليك ${ar(me.qada!)} ${me.qada===1?'يوم':me.qada===2?'يومين':'أيام'} قضاء صيام`}</b><small>تذكير أول الشهر. يمكنك تسجيلها من عباداتي.</small></span><button type="button" className="sj-btn ghost" onClick={()=>update(s=>({...s,qadaSeen:today.slice(0,7)}))}>تمام</button></section>}
   <FastingCard me={me} day={day} today={today} update={update}/>
   {user?.role==='student'&&<StudentWeek now={now}/>}
   <MosqueCard user={user} now={now}/>
@@ -46,7 +46,7 @@ function NextPrayer({prayers,now}:{prayers:DayPrayers|null;now:number}){
  const left=Math.max(0,Math.round((next.at-now)/60000));
  return <section className="sj-hero" aria-label="الصلاة القادمة">
   <span className="sj-hero-rays" aria-hidden="true"/>
-  <div className="sj-hero-head"><span>الصلاة القادمة{tomorrow?' · بكرا':''}</span><small>{prayers.source}</small></div>
+  <div className="sj-hero-head"><span>الصلاة القادمة{tomorrow?' · غدًا':''}</span><small>{prayers.source}</small></div>
   <div className="sj-hero-main"><h2>{next.name}</h2><strong><bdi>{next.time}</bdi></strong></div>
   <p className="sj-hero-wait">{wait(left)}</p>
   <ol className="sj-hero-strip">{prayers.prayers.map(p=>{const isNext=!tomorrow&&p.key===next.key,past=p.at<=now;return <li key={p.key} className={(isNext?'is-next ':'')+(past?'is-past':'')}><span>{p.name}</span><bdi>{p.time.replace(/ [صم]$/,'')}</bdi></li>})}</ol>
@@ -94,7 +94,7 @@ function AdhkarTile({day,prayers,now,onOpen}:{day:DayLog;prayers:DayPrayers|null
  const title=part==='after'?'أذكار بعد الصلاة':part==='evening'?'أذكار المساء':'أذكار الصباح';
  return <button type="button" className="sj-glass sj-tile" onClick={()=>onOpen(cat)}>
   <Ring value={both} max={2} size={58} stroke={6}>{part==='after'?<HandHeart size={20}/>:part==='evening'?<Moon size={20}/>:<Sun size={20}/>}</Ring>
-  <span className="sj-tile-text"><b>{title}</b><small>{part==='after'?'بعد الظهر والعصر':a[cat]?'خلّصتها اليوم':'ما خلّصتها بعد'}</small><em>{a.morning?'✓ الصباح':'○ الصباح'} · {a.evening?'✓ المساء':'○ المساء'}</em></span>
+  <span className="sj-tile-text"><b>{title}</b><small>{part==='after'?'بعد الظهر والعصر':a[cat]?'أنهيتها اليوم':'لم تنتهِ منها بعد'}</small><em>{a.morning?'✓ الصباح':'○ الصباح'} · {a.evening?'✓ المساء':'○ المساء'}</em></span>
  </button>;
 }
 

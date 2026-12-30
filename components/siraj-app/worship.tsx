@@ -82,11 +82,11 @@ function PrayerWeek({me,updateDay}:{me:MeState;updateDay:(day:string,fn:(d:DayLo
  return <>
   <section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>صلوات اليوم</h3><span className="sj-pill">{ar(FARD.filter(([k])=>marks[k]).length)} من 5</span></div>
-   <div className="sj-prayer-row">{FARD.map(([k,name])=>{const m=marks[k]||0;return <button key={k} type="button" className={'sj-prayer m'+m} onClick={()=>{if(((m+1)%3))fx(m===1?'done':'mark');cycle(today,k)}} aria-label={name+(m===2?': صليتها بجماعة':m===1?': صليتها':': ما سجّلتها')}>
+   <div className="sj-prayer-row">{FARD.map(([k,name])=>{const m=marks[k]||0;return <button key={k} type="button" className={'sj-prayer m'+m} onClick={()=>{if(((m+1)%3))fx(m===1?'done':'mark');cycle(today,k)}} aria-label={name+(m===2?': صليتها بجماعة':m===1?': صليتها':': لم تسجّلها')}>
     <span className="sj-prayer-dot">{m?<Check size={18} strokeWidth={2.6}/>:null}</span><b>{name}</b><small>{m===2?'بجماعة':m===1?'صلّيت':'سجّل'}</small></button>})}</div>
   </section>
   <div className="sj-trio">
-   <div className="sj-glass sj-stat"><strong>{ar(prayed)}<small>/{ar(week.length*5)}</small></strong><span>صلوات هالأسبوع</span></div>
+   <div className="sj-glass sj-stat"><strong>{ar(prayed)}<small>/{ar(week.length*5)}</small></strong><span>صلوات هذا الأسبوع</span></div>
    <div className="sj-glass sj-stat gold"><strong>{ar(together)}</strong><span>بجماعة</span></div>
    <div className="sj-glass sj-stat"><strong>{ar(streak)}</strong><span>أيام كاملة متتالية</span></div>
   </div>
@@ -95,7 +95,7 @@ function PrayerWeek({me,updateDay}:{me:MeState;updateDay:(day:string,fn:(d:DayLo
    <table className="sj-grid"><thead><tr><th/>{days.map(d=><th key={d} className={d===today?'today':''}><span>{weekday(d)}</span><b>{ar(dayNum(d))}</b></th>)}</tr></thead>
     <tbody>{FARD.map(([k,name])=><tr key={k}><th scope="row">{name}</th>{days.map(d=>{const m=me.days[d]?.prayers?.[k]||0;return <td key={d}><button type="button" className={'sj-cell m'+m} aria-label={name+' '+weekday(d)} onClick={()=>cycle(d,k)}>{m?<Check size={13} strokeWidth={3}/>:null}</button></td>})}</tr>)}</tbody>
    </table>
-   <p className="sj-hint">فيك تصحّح أي يوم: كبسة صلّيت، كبستين بجماعة، تلاتة تمسح.</p>
+   <p className="sj-hint">يمكنك تصحيح أي يوم: ضغطة لـ«صلّيت»، وضغطتان لـ«بجماعة»، وثلاث للمسح.</p>
   </section>
  </>;
 }
@@ -154,17 +154,17 @@ function Fasting({me,update,updateDay}:{me:MeState;update:(fn:(s:MeState)=>MeSta
  return <>
   {ramadan?<section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>صيام رمضان اليوم</h3>{log.qada==='owed'&&<span className="sj-pill gold">قضاء</span>}</div>
-   {log.qada==='owed'?<><p>سجّلنا هاليوم قضاء عليك.</p><button type="button" className="sj-btn ghost wide" onClick={()=>owe(false)}>تراجع</button></>
-    :skip?<><p>بدّك تسجّل هاليوم قضاء؟ (حيض، مرض، سفر…)</p><div className="sj-welcome-row"><button type="button" className="sj-btn" onClick={()=>owe(true)}>سجّله كقضاء</button><button type="button" className="sj-btn ghost" onClick={()=>setSkip(false)}>لا</button></div></>
-    :<div className="sj-welcome-row"><button type="button" className={'sj-btn'+(log.fast?'':' ghost')} onClick={()=>updateDay(today,d=>({...d,fast:!d.fast}))}>{log.fast?'✓ صايم اليوم':'صايم اليوم'}</button><button type="button" className="sj-btn ghost" onClick={()=>setSkip(true)}><CalendarX size={16}/>لم أصم اليوم</button></div>}
+   {log.qada==='owed'?<><p>سجّلنا هذا اليوم قضاءً عليك.</p><button type="button" className="sj-btn ghost wide" onClick={()=>owe(false)}>تراجع</button></>
+    :skip?<><p>هل تريد تسجيل هذا اليوم قضاءً؟ (حيض، مرض، سفر…)</p><div className="sj-welcome-row"><button type="button" className="sj-btn" onClick={()=>owe(true)}>سجّله كقضاء</button><button type="button" className="sj-btn ghost" onClick={()=>setSkip(false)}>لا</button></div></>
+    :<div className="sj-welcome-row"><button type="button" className={'sj-btn'+(log.fast?'':' ghost')} onClick={()=>updateDay(today,d=>({...d,fast:!d.fast}))}>{log.fast?'✓ صائم اليوم':'صائم اليوم'}</button><button type="button" className="sj-btn ghost" onClick={()=>setSkip(true)}><CalendarX size={16}/>لم أصم اليوم</button></div>}
   </section>
-  :<div className="sj-duo"><div className="sj-glass sj-stat gold"><strong>{ar(fasted)}</strong><span>أيام صمتها بآخر 30 يوم</span></div><button type="button" className={'sj-glass sj-stat '+(log.fast?'on':'')} onClick={()=>updateDay(today,d=>({...d,fast:!d.fast}))}><strong>{log.fast?'✓':'○'}</strong><span>{log.fast?'صايم اليوم':'سجّل صيام اليوم'}</span></button></div>}
+  :<div className="sj-duo"><div className="sj-glass sj-stat gold"><strong>{ar(fasted)}</strong><span>أيام صمتها في آخر 30 يومًا</span></div><button type="button" className={'sj-glass sj-stat '+(log.fast?'on':'')} onClick={()=>updateDay(today,d=>({...d,fast:!d.fast}))}><strong>{log.fast?'✓':'○'}</strong><span>{log.fast?'صائم اليوم':'سجّل صيام اليوم'}</span></button></div>}
   <section className="sj-glass sj-card sj-qada">
-   <div className="sj-card-head"><h3>قضاء الصيام</h3><span className={'sj-pill'+(left?' gold':'')}>{left?`باقي ${ar(left)} ${left===1?'يوم':left===2?'يومين':'أيام'}`:'ما عليك قضاء'}</span></div>
-   {log.qada==='made'?<><p>قضيت يوم اليوم، تقبّل الله.</p><button type="button" className="sj-btn ghost wide" onClick={undoMade}>تراجع</button></>
+   <div className="sj-card-head"><h3>قضاء الصيام</h3><span className={'sj-pill'+(left?' gold':'')}>{left?`باقي ${ar(left)} ${left===1?'يوم':left===2?'يومين':'أيام'}`:'لا قضاء عليك'}</span></div>
+   {log.qada==='made'?<><p>قضيت يومًا اليوم، تقبّل الله.</p><button type="button" className="sj-btn ghost wide" onClick={undoMade}>تراجع</button></>
     :left>0&&!ramadan&&<button type="button" className="sj-btn wide" onClick={madeUp}><Check size={16}/>تم الصيام اليوم</button>}
-   <div className="sj-qada-adjust"><span>عدّل الرصيد</span><button type="button" className="sj-icon" aria-label="نقّص يوم" disabled={!left} onClick={()=>update(s=>({...s,qada:Math.max(0,(s.qada||0)-1)}))}><Minus size={16}/></button><b>{ar(left)}</b><button type="button" className="sj-icon" aria-label="زيد يوم" onClick={()=>update(s=>({...s,qada:(s.qada||0)+1}))}><Plus size={16}/></button></div>
-   <p className="sj-hint">منذكّرك أول كل شهر إذا بقي عليك أيام.</p>
+   <div className="sj-qada-adjust"><span>عدّل الرصيد</span><button type="button" className="sj-icon" aria-label="أنقص يومًا" disabled={!left} onClick={()=>update(s=>({...s,qada:Math.max(0,(s.qada||0)-1)}))}><Minus size={16}/></button><b>{ar(left)}</b><button type="button" className="sj-icon" aria-label="أضف يومًا" onClick={()=>update(s=>({...s,qada:(s.qada||0)+1}))}><Plus size={16}/></button></div>
+   <p className="sj-hint">نذكّرك أول كل شهر إن بقيت عليك أيام.</p>
   </section>
   <section className="sj-glass sj-card">
    <div className="sj-card-head"><h3>أيام قادمة يُستحبّ صيامها</h3></div>
@@ -193,7 +193,7 @@ export function Khatma({me,update,openReader}:{me:MeState;update:(fn:(s:MeState)
    {me.khatmaAyahs>0&&<section className="sj-glass sj-card sj-khatma"><Ring value={me.khatmaAyahs} max={TOTAL_AYAHS} size={120} stroke={10}><b>{`${ar(pct)}٪`}</b><small>قرأت</small></Ring><p>{`قرأت ${ar(me.khatmaAyahs)} آية من ${ar(TOTAL_AYAHS)}.`}</p></section>}
    <section className="sj-glass sj-card">
     <div className="sj-card-head"><h3>ابدأ ختمة</h3><BookOpen size={18}/></div>
-    <p className="sj-hint">اختار بكم يوم بدّك تختم:</p>
+    <p className="sj-hint">اختر عدد الأيام التي تريد أن تختم فيها:</p>
     <div className="sj-chips">{PLANS.map(([d,t])=><button key={d} type="button" className={pick===d?'on':''} aria-pressed={pick===d} onClick={()=>setPick(d)}>{t}</button>)}</div>
     <div className="sj-plan-preview">
      <p><b>{`وردك اليومي: ${ar(per)} آية`}</b> <small>{`(حوالي ${ar(Math.max(1,Math.round(per/AYAHS_PER_PAGE)))} صفحة)`}</small></p>
@@ -213,21 +213,21 @@ export function Khatma({me,update,openReader}:{me:MeState;update:(fn:(s:MeState)
  return <>
   <section className="sj-glass sj-card sj-khatma">
    <Ring value={done.size} max={total} size={140} stroke={12}><b>{`${ar(done.size)}/${ar(total)}`}</b><small>ورد</small></Ring>
-   <p>{finished?'خلّصت الختمة، تقبّل الله منك.':`ختمة ${PLANS.find(([d])=>d===days)?.[1]||ar(days)+' يوم'} · بلّشت ${me.khatmaStart?gregLabel(me.khatmaStart):''}`}</p>
+   <p>{finished?'أتممت الختمة، تقبّل الله منك.':`ختمة ${PLANS.find(([d])=>d===days)?.[1]||ar(days)+' يوم'} · بدأتَ ${me.khatmaStart?gregLabel(me.khatmaStart):''}`}</p>
   </section>
   {!finished&&<section className="sj-glass sj-card sj-wird-now">
    <div className="sj-card-head"><h3>{`الورد ${ar(current+1)}`}</h3><span className="sj-pill gold">{`${ar(b-a)} آية`}</span></div>
    <p>{`من ${where(a)} إلى ${where(b-1)}`}</p>
    {inside>0&&<span className="sj-progress" aria-hidden="true"><i style={{width:inside/(b-a)*100+'%'}}/></span>}
    <div className="sj-welcome-row">
-    <button type="button" className="sj-btn" onClick={()=>{const p=fromIndex(resume);openReader(p.surah,p.ayah)}}><BookOpen size={16}/>{inside>0?'كمّل من وين وقفت':'ابدأ الورد'}</button>
+    <button type="button" className="sj-btn" onClick={()=>{const p=fromIndex(resume);openReader(p.surah,p.ayah)}}><BookOpen size={16}/>{inside>0?'أكمل من حيث توقفت':'ابدأ الورد'}</button>
     <button type="button" className="sj-btn ghost" onClick={markDone}><Check size={16}/>تم</button>
    </div>
   </section>}
   {nextOnes.length>0&&<section className="sj-glass sj-card">
-   <div className="sj-card-head"><h3>الأوراد الجاية</h3></div>
+   <div className="sj-card-head"><h3>الأوراد القادمة</h3></div>
    <ul className="sj-wird-list">{nextOnes.map(n=>{const [x,y]=portion(days,n);return <li key={n}><b>{`الورد ${ar(n+1)}`}</b><small>{`${where(x)} ← ${where(y-1)}`}</small></li>})}</ul>
   </section>}
-  <button type="button" className={'sj-btn wide '+(sure?'danger':'ghost')} onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);update(s=>({...s,khatmaOn:false,wirdDone:[]}))}}><RotateCcw size={16}/>{sure?'متأكد؟ كبوس كمان مرّة':'وقّف الختمة أو غيّر مدّتها'}</button>
+  <button type="button" className={'sj-btn wide '+(sure?'danger':'ghost')} onClick={()=>{if(!sure){setSure(true);window.setTimeout(()=>setSure(false),4000);return}setSure(false);update(s=>({...s,khatmaOn:false,wirdDone:[]}))}}><RotateCcw size={16}/>{sure?'هل أنت متأكد؟ اضغط مرة أخرى':'أوقف الختمة أو غيّر مدّتها'}</button>
  </>;
 }

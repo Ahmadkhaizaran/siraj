@@ -14,7 +14,7 @@ export const to12=(t:string)=>{const m=/^(\d{1,2}):(\d{2})/.exec(t);if(!m)return
 export const gregLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString(dateLocale(),{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'});
 export const hijriFull=(day:string)=>new Intl.DateTimeFormat(dateLocale('islamic'),{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(day+'T12:00:00Z'));
 export const hijriShort=(day:string)=>new Intl.DateTimeFormat(dateLocale('islamic'),{timeZone:'UTC',day:'numeric',month:'long'}).format(new Date(day+'T12:00:00Z'));
-export const wait=(minutes:number)=>{if(minutes<1)return 'هلّق';const h=Math.floor(minutes/60),m=minutes%60;if(!h)return `بعد ${ar(m)} دقيقة`;return `بعد ${h===1?'ساعة':h===2?'ساعتين':ar(h)+' ساعات'}${m?` و${ar(m)} دقيقة`:''}`};
+export const wait=(minutes:number)=>{if(minutes<1)return 'الآن';const h=Math.floor(minutes/60),m=minutes%60;if(!h)return `بعد ${ar(m)} دقيقة`;return `بعد ${h===1?'ساعة':h===2?'ساعتين':ar(h)+' ساعات'}${m?` و${ar(m)} دقيقة`:''}`};
 
 /** The Siraj lamp (book + flame), drawn from the identity kit. */
 export function SirajMark({size=28,light=false}:{size?:number;light?:boolean}){

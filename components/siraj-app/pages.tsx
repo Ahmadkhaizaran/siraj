@@ -41,7 +41,7 @@ export function MushafPages({surah,ayah,picked,playing,color,onPick,onSurah,onPa
  const [shownVer,setShownVer]=useState<Ver>(ver);
  const [idx,setIdx]=useState<number[][]|null>(null),[page,setPage]=useState(0),[data,setData]=useState<PageData|null>(null),[err,setErr]=useState('');
  const touch=useRef<number|null>(null),lines=useRef<HTMLDivElement|null>(null);
- useEffect(()=>{loadIndex().then(i=>{setIdx(i);setPage(i[surah-1]?.[Math.max(1,ayah)-1]||1)}).catch(()=>setErr('ما قدرت حمّل صفحات المصحف، تأكد من الإنترنت'))},[]);
+ useEffect(()=>{loadIndex().then(i=>{setIdx(i);setPage(i[surah-1]?.[Math.max(1,ayah)-1]||1)}).catch(()=>setErr('تعذّر تحميل صفحات المصحف، تأكّد من الاتصال بالإنترنت'))},[]);
  useEffect(()=>{if(!idx||!playing)return;const p=idx[surah-1]?.[playing-1];if(p&&p!==page)setPage(p)},[playing,surah]);
  useEffect(()=>{if(!page)return;let live=true;setErr('');
   Promise.all([loadPage(page),loadFont(page,ver)]).then(([d])=>{if(!live)return;setData(d);setShownVer(ver);
@@ -49,7 +49,7 @@ export function MushafPages({surah,ayah,picked,playing,color,onPick,onSurah,onPa
    const first=d.l.find(l=>l.t==='a') as {w:Seg[]}|undefined;
    if(first)onPage?.(page,first.w[0][0],first.w[0][1]);
    if(!here.has(surah)&&first)onSurah(first.w[0][0])})
-  .catch(()=>{if(live)setErr('ما قدرت حمّل الصفحة، تأكد من الإنترنت')});
+  .catch(()=>{if(live)setErr('تعذّر تحميل الصفحة، تأكّد من الاتصال بالإنترنت')});
   [page+1,page-1,page+2].filter(p=>p>=1&&p<=604).forEach(p=>{loadPage(p).catch(()=>{});loadFont(p,ver).catch(()=>{})});
   return()=>{live=false}},[page,ver]);
  const turn=(d:number)=>setPage(p=>Math.min(604,Math.max(1,p+d)));
@@ -59,7 +59,7 @@ export function MushafPages({surah,ayah,picked,playing,color,onPick,onSurah,onPa
  const names=shown?[...new Set(shown.l.flatMap(l=>l.t==='a'?l.w.map(w=>w[0]):l.t==='s'?[l.s]:[]))].map(s=>SURAHS[s-1].name).join(' · '):'';
  return <div className="sj-mpage-wrap" onTouchStart={e=>{touch.current=e.touches[0].clientX}} onTouchEnd={e=>{const x=touch.current;touch.current=null;if(x===null)return;const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>60)turn(dx>0?1:-1)}}>
   {err&&<p className="sj-error">{err}</p>}
-  {!shown&&!err&&<p className="sj-muted" role="status">عم نحمّل الصفحة…</p>}
+  {!shown&&!err&&<p className="sj-muted" role="status">جارٍ تحميل الصفحة…</p>}
   {shown&&<article className="sj-mpage" aria-label={`صفحة ${page}`}>
    <header className="sj-mpage-head"><span className="sj-surah-name">{names}</span><span>الجزء {ar(firstAyah?juzFor(firstAyah.w[0][0],firstAyah.w[0][1]):1)}</span></header>
    <div className={'sj-mpage-lines'+(shownVer==='v4'?' color':'')} ref={lines} style={{fontFamily:`qpc-${shownVer}-p${page}`}}>
@@ -70,8 +70,8 @@ export function MushafPages({surah,ayah,picked,playing,color,onPick,onSurah,onPa
    <footer className="sj-mpage-foot">{ar(page)}</footer>
   </article>}
   <nav className="sj-mpage-nav">
-   <button type="button" className="sj-btn ghost" disabled={page>=604} onClick={()=>turn(1)}><ChevronRight size={16}/>الصفحة الجاية</button>
-   <button type="button" className="sj-btn ghost" disabled={page<=1} onClick={()=>turn(-1)}>الصفحة القبل<ChevronLeft size={16}/></button>
+   <button type="button" className="sj-btn ghost" disabled={page>=604} onClick={()=>turn(1)}><ChevronRight size={16}/>الصفحة التالية</button>
+   <button type="button" className="sj-btn ghost" disabled={page<=1} onClick={()=>turn(-1)}>الصفحة السابقة<ChevronLeft size={16}/></button>
   </nav>
   <p className="sj-credit">{shownVer==='v4'?'مصحف المدينة الملوّن بأحكام التجويد، مجمع الملك فهد · من مكتبة QUL':'مصحف المدينة، طبعة ١٤٢١هـ، مجمع الملك فهد · من مكتبة QUL'}</p>
  </div>;
@@ -83,10 +83,10 @@ export const TAJWEED_KEY:[string,string][]=[['tj-ghunnah','غنّة'],['tj-ikhaf
 
 export function TajweedText({surah,size,picked,playing,mark,onPick,after}:{surah:number;size:number;picked:number|null;playing:number|null;mark:number;onPick:(a:number)=>void;after?:(a:number)=>ReactNode}){
  const [ayahs,setAyahs]=useState<{s:number;a:Part[][]}|null>(null),[err,setErr]=useState('');
- useEffect(()=>{let live=true;setErr('');loadTajweed(surah).then(a=>{if(live)setAyahs({s:surah,a})}).catch(()=>{if(live)setErr('ما قدرت حمّل التجويد، تأكد من الإنترنت')});return()=>{live=false}},[surah]);
+ useEffect(()=>{let live=true;setErr('');loadTajweed(surah).then(a=>{if(live)setAyahs({s:surah,a})}).catch(()=>{if(live)setErr('تعذّر تحميل التجويد، تأكّد من الاتصال بالإنترنت')});return()=>{live=false}},[surah]);
  const indic=(n:number)=>new Intl.NumberFormat('ar-EG').format(n);
  if(err)return <p className="sj-error">{err}</p>;
- if(!ayahs||ayahs.s!==surah)return <p className="sj-muted" role="status">عم نحمّل التجويد…</p>;
+ if(!ayahs||ayahs.s!==surah)return <p className="sj-muted" role="status">جارٍ تحميل التجويد…</p>;
  return <>
   <details className="sj-tj-key"><summary>ألوان التجويد</summary><div>{TAJWEED_KEY.map(([c,t])=><span key={c} className={c}>{t}</span>)}</div></details>
   {(()=>{const one=(parts:Part[],n:number)=><span key={n} data-ayah={n} className={(picked===n?'picked ':'')+(playing===n?'playing ':'')+(mark===n+1?'mark ':'')} onClick={()=>onPick(n)}>

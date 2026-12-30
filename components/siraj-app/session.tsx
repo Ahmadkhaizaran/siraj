@@ -18,7 +18,7 @@ const dayLabel=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString(dateL
 async function post(mosque:string,body:Row){
  const r=await fetch('/api/individual-recitation',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,mosque_id:mosque})});
  const d:any=await r.json().catch(()=>({}));
- if(!r.ok)throw Error(d.error||'ما انحفظت الجلسة، جرّب كمان مرة');
+ if(!r.ok)throw Error(d.error||'لم تُحفظ الجلسة، حاول مرة أخرى');
  return d;
 }
 
@@ -35,7 +35,7 @@ export function RecitationSession({mosque,role,slot,day,student,data,onClose,onS
 
  useEffect(()=>{if(!canRate)return;let live=true;
   fetch('/api/individual-recitation?'+new URLSearchParams({mosque,slot:slot.id}),{credentials:'same-origin',cache:'no-store'})
-   .then(async r=>{const d:any=await r.json();if(!r.ok)throw Error(d.error||'ما قدرت حمّل خريطة الحفظ');if(d.student_id!==slot.student_id)throw Error('تغيّر الطالب بهالموعد، سكّر وافتح من جديد');if(live){setBaseline(d.memory);setMemory(d.memory)}})
+   .then(async r=>{const d:any=await r.json();if(!r.ok)throw Error(d.error||'تعذّر تحميل خريطة الحفظ');if(d.student_id!==slot.student_id)throw Error('تغيّر الطالب في هذا الموعد، أغلق النافذة وافتحها من جديد');if(live){setBaseline(d.memory);setMemory(d.memory)}})
    .catch(e=>{if(live)setLoadError((e as Error).message)});
   return()=>{live=false}},[mosque,slot.id,slot.student_id,canRate,attempt]);
 
@@ -46,10 +46,10 @@ export function RecitationSession({mosque,role,slot,day,student,data,onClose,onS
  async function save(approve:boolean){
   if(locked||busy||!baseline||memoryError||!rated)return;
   if(approve&&!confirmApprove){setConfirmApprove(true);return}
-  if(await run({action:'evaluate',id:slot.id,student_id:slot.student_id,day,scores,notes,recited,best_surah:best||null,memory_updates:memoryDiff(baseline,memory),approve},approve?'اعتمدت التقييم':'انحفظت الجلسة'))onClose();
+  if(await run({action:'evaluate',id:slot.id,student_id:slot.student_id,day,scores,notes,recited,best_surah:best||null,memory_updates:memoryDiff(baseline,memory),approve},approve?'اعتمدت التقييم':'حُفظت الجلسة'))onClose();
  }
 
- const status=previous?.no_show?(previous.confirmed?'أكّد وما حضر':'ما حضر'):previous?.approved?'معتمد':previous?'مقيّم':reply?.status==='excused'?'معتذر':reply?.status==='confirmed'?'أكّد الحضور':'ما ردّ بعد';
+ const status=previous?.no_show?(previous.confirmed?'أكّد ولم يحضر':'لم يحضر'):previous?.approved?'معتمد':previous?'مقيّم':reply?.status==='excused'?'معتذر':reply?.status==='confirmed'?'أكّد الحضور':'لم يردّ بعد';
  const tone=previous?.no_show||reply?.status==='excused'?'warn':previous?'ok':'';
 
  return <Sheet title="جلسة تسميع" onClose={onClose} full>
@@ -62,39 +62,39 @@ export function RecitationSession({mosque,role,slot,day,student,data,onClose,onS
    </section>
 
    {previous?.no_show?<section className="sj-glass sj-card sj-session-noshow">
-    <UserX size={26}/><p>هالجلسة مسجّلة إنو الطالب ما حضر.</p>
-    {canRate&&<button type="button" className="sj-btn ghost" disabled={busy} onClick={()=>run({action:'undo_no_show',id:slot.id,day},'رجّعتها جلسة عادية')}><Undo2 size={16}/>تراجع</button>}
+    <UserX size={26}/><p>سُجّلت هذه الجلسة غيابًا للطالب.</p>
+    {canRate&&<button type="button" className="sj-btn ghost" disabled={busy} onClick={()=>run({action:'undo_no_show',id:slot.id,day},'أُعيدت جلسةً عادية')}><Undo2 size={16}/>تراجع</button>}
    </section>
-   :!canRate?<section className="sj-glass sj-card sj-session-wait"><p>{!slot.can_evaluate?'هالطالب مش مسند إلك، ما فيك تقيّمه من هون.':'بتقدر تقيّم هالجلسة بس يبلّش موعدها.'}</p>{previous&&<SummaryView ev={previous}/>}</section>
+   :!canRate?<section className="sj-glass sj-card sj-session-wait"><p>{!slot.can_evaluate?'هذا الطالب غير مسند إليك، فلا يمكنك تقييمه من هنا.':'يمكنك تقييم هذه الجلسة عند بدء موعدها.'}</p>{previous&&<SummaryView ev={previous}/>}</section>
    :<>
-    {locked&&<p className="sj-session-lock"><Lock size={15}/>هالتقييم معتمد نهائي، تعديله من الإدارة.</p>}
+    {locked&&<p className="sj-session-lock"><Lock size={15}/>هذا التقييم معتمد نهائيًا، وتعديله من صلاحية الإدارة.</p>}
     <fieldset className="sj-session-form" disabled={locked||busy}>
      <section className="sj-glass sj-card">
       <div className="sj-card-head"><h3>التقييم</h3><span className="sj-session-total"><b>{ar(total)}</b>/15</span></div>
       {AXES.map(([k,label,Icon])=><div className="sj-axis" key={k}>
-       <div className="sj-axis-label"><span className="sj-icon-mini"><Icon size={16}/></span><b>{label}</b><small>{scores[k]==null?'ما تقيّم':ar(scores[k])+' من 5'}</small></div>
+       <div className="sj-axis-label"><span className="sj-icon-mini"><Icon size={16}/></span><b>{label}</b><small>{scores[k]==null?'لم يُقيَّم':ar(scores[k])+' من 5'}</small></div>
        <div className="sj-axis-dots" role="radiogroup" aria-label={label}>{[0,1,2,3,4,5].map(n=><button type="button" key={n} role="radio" aria-checked={scores[k]===n} aria-label={n+' من 5'} className={scores[k]!=null&&n<=scores[k]?'on':''} onClick={()=>setScore(k,n)}>{n}</button>)}</div>
       </div>)}
      </section>
      <section className="sj-glass sj-card sj-session-fields">
-      <label><span>شو سمّع</span><div className="glass-input"><input maxLength={500} value={recited} onChange={e=>setRecited(e.target.value)} placeholder="مثلًا: البقرة من 1 لـ 10"/></div></label>
-      <label><span>أحسن أداء بسورة <small>(اختياري)</small></span><div className="glass-input sj-select"><select value={best} onChange={e=>setBest(Number(e.target.value))}><option value={0}>اختار السورة</option>{SURAHS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><ChevronDown size={16}/></div></label>
-      <label><span>ملاحظات المعلّم</span><textarea className="sj-textarea" maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="بتطلع للطالب مع التقييم"/></label>
+      <label><span>ما الذي سمّعه</span><div className="glass-input"><input maxLength={500} value={recited} onChange={e=>setRecited(e.target.value)} placeholder="مثلًا: البقرة من 1 إلى 10"/></div></label>
+      <label><span>أحسن أداء في سورة <small>(اختياري)</small></span><div className="glass-input sj-select"><select value={best} onChange={e=>setBest(Number(e.target.value))}><option value={0}>اختر السورة</option>{SURAHS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><ChevronDown size={16}/></div></label>
+      <label><span>ملاحظات المعلّم</span><textarea className="sj-textarea" maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="تظهر للطالب مع التقييم"/></label>
      </section>
      <section className="sj-glass sj-card sj-session-map">
-      <button type="button" className="sj-session-map-toggle" aria-expanded={mapOpen} onClick={()=>setMapOpen(o=>!o)}><span className="sj-icon-mini"><MapIcon size={16}/></span><b>خريطة الحفظ</b><small>{mapOpen?'سكّر':'إذا حفظ شي جديد'}</small><ChevronDown size={16} className={mapOpen?'up':''}/></button>
+      <button type="button" className="sj-session-map-toggle" aria-expanded={mapOpen} onClick={()=>setMapOpen(o=>!o)}><span className="sj-icon-mini"><MapIcon size={16}/></span><b>خريطة الحفظ</b><small>{mapOpen?'إغلاق':'إذا حفظ شيئًا جديدًا'}</small><ChevronDown size={16} className={mapOpen?'up':''}/></button>
       {baseline?<div hidden={!mapOpen}><EncounterMemoryInput value={memory} baseline={baseline} onChange={setMemory} disabled={locked||busy} onValidityChange={setMemoryError}/></div>
-       :loadError?<div className="sj-session-err"><p role="alert">{loadError}</p><button type="button" className="sj-btn ghost" onClick={()=>{setLoadError('');setAttempt(n=>n+1)}}>جرّب كمان مرة</button></div>
-       :<p className="sj-muted" role="status">عم حمّل خريطة الحفظ…</p>}
+       :loadError?<div className="sj-session-err"><p role="alert">{loadError}</p><button type="button" className="sj-btn ghost" onClick={()=>{setLoadError('');setAttempt(n=>n+1)}}>حاول مرة أخرى</button></div>
+       :<p className="sj-muted" role="status">جارٍ تحميل خريطة الحفظ…</p>}
       {memoryError&&<p className="sj-muted" role="status">{memoryError}</p>}
      </section>
     </fieldset>
     {error&&<p className="sj-session-error" role="alert">{error}</p>}
     {!locked&&<div className="sj-session-actions">
      <button type="button" className="sj-btn wide" disabled={busy||!baseline||!!memoryError||!rated} onClick={()=>save(false)}><Check size={17}/>{previous?'احفظ التعديل':'احفظ الجلسة'}</button>
-     <button type="button" className={'sj-btn ghost wide'+(confirmApprove?' confirm':'')} disabled={busy||!baseline||!!memoryError||!rated} onClick={()=>save(true)}><Lock size={16}/>{confirmApprove?'أكّد: بعد الاعتماد المعلّم ما بيعدّل':'اعتماد نهائي'}</button>
-     {!previous&&reply?.status!=='excused'&&<button type="button" className="sj-btn danger wide" disabled={busy} onClick={()=>run({action:'no_show',id:slot.id,day},'سجّلت إنو ما حضر').then(ok=>{if(ok)onClose()})}><UserX size={16}/>ما حضر</button>}
-     {!rated&&<p className="sj-muted center">قيّم محور واحد عالأقل لتحفظ.</p>}
+     <button type="button" className={'sj-btn ghost wide'+(confirmApprove?' confirm':'')} disabled={busy||!baseline||!!memoryError||!rated} onClick={()=>save(true)}><Lock size={16}/>{confirmApprove?'للتأكيد: لا يستطيع المعلّم التعديل بعد الاعتماد':'اعتماد نهائي'}</button>
+     {!previous&&reply?.status!=='excused'&&<button type="button" className="sj-btn danger wide" disabled={busy} onClick={()=>run({action:'no_show',id:slot.id,day},'سجّلتَ أنه لم يحضر').then(ok=>{if(ok)onClose()})}><UserX size={16}/>ما حضر</button>}
+     {!rated&&<p className="sj-muted center">قيّم محورًا واحدًا على الأقل لتحفظ.</p>}
     </div>}
    </>}
   </div>

@@ -35,22 +35,22 @@ export function TafsirPanel({surah,ayah,ayahText,onAyah,onClose}:{surah:number;a
  const tr=transFor(lang());
  const [text,setText]=useState<string|null>(null),[err,setErr]=useState('');
  const count=SURAHS[surah-1].count;
- useEffect(()=>{let live=true;setText(null);setErr('');loadText(kind,surah,ayah).then(t=>{if(live)setText(t)}).catch(()=>{if(live)setErr('تعذّر تحميل التفسير، تأكّد من الإنترنت')});return()=>{live=false}},[kind,surah,ayah]);
+ useEffect(()=>{let live=true;setText(null);setErr('');loadText(kind,surah,ayah).then(t=>{if(live)setText(t)}).catch(()=>{if(live)setErr('تعذّر تحميل التفسير، تأكّد من الاتصال بالإنترنت')});return()=>{live=false}},[kind,surah,ayah]);
  const pick=(k:TafsirKind)=>{setKind(k);try{localStorage.setItem(KEY,k)}catch{}};
  return <div className="sj-tafsir" role="dialog" aria-label={'تفسير الآية '+ar(ayah)}>
   <header className="sj-tafsir-head">
-   <button type="button" className="sj-icon" aria-label="سكّر التفسير" onClick={onClose}><X size={18}/></button>
+   <button type="button" className="sj-icon" aria-label="إغلاق التفسير" onClick={onClose}><X size={18}/></button>
    <b>تفسير الآية {ar(ayah)}</b>
    <span className="sj-tafsir-nav">
-    <button type="button" className="sj-icon" aria-label="الآية القبل" disabled={ayah<=1} onClick={()=>onAyah(ayah-1)}><ChevronRight size={18}/></button>
-    <button type="button" className="sj-icon" aria-label="الآية الجاية" disabled={ayah>=count} onClick={()=>onAyah(ayah+1)}><ChevronLeft size={18}/></button>
+    <button type="button" className="sj-icon" aria-label="الآية السابقة" disabled={ayah<=1} onClick={()=>onAyah(ayah-1)}><ChevronRight size={18}/></button>
+    <button type="button" className="sj-icon" aria-label="الآية التالية" disabled={ayah>=count} onClick={()=>onAyah(ayah+1)}><ChevronLeft size={18}/></button>
    </span>
   </header>
   <Segmented label="التفسير" value={kind} onChange={pick} options={[['muyassar','الميسّر'],['tabari','الطبري للمتقدّمين'],['tr','الترجمة']]}/>
-  {kind==='tabari'&&<p className="sj-hint sj-tafsir-level">تفسير موسّع للمتقدّمين. إذا بعدك عم تبلّش، الميسّر أسهل.</p>}
+  {kind==='tabari'&&<p className="sj-hint sj-tafsir-level">تفسير موسّع للمتقدّمين. إن كنت في البداية، فالميسّر أسهل.</p>}
   <div className="sj-tafsir-body">
    <p className="sj-tafsir-ayah">{ayahText}</p>
-   {err?<p className="sj-error">{err}</p>:text===null?<p className="sj-muted" role="status">عم نحمّل التفسير…</p>:text?(kind==='tr'?<div className="sj-tafsir-text sj-tr" lang={tr.code} dir="auto"><p>{text}</p></div>:<div className="sj-tafsir-text"><Body text={text}/></div>):<p className="sj-muted">ما في تفسير لهالآية بهالكتاب، شوف الآية اللي قبلها أو بعدها.</p>}
+   {err?<p className="sj-error">{err}</p>:text===null?<p className="sj-muted" role="status">جارٍ تحميل التفسير…</p>:text?(kind==='tr'?<div className="sj-tafsir-text sj-tr" lang={tr.code} dir="auto"><p>{text}</p></div>:<div className="sj-tafsir-text"><Body text={text}/></div>):<p className="sj-muted">لا يوجد تفسير لهذه الآية في هذا الكتاب، انظر الآية التي قبلها أو بعدها.</p>}
    <p className="sj-credit">{kind==='tr'?<>ترجمة معاني القرآن: {tr.by} · من {tr.via||'QuranEnc'}</>:<>{kind==='tabari'?'جامع البيان عن تأويل آي القرآن، للإمام الطبري':'التفسير الميسّر، مجمع الملك فهد'} · من مكتبة QUL</>}</p>
   </div>
  </div>;
