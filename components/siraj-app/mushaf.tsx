@@ -1,9 +1,11 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check,BookText,Languages,Palette,Bookmark,FileText,Brain,Trophy} from 'lucide-react';
+import {BookOpen,Search,Minus,Plus,Play,Pause,BookmarkCheck,ChevronLeft,ChevronRight,X,Headphones,Download,Check,BookText,Languages,Palette,Bookmark,FileText,Brain,Trophy,Award} from 'lucide-react';
 import {transFor,loadTranslation} from '../../lib/translations';
 import {SURAH_EN} from '../../lib/i18n';
-import {SURAHS,JUZ_STARTS,juzFor,rangeCount} from '../../lib/quran';
+import {SURAHS,JUZ_STARTS,juzFor,rangeCount,type Range} from '../../lib/quran';
+import MemorySky from '../memory-sky';
+import {Khatma} from './worship';
 import {beirutToday,dailyTarget,markReading,TOTAL_AYAHS,type MeState} from '../../lib/siraj-me';
 import {addDays} from '../../lib/islamic-calendar';
 import type {AppUser} from './shared';
@@ -19,40 +21,41 @@ let mushafCache:Promise<Mushaf>|null=null;
 export const loadMushaf=():Promise<Mushaf>=>{if(!mushafCache)mushafCache=fetch('/quran/hafs.json').then(r=>{if(!r.ok)throw Error('تعذّر تحميل المصحف');return r.json() as Promise<Mushaf>}).catch(e=>{mushafCache=null;throw e});return mushafCache!};
 const indic=(n:number)=>new Intl.NumberFormat('ar-EG').format(n);
 
-export function MushafTab({me,user,openRecitations,openReader,openTest}:{me:MeState;user:AppUser;openRecitations:()=>void;openReader:(surah:number,ayah?:number)=>void;openTest:()=>void}){
+/**
+ * The Mushaf opens on what people look for first: reading marks, then surahs and juz. The khatma (its length,
+ * the daily wird and progress) and «حفظي» (the memory sky, ranks and memorisation progress) have their own sections.
+ */
+export function MushafTab({me,user,update,openRecitations,openReader,openTest,openStudent}:{me:MeState;user:AppUser;update:(fn:(s:MeState)=>MeState)=>void;openRecitations:()=>void;openReader:(surah:number,ayah?:number)=>void;openTest:()=>void;openStudent?:(p:'learning')=>void}){
  const memory=useMemory(user);
- const [view,setView]=useState<'surah'|'juz'>('surah'),[q,setQ]=useState('');
- const today=beirutToday(),read=me.days[today]?.ayahs||0,target=dailyTarget(me.plan);
+ const [view,setView]=useState<'surah'|'juz'|'khatma'|'memory'>('surah'),[q,setQ]=useState('');
  const pos=SURAHS[me.pos.surah-1];
  const latin=q.toLowerCase().replace(/[^a-z]/g,'');
  const list=SURAHS.filter(s=>!q||s.name.includes(q.trim())||String(s.id)===q.trim()||(latin.length>1&&SURAH_EN[s.id-1].toLowerCase().replace(/[^a-z]/g,'').includes(latin)));
  return <div className="sj-page">
-  <header className="sj-top"><div><h1>المصحف</h1><p className="sj-date">رواية حفص عن عاصم</p></div>
+  <header className="sj-top"><div><h1 className="sj-title-fancy">المصحف</h1><p className="sj-date">رواية حفص عن عاصم</p></div>
    <button type="button" className="sj-chip-btn" onClick={openRecitations}><Headphones size={17}/><span>التلاوات</span></button></header>
-  <button type="button" className="sj-hero sj-continue" onClick={()=>openReader(me.pos.surah,me.pos.ayah)}>
-   <span className="sj-hero-rays" aria-hidden="true"/>
-   <div className="sj-hero-head"><span>{me.khatmaAyahs?'تابع من حيث وقفت':'ابدأ القراءة'}</span><small>الجزء {ar(juzFor(me.pos.surah,me.pos.ayah))}</small></div>
-   <div className="sj-hero-main"><h2 className="sj-surah-name">سورة {pos.name}</h2><BookOpen size={30}/></div>
-   <p className="sj-hero-wait">الآية {ar(me.pos.ayah)} · وِردك اليوم {ar(read)} من {ar(target)} آية</p>
-   <span className="sj-progress" aria-hidden="true"><i style={{width:Math.min(100,read/target*100)+'%'}}/></span>
-  </button>
-  <Progress me={me} memory={memory}/>
   <div className="sj-quick">
-   <button type="button" onClick={()=>openReader(me.pos.surah,me.pos.ayah)}><Bookmark size={17}/><span><b>علامة القراءة</b><small>{pos.name} {ar(me.pos.ayah)}</small></span></button>
+   <button type="button" className="gold" onClick={()=>openReader(me.pos.surah,me.pos.ayah)}><Bookmark size={17}/><span><b>علامة القراءة</b><small>{pos.name} {ar(me.pos.ayah)}</small></span></button>
    {me.lastPage&&<button type="button" onClick={()=>openReader(me.lastPage!.surah,me.lastPage!.ayah)}><FileText size={17}/><span><b>آخر صفحة فتحتها</b><small>صفحة {ar(me.lastPage.page)}</small></span></button>}
    {memory?.last&&<button type="button" onClick={()=>openReader(memory.last!.surah,memory.last!.ayah)}><Brain size={17}/><span><b>موضع الحفظ</b><small>{SURAHS[memory.last.surah-1].name} {ar(memory.last.ayah)}</small></span></button>}
-   <button type="button" className="gold" onClick={openTest}><Trophy size={17}/><span><b>اختبر محفوظي</b><small>أسئلة من حفظك</small></span></button>
   </div>
   <div className="sj-sticky">
-   <Segmented label="طريقة العرض" value={view} onChange={setView} options={[['surah','السور'],['juz','الأجزاء']]}/>
+   <Segmented label="أقسام المصحف" value={view} onChange={setView} options={[['surah','السور'],['juz','الأجزاء'],['khatma','الختمة'],['memory','حفظي']]}/>
    {view==='surah'&&<label className="sj-search glass-input"><Search size={17}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="ابحث عن سورة" aria-label="ابحث عن سورة"/></label>}
   </div>
-  {view==='surah'?<ul className="sj-glass sj-index">{list.map(s=>{const got=memory?.bySurah[s.id]||0,full=got>=s.count;return <li key={s.id} className={full?'kept':got?'kept-part':''}><button type="button" onClick={()=>openReader(s.id)}>
-   <StarNumber n={s.id}/><span className="sj-index-name"><b className="sj-surah-name">{s.name}</b><small>{ar(s.count)} آية</small></span><small className="sj-index-juz">{full?'محفوظة':got?`حافظ ${ar(got)} آية`:`الجزء ${ar(juzFor(s.id,1))}`}</small>
-  </button></li>})}</ul>
-  :<ul className="sj-glass sj-index">{JUZ_STARTS.map(([s,a],i)=><li key={i}><button type="button" onClick={()=>openReader(s,a)}>
+  {view==='surah'&&<ul className="sj-glass sj-index">{list.map(s=>{const got=memory?.bySurah[s.id]||0,full=got>=s.count;return <li key={s.id} className={full?'kept':got?'kept-part':''}><button type="button" onClick={()=>openReader(s.id)}>
+   <StarNumber n={s.id}/><span className="sj-index-name"><b className="sj-surah-name">{s.name}</b><small>{ar(s.count)} آية</small></span><small className="sj-index-juz">{full?'محفوظة':got?`حفظت ${ar(got)} آية`:`الجزء ${ar(juzFor(s.id,1))}`}</small>
+  </button></li>})}</ul>}
+  {view==='juz'&&<ul className="sj-glass sj-index">{JUZ_STARTS.map(([s,a],i)=><li key={i}><button type="button" onClick={()=>openReader(s,a)}>
    <StarNumber n={i+1}/><span className="sj-index-name"><b>الجزء {ar(i+1)}</b><small>من {SURAHS[s-1].name} · {ar(a)}</small></span><ChevronLeft size={16}/>
   </button></li>)}</ul>}
+  {view==='khatma'&&<><Progress me={me} memory={null}/><Khatma me={me} update={update} openReader={(su,ay)=>openReader(su,ay)}/></>}
+  {view==='memory'&&<>
+   {memory?<><MemorySky memory={memory.raw}/><p className="sj-memory-line"><Brain size={16}/><span>{`حفظك المعتمد من المسجد: ${ar(memory.total)} آية، ${ar(memory.full)} سورة كاملة`}</span></p>
+    {openStudent&&<button type="button" className="sj-glass sj-card sj-join" onClick={()=>openStudent('learning')}><span className="sj-join-icon"><Award size={20}/></span><span><b>رتبتي وإنجازاتي</b><small>تقييماتك ورتبتك في الحفظ</small></span><ChevronLeft size={18}/></button>}</>
+   :user?.role==='student'?<p className="sj-hint">لا يوجد حفظ معتمد بعد من مسجدك.</p>:<Progress me={me} memory={null}/>}
+   <button type="button" className="sj-glass sj-card sj-join" onClick={openTest}><span className="sj-join-icon"><Trophy size={20}/></span><span><b>اختبر محفوظي</b><small>أسئلة من حفظك</small></span><ChevronLeft size={18}/></button>
+  </>}
  </div>;
 }
 
@@ -130,7 +133,7 @@ export function Reader({me,surah,ayah,onClose,update}:{me:MeState;surah:number;a
 }
 
 /* ───────── إنجازك ───────── */
-type Memory={total:number;full:number;bySurah:Record<number,number>;last:{surah:number;ayah:number}|null};
+type Memory={total:number;full:number;bySurah:Record<number,number>;last:{surah:number;ayah:number}|null;raw:{surah:number;ranges:Range[]}[]};
 /** For a student of a mosque: what the teacher approved as memorised, read from the mosque's records. */
 function useMemory(user:AppUser){
  const [memory,setMemory]=useState<Memory|null>(null);
@@ -140,7 +143,7 @@ function useMemory(user:AppUser){
   .then((d:any)=>{if(!live||!d||!Array.isArray(d.memory))return;const bySurah:Record<number,number>={};let total=0,full=0,last:Memory['last']=null,lastAt='';
    for(const m of d.memory){const n=rangeCount(m.ranges);if(!n)continue;bySurah[m.surah]=n;total+=n;if(n>=SURAHS[m.surah-1].count)full++;
     if(String(m.updated_at||'')>=lastAt){lastAt=String(m.updated_at||'');const end=Math.max(...m.ranges.map((r:number[])=>r[1]));last={surah:m.surah,ayah:Math.min(SURAHS[m.surah-1].count,end)}}}
-   setMemory({total,full,bySurah,last})}).catch(()=>{});
+   setMemory({total,full,bySurah,last,raw:d.memory.filter((m:any)=>Array.isArray(m.ranges)).map((m:any)=>({surah:Number(m.surah),ranges:m.ranges}))})}).catch(()=>{});
   return()=>{live=false}},[user?.role]);
  return memory;
 }

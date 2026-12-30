@@ -817,3 +817,10 @@ html.sj-locked,html.sj-locked body{overscroll-behavior:none}
 .sj-points-list li em{font-style:normal;font-weight:800;color:var(--gold-2)}
 .sj-moment-next-prayer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:10px;border-radius:16px;background:linear-gradient(140deg,#1A6B57,#0B3B31);color:#FFF9EA;font-size:13px}
 .sj-moment-next-prayer b{color:var(--gold)}
+
+/* Dec 30 part 4: المصحف */
+.sj-index-name{align-content:center}
+.sj-index-name b.sj-surah-name{font-family:'Noto Sans Arabic','IBM Plex Sans Arabic',sans-serif;font-weight:700;font-size:18px;line-height:1.4}
+.sj-index button{min-height:58px}
+.sj-quick button.gold{order:-1}
+.sj-app .memory-sky{border-radius:24px}

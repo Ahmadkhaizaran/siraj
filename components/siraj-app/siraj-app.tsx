@@ -58,7 +58,7 @@ export default function SirajApp(){
   <span className="sj-bg" aria-hidden="true"/>
   <main className="sj-shell" id="siraj-main">
    {tab==='today'&&<Today me={me} user={user} prayers={prayers} now={now} onDay={dayUpdate} update={update} open={openWhat}/>}
-   {tab==='mushaf'&&<MushafTab me={me} user={user} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})} openTest={()=>setOpen({kind:'test'})}/>}
+   {tab==='mushaf'&&<MushafTab me={me} user={user} update={update} openStudent={user?.role==='student'?page=>setOpen({kind:'student',page}):undefined} openRecitations={()=>setOpen({kind:'recite'})} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})} openTest={()=>setOpen({kind:'test'})}/>}
    {tab==='worship'&&<WorshipTab me={me} user={user} signedIn={!!user} update={update} updateDay={updateDay} openReader={(surah,ayah)=>setOpen({kind:'reader',surah,ayah})} openTool={(w,arg)=>openWhat(w,arg)} openStudent={page=>setOpen({kind:'student',page})}/>}
    {tab==='me'&&<AccountTab me={me} user={user} update={update} reset={()=>{reset();tell('انمسح سجلّك من هالجهاز',null)}} openQibla={()=>openWhat('qibla')} openSettings={()=>setOpen({kind:'settings'})} openStudent={page=>setOpen({kind:'student',page})}/>}
   </main>
